@@ -2957,9 +2957,12 @@ window.Meruya = (() => {
     const siteCode = String(data.kodeSite ?? data.site ?? '').trim();
     if (!activeSite) throw new Error('Masuk dengan Kode Site terlebih dahulu.');
     if (!dashboardAllowed && kind !== 'retur') throw new Error('Site ini hanya dapat mengisi Retur / EA.');
-    if (dashboardAllowed && kind !== 'retur') {
-      const sourceId={datangBarang:'datangSite',customer:'coKodeSite',returIn:'inKodeSite'}[kind];
-      if (!siteCode || siteCode===dashboardSite || verifiedSources.get(sourceId)!==siteCode ||
+    if (kind==='customer') {
+      if (!Array.isArray(data.items)||!data.items.length||data.items.some(item=>!item.kodeSite))
+        throw new Error('Lengkapi toko penyedia untuk setiap artikel.');
+    } else if (dashboardAllowed && kind !== 'retur') {
+      const sourceId={datangBarang:'datangSite',returIn:'inKodeSite'}[kind];
+      if (!siteCode || siteCode===dashboardSite || verifiedSources.get($(sourceId))!==siteCode ||
           $(sourceId).value.trim()!==siteCode) {
         throw new Error('Ketik kode site asal selain 2310 dan tunggu sampai nama toko terisi.');
       }
@@ -3018,16 +3021,22 @@ window.Meruya = (() => {
         }
         data[name]=path;staged.push(path);
       }
-      const result=withDn
+      const result=kind==='customer'
+        ? await client.rpc('meruya_simpan_order_site',{p_request:request,p_data:data})
+        : withDn
         ? await client.rpc('meruya_simpan_dn',{p_request:request,p_data:data})
         : await client.rpc('meruya_simpan',{p_request:request,p_jenis:kind,p_data:data});
       if(result.error){
         // A SQL rejection rolls back every line. An uncertain network response may have committed.
         if(result.status>=400 && result.status<500 && staged.length)await storage.remove(staged);
+        if(kind==='customer' && (['PGRST202','42883'].includes(result.error.code)||result.status===404))
+          throw new Error('Fungsi Customer Order multi-site belum aktif. Jalankan SQL Customer Order di Supabase, lalu coba lagi.');
         if(withDn && ['PGRST202','42883'].includes(result.error.code))
           throw new Error('Pembaruan SQL nama lampiran DN belum aktif. Hubungi pengelola lalu coba simpan kembali.');
         throw result.error;
       }
+      if(kind==='customer' && result.data!==data.items.length)
+        throw new Error('Jumlah baris belum terkonfirmasi. Periksa Riwayat sebelum mengirim ulang.');
       return complete(result.data);
     }catch(error){throw new Error(error.message||'Penyimpanan gagal. Coba kembali.');}
   }
@@ -3097,7 +3106,19 @@ window.Meruya = (() => {
   }
 
   // Setiap formulir punya validasi, nomor permintaan, dan hasil pencarian sendiri.
-  const verifiedSources = new Map();
+  const verifiedSources = new WeakMap();
+  function bindOrderSite(id,nameId){
+    bindSourceCode(id,{[nameId]:'namaSite'});
+  }
+  function orderSource(group){
+    const read=key=>group.querySelector('[data-co-field="'+key+'"]');
+    const input=read('coKodeSite'),code=input.value.trim();
+    if(!code||verifiedSources.get(input)!==code){
+      input.focus();
+      throw new Error('Periksa kode site dan tunggu sampai nama toko terisi.');
+    }
+    return {kodeSite:code,noSto:read('coNoSto').value.trim(),inbound:read('coInbound').value.trim()};
+  }
   function bindSourceCode(id, fields) {
     const input=$(id), name=$(Object.keys(fields)[0]);
     const hint=document.createElement('span');
@@ -3113,16 +3134,18 @@ window.Meruya = (() => {
     retry.hidden=true;
     input.after(hint,retry);
     let revision=0, timer;
-    const placeholder=name.placeholder;
+    const customer=!!input.closest('[data-co-site]');
+    const placeholder=customer?name.dataset.placeholder:name.placeholder;
+    const showPlaceholder=text=>{if(customer)name.dataset.placeholder=text;else name.placeholder=text};
     function clearLookup() {
       ++revision;
       clearTimeout(timer);
-      verifiedSources.delete(id);
+      verifiedSources.delete(input);
       for(const key of Object.keys(fields)) $(key).value='';
       input.setCustomValidity('');
       input.removeAttribute('aria-invalid');
       input.removeAttribute('aria-busy');
-      name.placeholder=placeholder;
+      showPlaceholder(placeholder);
       hint.textContent='';
       retry.hidden=true;
     }
@@ -3131,23 +3154,23 @@ window.Meruya = (() => {
       input.setAttribute('aria-invalid','true');
       input.removeAttribute('aria-busy');
       hint.textContent=message;
-      name.placeholder=placeholder;
+      showPlaceholder(placeholder);
       retry.hidden=!canRetry;
     }
     function checkCode() {
       clearLookup();
       const code=input.value.trim();
       if (!code) {
-        if (input.value) invalid('Ketik kode site asal.');
+        if (input.value) invalid('Ketik kode site.');
         return;
       }
-      if (code===dashboardSite) {
+      if (!customer && code===dashboardSite) {
         invalid('Gunakan kode toko asal selain 2310.');
         return;
       }
       const current=revision;
       const stillCurrent=()=>input.isConnected && current===revision && input.value.trim()===code;
-      name.placeholder='Mencari site…';
+      showPlaceholder('Mencari site…');
       input.setCustomValidity('Tunggu sampai nama site ditemukan.');
       input.setAttribute('aria-busy','true');
       timer=setTimeout(async()=>{
@@ -3165,10 +3188,10 @@ window.Meruya = (() => {
             return;
           }
           for(const [field,key] of Object.entries(fields)) $(field).value=result[key]??'';
-          verifiedSources.set(id,code);
+          verifiedSources.set(input,code);
           input.removeAttribute('aria-busy');
           input.setCustomValidity('');
-          name.placeholder=placeholder;
+          showPlaceholder(placeholder);
         } catch (error) {
           if(stillCurrent()) invalid('Gagal memuat data site.',true);
         } finally {
@@ -3179,7 +3202,7 @@ window.Meruya = (() => {
     input.addEventListener('input',checkCode);
     input.addEventListener('blur',()=>{ input.value=input.value.trim(); });
     retry.addEventListener('click',checkCode);
-    input.form.addEventListener('reset',clearLookup);
+    if(!customer)input.form.addEventListener('reset',clearLookup);
     if(input.value)checkCode();
   }
 
@@ -3199,7 +3222,6 @@ window.Meruya = (() => {
     fixedFields(site,{returKodeSite:'kode_site',returNamaSite:'nama_site',returBranch:'branch',returRegional:'regional'});
     if(dashboardAllowed){
       bindSourceCode('inKodeSite',{inNamaSite:'namaSite'});
-      bindSourceCode('coKodeSite',{coNamaSite:'namaSite'});
       bindSourceCode('datangSite',{datangNamaSite:'namaSite',datangBranch:'branch',datangRegional:'regional'});
       $('petunjukDokumen').textContent='Simpan tanpa nomor untuk mengalokasikan stok. STO memindahkan stok ke In Process. Manifest mengurangi Total Qty. Lengkapi nomor kapan saja selama bulan berjalan.';
     } else {
@@ -3307,7 +3329,7 @@ window.Meruya = (() => {
     }
     catch(e){alert('Gagal keluar: '+e.message);}
   }
-  return {init,call,logout,documentLink,get siteMode(){return !dashboardAllowed;}};
+  return {init,call,logout,documentLink,bindOrderSite,orderSource,get siteMode(){return !dashboardAllowed;}};
 })();
 </script>
 <style>
@@ -3511,6 +3533,71 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
  #meruyaDesk .mf-form .mf-actions button[type=submit]{min-height:42px;padding-block:8px!important}
 }
 </style>
+<style id="meruya-co-sites">
+#meruyaDesk #formCustomerOrder .co-order{min-width:0}
+#meruyaDesk #coSites{display:grid;gap:18px;min-width:0}
+#meruyaDesk #coSites [data-co-site]{min-width:0;scroll-margin-top:84px}
+#meruyaDesk #coSites .co-shop-head,#meruyaDesk #coSites .co-articles{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap
+}
+#meruyaDesk #coSites .co-shop-head{
+ padding:5px 8px 5px 12px;color:#073098;background:#edf3ff;border-radius:10px;margin-bottom:12px;
+ font:650 .9rem/1.35 Inter,system-ui,sans-serif;overflow-wrap:anywhere
+}
+#meruyaDesk #coSites [data-co-site]:only-child .co-shop-head{display:none}
+#meruyaDesk #coSites [data-remove-site]{color:#ab283b!important;background:transparent!important;border:0!important;padding:5px 7px!important;min-height:32px;font-size:13px!important}
+#meruyaDesk #formCustomerOrder [data-add-site]{background:#073098!important;color:white!important;border-color:#073098!important}
+#meruyaDesk #coSites .co-fields{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.65fr) repeat(2,minmax(0,1fr));gap:11px 12px;align-items:start}
+#meruyaDesk #coSites .co-fields>div{min-width:0}
+#meruyaDesk #coSites .co-fields input{box-sizing:border-box}
+#meruyaDesk #coSites .co-shop-name{
+ display:flex;align-items:center;box-sizing:border-box;min-height:40px;padding:7px 10px;
+ border:1px solid #dde5f0;border-radius:11px;background:#f4f7fc;color:#334763;
+ font:500 .9rem/1.4 Inter,system-ui,sans-serif;overflow-wrap:anywhere
+}
+#meruyaDesk #coSites .co-shop-name:empty::before{content:attr(data-placeholder);color:#677892;font-weight:450}
+#meruyaDesk #coSites .co-articles{margin:13px 0 10px}
+#meruyaDesk #coSites .co-articles h3{margin:0;font:650 .94rem/1.4 Inter,system-ui,sans-serif;color:#14223d}
+#meruyaDesk #coSites [data-incoming-rows]{min-width:0;border:1px solid #dde5f0;border-radius:12px}
+#meruyaDesk #coSites .artikel-row-in{margin:0!important;padding:10px!important;border:0!important;border-radius:12px!important;background:#fbfcff!important;box-shadow:none!important}
+#meruyaDesk #coSites .artikel-row-in+.artikel-row-in{border-top:1px solid #dde5f0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+#meruyaDesk #formCustomerOrder .co-hint{margin-top:12px!important}
+#meruyaDesk #formCustomerOrder .mf-total span{font:650 .87rem/1.35 Inter,system-ui,sans-serif}
+#meruyaDesk #formCustomerOrder .mf-total input{box-sizing:border-box}
+#meruyaDesk #coSites :is(.in-subtotal-formatted,.in-qty){text-align:center}
+@media(max-width:849px){
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ #meruyaDesk #coSites .co-shop-name{min-height:44px}
+}
+@media(max-width:540px){
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,.25fr) minmax(0,1.25fr);gap:10px 8px}
+ #meruyaDesk #coSites .co-fields>div:nth-child(2){grid-column:2/4}
+ #meruyaDesk #coSites .co-fields>div:nth-child(3){grid-column:1/3}
+ #meruyaDesk #coSites .co-shop-name{font-size:.83rem;padding:6px 8px}
+ #meruyaDesk #formCustomerOrder button:is([data-add-site],[data-add-sku]){font-size:13px!important;padding:7px 10px!important}
+ #meruyaDesk #coSites .artikel-row-in>div:last-of-type{grid-column:1/-1!important}
+}
+@media(max-width:355px){
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #meruyaDesk #coSites .co-fields>div:nth-child(2),#meruyaDesk #coSites .co-fields>div:nth-child(3){grid-column:auto}
+ #meruyaDesk #formCustomerOrder button:is([data-add-site],[data-add-sku]){padding-inline:7px!important}
+}
+#meruyaDesk #formCustomerOrder .co-order>.mf-toolbar{align-items:center}
+#meruyaDesk #coSites .artikel-row-in>div:nth-child(-n+2){align-self:start}
+@media(max-width:680px){
+ #meruyaDesk #coSites .artikel-row-in{grid-template-columns:minmax(0,.66fr) minmax(0,.44fr) minmax(0,.9fr) 40px!important;gap:10px 7px!important}
+ #meruyaDesk #coSites .artikel-row-in>div:nth-child(1){grid-column:1/3!important}
+ #meruyaDesk #coSites .artikel-row-in>div:nth-child(2){grid-column:3/-1!important}
+ #meruyaDesk #coSites .artikel-row-in>div:nth-child(3){grid-column:1/2!important}
+ #meruyaDesk #coSites .artikel-row-in>div:nth-child(4){grid-column:2/4!important}
+ #meruyaDesk #coSites .artikel-row-in>div:last-of-type{grid-column:4/5!important}
+ #meruyaDesk #coSites .artikel-row-in .in-subtotal-formatted{padding-inline:4px!important;font-size:14px!important}
+ #meruyaDesk #coSites .artikel-row-in input[name="inSku[]"]{padding-inline:6px!important;font-size:16px!important;letter-spacing:-.035em!important}
+}
+@media(max-width:390px){
+ #meruyaDesk #coSites .artikel-row-in>div:nth-child(-n+2){grid-column:1/-1!important}
+}
+</style>
 </head>
 <body class="app-body meruya-locked" data-desk="on">
 <main id="accessGate">
@@ -3708,39 +3795,48 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 </div>
 </form>
 <form id="formCustomerOrder" onsubmit="submitIncoming(event)" class="mf-form" autocomplete="off" slot="formCustomerOrder">
-<!-- Informasi Header / Site & Dokumen -->
-<div class="mf-section mf-fields">
-<h2 class="mf-section-title">Site dan dokumen</h2><div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coKodeSite">Kode site asal</label>
-<input type="text" id="coKodeSite" name="kodeSite" required placeholder="Ketik kode" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="next" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coNamaSite">Nama Site</label>
-<input type="text" id="coNamaSite" name="namaSite" readonly placeholder="Otomatis terisi..." class="w-full px-4 py-3 rounded-xl bg-slate-200/70 border border-slate-300 text-slate-600 text-xs font-medium">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coNoSto">No. STO</label>
-<input type="text" id="coNoSto" name="noSto" placeholder="Nomor STO" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coInbound">Inbound</label>
-<input type="text" id="coInbound" name="inbound" placeholder="Nomor Inbound" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
-</div>
-</div>
-
-<!-- BARIS 2: ARTIKEL -->
-<div class="mf-section">
-<div class="mf-toolbar">
-<h2 class="mf-section-title">Daftar artikel / SKU</h2>
-<button type="button" onclick="addIncomingRow(this.form)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition">+ Tambah artikel</button>
-</div>
-
-<div id="containerArtikelCustomer" data-incoming-rows class="space-y-3 overflow-visible"></div>
-
-<div class="mf-total">
-<span class="text-xs font-bold text-slate-700 uppercase">Total nilai barang</span>
-<input type="text" id="coGrandTotalFormatted" name="total" readonly value="Rp 0" class="px-4 py-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-sm text-right w-48" aria-label="Total nilai barang">
-</div>
+<div class="mf-section co-order">
+  <div class="mf-toolbar">
+    <h2 class="mf-section-title">Toko penyedia</h2>
+    <button type="button" data-add-site onclick="addOrderSite(true)">+ Tambah site</button>
+  </div>
+  <div id="coSites"></div>
+  <template id="coShopTemplate">
+    <section data-co-site>
+      <header class="co-shop-head">
+        <strong data-co-title></strong>
+        <button type="button" data-remove-site onclick="removeOrderSite(this)">Hapus site</button>
+      </header>
+      <div class="co-fields">
+        <div>
+          <label>Kode site</label>
+          <input type="text" data-co-field="coKodeSite" required placeholder="Ketik kode" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="next">
+        </div>
+        <div>
+          <label>Nama site</label>
+          <output data-co-field="coNamaSite" class="co-shop-name" data-placeholder="Otomatis terisi"></output>
+        </div>
+        <div>
+          <label>No. STO</label>
+          <input type="text" data-co-field="coNoSto" placeholder="Opsional" autocomplete="off">
+        </div>
+        <div>
+          <label>Inbound</label>
+          <input type="text" data-co-field="coInbound" placeholder="Opsional" autocomplete="off">
+        </div>
+      </div>
+      <div class="co-articles">
+        <h3>Artikel / SKU</h3>
+        <button type="button" data-add-sku onclick="addIncomingRow(this.form,this.closest('[data-co-site]'),true)">+ Tambah artikel</button>
+      </div>
+      <div data-incoming-rows></div>
+    </section>
+  </template>
+  <p class="co-hint">Pindai atau ketik SKU di toko yang sesuai. Tekan Simpan setelah semua artikel lengkap.</p>
+  <div class="mf-total">
+    <span>Total nilai barang</span>
+    <input type="text" id="coGrandTotalFormatted" name="total" readonly value="Rp 0" aria-label="Total nilai barang">
+  </div>
 </div>
 
 <!-- Kebutuhan dan pengiriman -->
@@ -5143,7 +5239,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
     const stops=values.map((v,i)=>{const start=offset;offset+=total?100*v/total:0;return cats[i].color+' '+start+'% '+offset+'%'}).join(',');
     return '<section class="glass panel">'+title('Komposisi aktivitas','Proporsi dari total kuantitas')+'<div class="donut" aria-hidden="true" style="background:'+(total?'conic-gradient('+stops+')':'#c3d7f8')+'"></div>'+cats.map((c,i)=>'<div class="dayrow">'+dot(c.color)+c.title+'<b>'+count.format(total?Math.round(values[i]/total*100):0)+'%</b></div>').join('')+'</section>';
   }
-  const historyColumns = [[["No", "number"], ["TANGGAL", "tanggal"], ["KODE SITE", "kodeSite"], ["SITE NAME", "namaSite"], ["BRANCH", "branch"], ["REGIONAL", "regional"], ["NO. STO", "noSto"], ["NO SKU", "noSku"], ["Article Description", "skuName"], ["QTY", "qty"], ["TOTAL HARGA", "totalPrice"], ["NO. MANIFEST", "noManifest"], ["KEBUTUHAN", "kebutuhan"], ["KETERANGAN", "keterangan"], ["REQ BY NAME", "reqByName"], ["EKSPEDISI", "ekspedisi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Site/Toko", "namaSite"], ["No STO", "noSto"], ["Inbound", "inbound"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Produk", "value"], ["Keperluan", "keperluan"], ["PIC", "pic"]], [["No", "number"], ["Tanggal", "tanggal"], ["Customer", "namaCust"], ["No HP / Cust", "noCust"], ["Site/Toko", "namaSite"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Satuan", "harga"], ["Total Harga", "totalHarga"], ["PIC", "pic"], ["Status", "status"], ["No. Transaksi", "noTransaksi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Kode site", "kodeSite"], ["Site / toko", "namaSite"], ["No. STO", "noSto"], ["No. DN", "noDn"], ["Inbound", "noInbound"], ["Total qty", "qty"], ["Kondisi koli", "kondisiKoli"], ["Kesesuaian", "kesesuaian"], ["Putaway", "putaway"], ["Ekspedisi", "ekspedisi"], ["PIC", "yangBertugas"], ["Keterangan", "keterangan"]]];
+  const historyColumns = [[["No", "number"], ["TANGGAL", "tanggal"], ["KODE SITE", "kodeSite"], ["SITE NAME", "namaSite"], ["BRANCH", "branch"], ["REGIONAL", "regional"], ["NO. STO", "noSto"], ["NO SKU", "noSku"], ["Article Description", "skuName"], ["QTY", "qty"], ["TOTAL HARGA", "totalPrice"], ["NO. MANIFEST", "noManifest"], ["KEBUTUHAN", "kebutuhan"], ["KETERANGAN", "keterangan"], ["REQ BY NAME", "reqByName"], ["EKSPEDISI", "ekspedisi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Site/Toko", "namaSite"], ["No STO", "noSto"], ["Inbound", "inbound"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Produk", "value"], ["Keperluan", "keperluan"], ["PIC", "pic"]], [["No", "number"], ["Tanggal", "tanggal"], ["Customer", "namaCust"], ["No HP / Cust", "noCust"], ["Kode site", "kodeSite"], ["Toko penyedia", "namaSite"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Satuan", "harga"], ["Total Harga", "totalHarga"], ["No. STO", "noSto"], ["Inbound", "inbound"], ["PIC", "pic"], ["Status", "status"], ["No. Transaksi", "noTransaksi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Kode site", "kodeSite"], ["Site / toko", "namaSite"], ["No. STO", "noSto"], ["No. DN", "noDn"], ["Inbound", "noInbound"], ["Total qty", "qty"], ["Kondisi koli", "kondisiKoli"], ["Kesesuaian", "kesesuaian"], ["Putaway", "putaway"], ["Ekspedisi", "ekspedisi"], ["PIC", "yangBertugas"], ["Keterangan", "keterangan"]]];
   historyColumns[0].splice(9,0,['Zona · Bin × Qty · Bin Status','rincianBin'],['Tahap stok','statusStok']);
   historyColumns[3].push(['Foto','foto'],['Video','video']);
   const historyInputs = [
@@ -5154,7 +5250,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
   const historyFields=[
     ['text','from','to','kodeSite','noSto','noSku','jenis','ekspedisi'],
     ['text','from','to','kodeSite','noSto','noSku'],
-    ['text','from','to','noSku'],
+    ['text','from','to','kodeSite','noSku'],
     ['text','from','to','kodeSite','noSto','ekspedisi']
   ];
   const historyState={tab:0,filters:[{},{},{},{}],limit:25,collapsed:false};
@@ -6083,10 +6179,9 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
     if (!document.querySelector(".artikel-row")) {
       addArtikelRow();
     }
-    for (const id of ['formReturIn','formCustomerOrder']) {
-      const form = byId(id);
-      if (!form.querySelector('.artikel-row-in')) addIncomingRow(form);
-    }
+    const incoming=byId('formReturIn');
+    if(!incoming.querySelector('.artikel-row-in'))addIncomingRow(incoming);
+    if(!byId('coSites').children.length)addOrderSite();
     updateGrandTotal();
     if(document.body.dataset.desk!=='on')setTimeout(animateDashboardCharts, 300);
   });
@@ -6477,7 +6572,8 @@ function renderDashboardReturIn(records) {
     incomingMaster.delete(row);
     name.value='';
     name.title='';
-    name.placeholder=sku?'Mencari artikel…':'Otomatis terisi…';
+    const articleHint=text=>{if(name.tagName==='OUTPUT')name.dataset.placeholder=text;else name.placeholder=text};
+    articleHint(sku?'Mencari artikel…':'Otomatis terisi…');
     price.value='';
     hint.replaceChildren();
     hint.dataset.state='';
@@ -6486,7 +6582,7 @@ function renderDashboardReturIn(records) {
     input.setCustomValidity('');
     calculateIncomingTotal(form);
     const fail=(message,canRetry=false)=>{
-      name.placeholder='Belum terverifikasi';
+      articleHint('Belum terverifikasi');
       input.setCustomValidity(message);
       input.setAttribute('aria-invalid','true');
       input.removeAttribute('aria-busy');
@@ -6548,8 +6644,63 @@ function renderDashboardReturIn(records) {
     rowTimers.set(input,timer);
   }
 
-  function addIncomingRow(form) {
-    const container = form.querySelector('[data-incoming-rows]');
+  // Data pelanggan cukup sekali. Setiap toko memiliki dokumen dan daftar SKU sendiri.
+  let orderSiteId=0;
+  function labelOrderSites(){
+    const groups=byId('coSites').querySelectorAll('[data-co-site]');
+    groups.forEach((group,i)=>{
+      const title=group.querySelector('[data-co-title]');
+      title.textContent='Toko '+(i+1);
+      group.querySelector('[data-remove-site]').setAttribute('aria-label','Hapus site untuk toko '+(i+1));
+      group.querySelector('[data-add-sku]').setAttribute('aria-label','Tambah artikel untuk toko '+(i+1));
+    });
+  }
+  function addOrderSite(focus=false) {
+    const form=byId('formCustomerOrder'),list=byId('coSites');
+    const group=byId('coShopTemplate').content.firstElementChild.cloneNode(true);
+    const index=++orderSiteId;
+    const suffix=list.children.length?'-'+index:'';
+    for(const el of group.querySelectorAll('[data-co-field]')){
+      el.id=el.dataset.coField+suffix;
+      el.previousElementSibling.htmlFor=el.id;
+    }
+    const title=group.querySelector('[data-co-title]');
+    title.id='coToko-'+index;
+    group.setAttribute('aria-labelledby',title.id);
+    list.append(group);
+    window.Meruya.bindOrderSite('coKodeSite'+suffix,'coNamaSite'+suffix);
+    addIncomingRow(form,group);
+    labelOrderSites();
+    if(focus){
+      group.scrollIntoView({block:'start',behavior:'instant'});
+      group.querySelector('[data-co-field="coKodeSite"]').focus({preventScroll:true});
+    }
+  }
+  function removeOrderSite(button){
+    const group=button.closest('[data-co-site]'),form=button.form;
+    if(!group||group.parentElement.children.length<=1)return;
+    const input=group.querySelector('[data-co-field="coKodeSite"]');
+    const hasValues=Array.from(group.querySelectorAll('input:not([readonly]):not([type=hidden])')).some(el=>el.value!==el.defaultValue);
+    if(hasValues&&!confirm('Hapus toko '+(input.value.trim()||group.querySelector('[data-co-title]').textContent)+' beserta semua artikelnya dari draf pesanan?'))return;
+    group.remove();
+    labelOrderSites();
+    calculateIncomingTotal(form);
+  }
+
+  // Kolom input hanya untuk pengisian. Enter dari pemindai tidak mengirim transaksi.
+  function stopScanSubmit(event){
+    const el=event.target;
+    if(el.tagName!=='INPUT'||!el.form?.matches('#formRetur,#formReturIn,#formCustomerOrder,#formDatangBarang'))return;
+    if(event.key==='Enter'||event.code==='NumpadEnter'||event.keyCode===13||
+       event.inputType==='insertLineBreak'||event.inputType==='insertParagraph'){
+      event.preventDefault();
+    }
+  }
+  document.addEventListener('keydown',stopScanSubmit,true);
+  document.addEventListener('beforeinput',stopScanSubmit,true);
+
+  function addIncomingRow(form,scope=form,focus=false) {
+    const container = scope.querySelector('[data-incoming-rows]');
     if (!container) return;
 
     const key='incoming-'+(++incomingRowIndex);
@@ -6592,13 +6743,27 @@ function renderDashboardReturIn(records) {
     `;
 
     container.insertAdjacentHTML("beforeend", rowHtml);
+    const row=container.lastElementChild;
+    if(scope.hasAttribute('data-co-site')){
+      const name=row.querySelector('.in-sku-name');
+      const display=document.createElement('output');
+      display.className='co-shop-name in-sku-name';
+      display.dataset.placeholder='Otomatis terisi';
+      name.replaceWith(display);
+    }
+    row.querySelectorAll('input:not([type=hidden]),output').forEach((input,i)=>{
+      input.id=key+'-field-'+i;
+      input.parentElement.querySelector('label').htmlFor=input.id;
+    });
     calculateIncomingTotal(form);
+    if(focus)row.querySelector('[name="inSku[]"]').focus();
   }
 
   function removeIncomingRow(button) {
     const form = button.form;
+    const scope=button.closest('[data-co-site]')||form;
     button.closest('.artikel-row-in').remove();
-    if (!form.querySelector('.artikel-row-in')) addIncomingRow(form);
+    if (!scope.querySelector('.artikel-row-in')) addIncomingRow(form,scope);
     else calculateIncomingTotal(form);
   }
 
@@ -6735,6 +6900,18 @@ function renderDashboardReturIn(records) {
   function showItemReceipt(type,tab,payload){
     const total=payload.items.reduce((n,item)=>n+item.qty,0);
     const unique=new Set(payload.items.map(item=>item.noSku.replace(/^0+(?=\d)/,'')));
+    if(tab===2){
+      const shops=[...new Set(payload.items.map(item=>item.kodeSite))];
+      const stoes=[...new Set(payload.items.map(item=>item.noSto))];
+      showSuccessNotification(type+' · '+shops.length+' toko',[
+        ['pin','Kode site',shops.join(', ')],
+        stoes.length===1 && stoes[0] && ['doc','No. STO',stoes[0]],
+        ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
+        ['box','Jumlah barang',receiptNumber(total)+' pcs'],
+        ['truck','Ekspedisi',payload.ekspedisi]
+      ],tab);
+      return;
+    }
     showSuccessNotification(type+' · Site '+payload.kodeSite,[
       ['doc','No. STO',payload.noSto],
       ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
@@ -7118,12 +7295,19 @@ function renderDashboardReturIn(records) {
         return;
       }
       if(!Number.isSafeInteger(qty)||qty<1){alert('Isi Qty dengan bilangan bulat positif.');return;}
-      items.push({noSku:data.code,skuName:data.name,qty,harga:data.price,subtotal:qty*data.price});
+      if(customer){
+        let source;
+        try{source=window.Meruya.orderSource(row.closest('[data-co-site]'))}
+        catch(e){alert(e.message);return}
+        items.push({...source,noSku:data.code,qty});
+      }else{
+        items.push({noSku:data.code,skuName:data.name,qty,harga:data.price,subtotal:qty*data.price});
+      }
     }
     if(!items.length){alert('Isi minimal satu artikel.');return;}
     const payload = {
-      kodeSite: field('kodeSite'), namaSite: field('namaSite'),
-      noSto: field('noSto') || '-', inbound: field('inbound') || '-',
+      ...(customer?{}:{kodeSite:field('kodeSite'),namaSite:field('namaSite'),
+        noSto:field('noSto')||'-',inbound:field('inbound')||'-'}),
       keperluan: customer ? 'REQ CUST' : field('keperluan'),
       ekspedisi: field('ekspedisi'), pic: field('pic'), items
     };
@@ -7153,8 +7337,13 @@ function renderDashboardReturIn(records) {
     // Pengguna boleh berpindah menu selama permintaan berlangsung.
     // Bersihkan hanya formulir yang mengirim transaksi.
     form.reset();
-    form.querySelector('[data-incoming-rows]').replaceChildren();
-    addIncomingRow(form);
+    if(customer){
+      byId('coSites').replaceChildren();
+      addOrderSite();
+    }else{
+      form.querySelector('[data-incoming-rows]').replaceChildren();
+      addIncomingRow(form);
+    }
     showItemReceipt(title,customer ? 2 : 1,payload);
     loadDashboardData();
   }
