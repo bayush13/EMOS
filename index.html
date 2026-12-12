@@ -2751,7 +2751,7 @@ body.meruya-locked>#meruyaDesk{display:none!important}
  background:radial-gradient(ellipse at 48% 10%,#a0bdff33 0%,transparent 60%),#eff4fd;
 }
 .access-card{
- --pad:clamp(22px,5vw,36px);box-sizing:border-box;width:min(100%,440px);min-width:0;background:white;
+ --pad:clamp(22px,5vw,36px);box-sizing:border-box;text-align:center;width:min(100%,440px);min-width:0;background:white;
  border-radius:22px;padding:0 var(--pad) var(--pad);overflow:hidden;box-shadow:0 22px 65px -24px #06236540,0 2px 12px #123b800a
 }
 .access-brand{
@@ -2764,9 +2764,28 @@ body.meruya-locked>#meruyaDesk{display:none!important}
 #accessGate h1{font-size:clamp(23px,5.8vw,29px);line-height:1.2;margin:0 0 21px;letter-spacing:-.045em}
 .access-card h2{font-size:17px;margin:0 0 8px}
 .access-card form{display:grid;gap:7px;min-width:0}
-#accessGate label{font-size:13.5px!important;font-weight:600;margin-top:6px;color:#384963;text-align:left}
-#accessGate input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #c5d2e7;border-radius:11px;padding:12px 14px;background:white;font:inherit;font-size:16px!important;color:inherit}
-#accessGate input::placeholder{color:#7888a2}
+#accessGate label{font-size:13.5px!important;font-weight:600;margin-top:6px;color:#384963;text-align:center}
+#accessGate input{width:100%;text-align:center;min-width:0;box-sizing:border-box;border:1px solid #c5d2e7;border-radius:11px;padding:12px 14px;background:white;font:inherit;font-size:16px!important;color:inherit}
+#accessGate input::placeholder{color:#667693;text-align:center}
+#accessGate :is(.login-site,h1,h2,button,#accessMessage){text-align:center}
+#accessGate h1{text-wrap:balance}
+#accessGate #entrySite{font-variant-numeric:tabular-nums}
+#accessGate #siteGate button{position:relative;touch-action:manipulation;min-height:48px}
+#accessGate #siteGate[aria-busy="true"] button{opacity:1;background:#123e9e}
+@media(prefers-reduced-motion:no-preference){
+ #accessGate #siteGate[aria-busy="true"] button::before{
+  content:"";position:absolute;left:13px;top:50%;width:13px;height:13px;margin-top:-8px;
+  border:2px solid #ffffff66;border-right-color:#fff;border-radius:50%;animation:meruyaWait .85s linear infinite
+ }
+}
+@keyframes meruyaWait{to{transform:rotate(360deg)}}
+#accessGate #siteGate[aria-busy="true"] button{padding-inline:34px}
+#accessGate #entrySite:read-only{outline:none;border-color:#c5d2e7}
+@media(max-width:355px){
+ .access-card{--pad:16px}
+ #accessGate h1{font-size:clamp(19px,6.1vw,22px)}
+ #accessGate #siteGate button{font-size:14px}
+}
 #accessGate input:focus{border-color:var(--mpi-blue);outline:3px solid #07309815}
 .access-card button{border-radius:11px;padding:13px 17px;background:var(--mpi-blue);color:white;border:0;font:650 15px/1.4 system-ui,sans-serif;cursor:pointer;margin-top:14px}
 .access-card button:disabled{opacity:.6;cursor:wait}
@@ -3164,7 +3183,16 @@ window.Meruya = (() => {
     if(input.value)checkCode();
   }
 
-  function openSite(session,site){
+  // Pertahankan tinggi kartu selama pemeriksaan kode dan pengambilan data awal.
+  function gateBusy(label=''){
+    const form=$('siteGate'), button=form.querySelector('button[type=submit]');
+    form.setAttribute('aria-busy',String(!!label));
+    $('entrySite').readOnly=!!label;
+    button.disabled=!!label;
+    button.textContent=label||'Masuk';
+  }
+
+  async function openSite(session,site){
     activeSite=site;
     user=session.user.id;
     dashboardAllowed=site.kode_site===dashboardSite && site.dashboard===true;
@@ -3182,9 +3210,11 @@ window.Meruya = (() => {
         if(panel){panel.hidden=true;panel.inert=true;}
       }
     }
+    if(dashboardAllowed)gateBusy('Memuat dashboard…');
+    await window.meruyaPanel.setupSiteNavigation(site,dashboardAllowed);
     $('accessGate').hidden=true;
     document.body.classList.remove('meruya-locked');
-    window.meruyaPanel.setupSiteNavigation(site,dashboardAllowed);
+    window.scrollTo({top:0,left:0,behavior:'instant'});
   }
 
   async function enterSite(event){
@@ -3192,32 +3222,35 @@ window.Meruya = (() => {
     const button=$('siteGate').querySelector('button');
     const code=$('entrySite').value.trim();
     if(!code || button.disabled) return;
-    button.disabled=true;
-    message('Memeriksa Kode Site…');
+    $('entrySite').blur();
+    message('');
+    $('reloadGate').hidden=true;
+    gateBusy('Memeriksa kode…');
     try{
       let {session}=unwrap(await client.auth.getSession());
       if(!session?.user.is_anonymous){
         session=unwrap(await client.auth.signInAnonymously()).session;
       }
       const site=unwrap(await client.rpc('meruya_login_site',{p_kode:code}));
-      openSite(session,site);
+      await openSite(session,site);
       signalSessionChange();
       message('');
     }catch(e){
       message(/anonymous.*(disabled|not allowed)/i.test(e.message)
         ? 'Aktifkan Allow anonymous sign-ins di pengaturan Supabase.'
         : (e.message.includes('meruya_login_site') ? 'Jalankan pembaruan SQL v11 di Supabase terlebih dahulu.' : e.message));
-    }finally{button.disabled=false;}
+    }finally{gateBusy();}
   }
   async function unlock(session){
     if(!session?.user.is_anonymous) return;
+    gateBusy('Memeriksa sesi…');
     const code=unwrap(await client.rpc('meruya_kode_aktif'));
     if(!code) return;
     const result=await client.rpc('meruya_login_site',{p_kode:code});
     if(result.error?.code==='42501') {
       unwrap(await client.rpc('meruya_keluar_site'));
     }
-    openSite(session,unwrap(result));
+    await openSite(session,unwrap(result));
   }
   let sessionSignalKey;
   function signalSessionChange(){
@@ -3236,7 +3269,6 @@ window.Meruya = (() => {
   }
   async function init(){
     const form=$('siteGate');
-    const submit=form.querySelector('button[type=submit]');
     const fixed=window.MERUYA_CONFIG||{};
     const localKey='meruya:project:'+location.pathname;
     try {
@@ -3258,10 +3290,10 @@ window.Meruya = (() => {
       if(client){
         const {session}=unwrap(await client.auth.getSession());
         await unlock(session);
-        submit.disabled=false;
+        gateBusy();
       }
     }catch(e){
-      if(client && form.onsubmit) submit.disabled=false;
+      if(client && form.onsubmit) gateBusy();
       message(e.message);
       $('reloadGate').hidden=false;
     }
@@ -3494,10 +3526,10 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
     </form>
     <form id="siteGate">
       <label for="entrySite">Kode Site</label>
-      <input id="entrySite" type="text" autocomplete="off" placeholder="Masukkan Kode Site" required>
-      <button type="submit" disabled>Masuk</button>
+      <input id="entrySite" type="text" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Masukkan Kode Site" required>
+      <button type="submit" aria-live="polite" disabled>Masuk</button>
     </form>
-    <p id="accessMessage" role="status" aria-live="polite">Memuat formulir masuk…</p>
+    <p id="accessMessage" role="status" aria-live="polite"></p>
     <button id="reloadGate" class="access-link" type="button" onclick="location.reload()" hidden>Muat ulang</button>
     <noscript>Aktifkan JavaScript di browser untuk masuk.</noscript>
     <button id="changeProject" type="button" hidden>Ganti proyek di perangkat ini</button>
@@ -4302,8 +4334,8 @@ h1{font-size:clamp(25px,2.65vw,43px);letter-spacing:-.055em;line-height:1.1;font
 .pill,select{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:640;border-radius:30px;min-height:35px;padding:7px 13px;background:#ffffffff;border:1px solid #fffc}
 .pill:hover,select:hover{filter:brightness(.96)}
 .pill.dark{background:#073098;color:white;border-color:#073098}
-.block{animation:arrive .38s cubic-bezier(.2,.8,.3,1)}
-@keyframes arrive{from{opacity:.15;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+/* Pergantian data tidak menggeser atau memudarkan seluruh dashboard. */
+#status .loading{padding:24px 0;text-align:center;color:var(--muted);font-size:14px}
 .lead{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(250px,1fr);gap:14px}
 .hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(118px,.72fr);align-items:center;gap:6px;border-radius:20px;min-height:255px;padding:clamp(20px,2.15vw,36px);color:#ffffff;background:var(--hero-bg);border:1px solid #073098;box-shadow:var(--shade)}
 .texture{position:absolute;z-index:-1;inset:0;width:100%;height:100%;color:#c9ddff;opacity:.16;pointer-events:none}
@@ -5319,7 +5351,6 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
   function draw(){
     syncToday();
     fitSidebar();
-    const rows=filtered();
     const operation=operations[state.page];
     const inOperation=Boolean(operation);
     const siteMode=window.Meruya.siteMode;
@@ -5337,9 +5368,17 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
     q('#range').value=state.range;q('#crumb').textContent=inOperation?'Operasional':pages[state.page];
     q('#title').textContent=state.page==='dashboard'?'Dashboard Meruya':state.page==='activity'?'Riwayat Transaksi':pages[state.page];
     root.querySelectorAll('.nav').forEach(n=>{n.classList.toggle('active',n.dataset.go===state.page);if(n.dataset.go===state.page)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
-    q('#status').innerHTML=state.error?'<div class="status error">Data toko gagal dimuat. <button type="button" data-cmd="retry" class="textlink">Coba lagi</button></div>':((state.loading||!state.ready)?'<div class="status">Mengambil data toko…</div>':'');
-    if(inOperation)return;
-    const content=state.page==='activity'?history():dashboard(rows);
+    const waiting=!state.ready&&!state.error&&!inOperation;
+    q('#status').innerHTML=state.error?'<div class="status error">Data toko gagal dimuat. <button type="button" data-cmd="retry" class="textlink">Coba lagi</button></div>':(waiting?'<div class="loading">Memuat data toko…</div>':'');
+    q('#view').setAttribute('aria-busy',String(!!state.loading));
+    if(inOperation){
+      if(production&&state.page==='form-datang'&&!siteMode){
+        renderDatangBarangDashboard(dashboardCache.datangBarang?.records||[]);
+      }
+      return;
+    }
+    if(!state.ready)return;
+    const content=state.page==='activity'?history():dashboard(filtered());
     q('#view').innerHTML='<div class="block">'+content+'</div>';
   }
 
@@ -5360,15 +5399,22 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
   }
 
   const siteRoute = 'form-retur';
-  function setupSiteNavigation(site, dashboardAllowed) {
+  async function setupSiteNavigation(site, dashboardAllowed) {
     root.querySelectorAll('.account').forEach(account => {
       account.querySelector('b').textContent = site.nama_site;
       account.querySelector('.avatar').title=site.nama_site+' · Site '+site.kode_site;
       account.querySelector('small').textContent = 'Site ' + site.kode_site;
     });
     if (dashboardAllowed) {
-      go('dashboard');
-      window.loadDashboardData();
+      // Siapkan dashboard di balik kartu login. Saat koneksi lambat, buka navigasi
+      // agar formulir tetap dapat digunakan selama permintaan yang sama berjalan.
+      state.page='dashboard';
+      state.loading=true;
+      let timer;
+      try{
+        await Promise.race([window.loadDashboardData(),new Promise(done=>{timer=setTimeout(done,1800)})]);
+      }finally{clearTimeout(timer)}
+      if(!state.ready&&!state.error)draw();
       return;
     }
     // Menu HP dan desktop mengikuti akses yang sama.
@@ -5391,7 +5437,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
     }
     draw();
     if(operation?.load)operation.load();
-    if(!operation&&wasOperation)window.loadDashboardData();
+    if(!operation&&wasOperation&&!state.loading)window.loadDashboardData();
     window.scrollTo({top:0,behavior:'instant'});
     document.documentElement.scrollTop=0;
     document.body.scrollTop=0;
@@ -5428,7 +5474,12 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
       return;
     }
     if(b.dataset.cmd==='refresh'&&!window.Meruya.siteMode){
-      state.loading=true;state.error=false;draw();window.loadDashboardData();return;
+      if(state.loading)return;
+      state.loading=true;state.error=false;
+      q('#status').replaceChildren();
+      q('#view').setAttribute('aria-busy','true');
+      q('.op-refresh').disabled=true;
+      window.loadDashboardData();return;
     }
     if(b.dataset.latest!==undefined||b.dataset.cmd==='show-latest'){
       const selected=b.dataset.latest;
@@ -5484,7 +5535,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
       const fresh=q('#historyRows .scroller');
       fresh.scrollLeft=left;fresh.scrollTop=top;
       fresh.focus({preventScroll:true});break
-    };case 'retry':state.error=false;draw();window.loadDashboardData();break}
+    };case 'retry':state.loading=true;state.error=false;draw();window.loadDashboardData();break}
   });
   root.addEventListener('change',e=>{
     if(e.target.id==='range'){state.range=e.target.value;draw()}
@@ -5497,7 +5548,6 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
   });
   window.meruyaPanel={load,go,setupSiteNavigation,
     home:()=>go('dashboard'),error:()=>{state.loading=false;state.error=true;draw()}};
-  draw();
   host.dataset.ready='true';
   scheduleMidnight();
   window.addEventListener('pageshow',checkNewDay);
@@ -6028,7 +6078,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
     const datangDate = byId("datangTanggal");
     if (datangDate) datangDate.value = new Date().toISOString().slice(0, 10);
     setSidebarActive('dashboard');
-    renderHistoryPage(dashboardCache);
+    if(document.body.dataset.desk!=='on')renderHistoryPage(dashboardCache);
     populateEkspedisiOptions();
     if (!document.querySelector(".artikel-row")) {
       addArtikelRow();
@@ -6038,7 +6088,7 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
       if (!form.querySelector('.artikel-row-in')) addIncomingRow(form);
     }
     updateGrandTotal();
-    setTimeout(animateDashboardCharts, 300);
+    if(document.body.dataset.desk!=='on')setTimeout(animateDashboardCharts, 300);
   });
 
   function populateEkspedisiOptions() {
@@ -7976,37 +8026,25 @@ Sistem akan mengisi hanya kolom G (No. STO) dan H (Inbound) yang masih kosong / 
     instance.update();
   }
 
-  function loadDashboardData() {
-  if(window.Meruya.siteMode)return;
-  runServer(
-    "getDashboardData",
-    undefined,
-    function(data) {
-      if (!data) { window.meruyaPanel.error(); return; }
-      dashboardCache = data;
+  async function loadDashboardData() {
+    if(window.Meruya.siteMode)return;
+    try{
+      const data=await window.Meruya.call('getDashboardData');
+      if(!data)throw new Error('Tidak ada respons dashboard.');
+      dashboardCache=data;
       window.meruyaPanel.load(data);
-
-      const safe = (name, fn) => { try { fn(); } catch (e) { console.error(name, e); } };
-
-      safe("datang", () => renderDatangBarangDashboard(data.datangBarang?.records || []));
-      safe("history", () => renderHistoryPage(dashboardCache));
-
-
-      safe("returIn", () => {
-        const returInRecords = data.returIn?.records || [];
-        renderTableReturIn(returInRecords);
-        renderDashboardReturIn(returInRecords);
-      });
-    },
-    function(err) {
+      // Riwayat dan grafik versi lama berada di .app-shell yang disembunyikan.
+      if(document.body.dataset.desk!=='on'){
+        renderDatangBarangDashboard(data.datangBarang?.records||[]);
+        renderHistoryPage(data);
+        renderTableReturIn(data.returIn?.records||[]);
+        renderDashboardReturIn(data.returIn?.records||[]);
+      }
+    }catch(err){
       window.meruyaPanel.error();
-      console.error("Dashboard:", err);
-      const el = byId("tableBodyReturIn");
-      if (el) el.innerHTML =
-        `<tr><td colspan="12" class="text-center py-6 text-red-500">Gagal memuat data.</td></tr>`;
+      console.error('Dashboard:',err);
     }
-  );
-}
+  }
   // ==========================================
   // DASHBOARD OVERVIEW - UI ONLY, DATA TETAP
   // ==========================================
