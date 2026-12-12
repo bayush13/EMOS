@@ -3117,7 +3117,7 @@ window.Meruya = (() => {
       input.focus();
       throw new Error('Periksa kode site dan tunggu sampai nama toko terisi.');
     }
-    return {kodeSite:code,noSto:read('coNoSto').value.trim(),inbound:read('coInbound').value.trim()};
+    return {kodeSite:code};
   }
   function bindSourceCode(id, fields) {
     const input=$(id), name=$(Object.keys(fields)[0]);
@@ -3547,7 +3547,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 #meruyaDesk #coSites [data-co-site]:only-child .co-shop-head{display:none}
 #meruyaDesk #coSites [data-remove-site]{color:#ab283b!important;background:transparent!important;border:0!important;padding:5px 7px!important;min-height:32px;font-size:13px!important}
 #meruyaDesk #formCustomerOrder [data-add-site]{background:#073098!important;color:white!important;border-color:#073098!important}
-#meruyaDesk #coSites .co-fields{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.65fr) repeat(2,minmax(0,1fr));gap:11px 12px;align-items:start}
+#meruyaDesk #coSites .co-fields{display:grid;grid-template-columns:minmax(106px,24%) minmax(0,1fr);gap:11px 12px;align-items:start}
 #meruyaDesk #coSites .co-fields>div{min-width:0}
 #meruyaDesk #coSites .co-fields input{box-sizing:border-box}
 #meruyaDesk #coSites .co-shop-name{
@@ -3566,20 +3566,18 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 #meruyaDesk #formCustomerOrder .mf-total input{box-sizing:border-box}
 #meruyaDesk #coSites :is(.in-subtotal-formatted,.in-qty){text-align:center}
 @media(max-width:849px){
- #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(106px,30%) minmax(0,1fr);gap:10px}
  #meruyaDesk #coSites .co-shop-name{min-height:44px}
 }
 @media(max-width:540px){
- #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,.25fr) minmax(0,1.25fr);gap:10px 8px}
- #meruyaDesk #coSites .co-fields>div:nth-child(2){grid-column:2/4}
- #meruyaDesk #coSites .co-fields>div:nth-child(3){grid-column:1/3}
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(100px,37%) minmax(0,1fr);gap:8px}
  #meruyaDesk #coSites .co-shop-name{font-size:.83rem;padding:6px 8px}
  #meruyaDesk #formCustomerOrder button:is([data-add-site],[data-add-sku]){font-size:13px!important;padding:7px 10px!important}
  #meruyaDesk #coSites .artikel-row-in>div:last-of-type{grid-column:1/-1!important}
 }
 @media(max-width:355px){
- #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- #meruyaDesk #coSites .co-fields>div:nth-child(2),#meruyaDesk #coSites .co-fields>div:nth-child(3){grid-column:auto}
+ #meruyaDesk #coSites .co-fields{grid-template-columns:minmax(94px,39%) minmax(0,1fr)}
+ #meruyaDesk #coSites .co-fields input{padding-inline:6px!important}
  #meruyaDesk #formCustomerOrder button:is([data-add-site],[data-add-sku]){padding-inline:7px!important}
 }
 #meruyaDesk #formCustomerOrder .co-order>.mf-toolbar{align-items:center}
@@ -3815,14 +3813,6 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <div>
           <label>Nama site</label>
           <output data-co-field="coNamaSite" class="co-shop-name" data-placeholder="Otomatis terisi"></output>
-        </div>
-        <div>
-          <label>No. STO</label>
-          <input type="text" data-co-field="coNoSto" placeholder="Opsional" autocomplete="off">
-        </div>
-        <div>
-          <label>Inbound</label>
-          <input type="text" data-co-field="coInbound" placeholder="Opsional" autocomplete="off">
         </div>
       </div>
       <div class="co-articles">
@@ -6644,7 +6634,7 @@ function renderDashboardReturIn(records) {
     rowTimers.set(input,timer);
   }
 
-  // Data pelanggan cukup sekali. Setiap toko memiliki dokumen dan daftar SKU sendiri.
+  // Data pelanggan cukup sekali. Setiap toko memiliki daftar SKU sendiri.
   let orderSiteId=0;
   function labelOrderSites(){
     const groups=byId('coSites').querySelectorAll('[data-co-site]');
@@ -6902,10 +6892,8 @@ function renderDashboardReturIn(records) {
     const unique=new Set(payload.items.map(item=>item.noSku.replace(/^0+(?=\d)/,'')));
     if(tab===2){
       const shops=[...new Set(payload.items.map(item=>item.kodeSite))];
-      const stoes=[...new Set(payload.items.map(item=>item.noSto))];
       showSuccessNotification(type+' · '+shops.length+' toko',[
         ['pin','Kode site',shops.join(', ')],
-        stoes.length===1 && stoes[0] && ['doc','No. STO',stoes[0]],
         ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
         ['box','Jumlah barang',receiptNumber(total)+' pcs'],
         ['truck','Ekspedisi',payload.ekspedisi]
