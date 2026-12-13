@@ -2884,7 +2884,7 @@ window.Meruya = (() => {
   }
   function record(row) {
     const d=row.detail||{}, harga=Number(row.harga), qty=Number(row.qty), total=harga*qty;
-    return {...d,requestId:row.request_id,baris:row.baris,dibuat:row.dibuat,alokasi_bin:row.jenis==='retur'?row.alokasi_bin:null,bin:row.bin||'',rincianBin:binLabel(row),statusStok:row.status_stok||'',
+    return {...d,requestId:row.request_id,baris:row.baris,nomorCo:row.nomor_co||'',dibuat:row.dibuat,alokasi_bin:row.jenis==='retur'?row.alokasi_bin:null,bin:row.bin||'',rincianBin:binLabel(row),statusStok:row.status_stok||'',
       bisaAlokasi:row.jenis==='retur' && row.status_stok===null &&
         !row.alokasi_bin && !String(row.bin||'').trim() && missing(row.no_manifest),
       rowNumber:row.id,matchKey:String(row.revisi),kategori:row.jenis,jenis:row.jenis==='customer'?'CUSTOMER ORDER':row.jenis==='returIn'?'RETUR IN':row.jenis,
@@ -2895,8 +2895,9 @@ window.Meruya = (() => {
   }
   async function records(kinds,month,site) {
     const results=[];let cursor;
+    let source='meruya_transaksi_co';
     for(;;){
-      let query=client.from('meruya_transaksi').select('*').order('id',{ascending:false}).limit(500);
+      let query=client.from(source).select('*').order('id',{ascending:false}).limit(500);
       if(kinds)query=query.in('jenis',kinds);
       if(site)query=query.eq('kode_site',site);
       if(month){
@@ -2905,7 +2906,14 @@ window.Meruya = (() => {
         query=query.gte('tanggal',month+'-01').lt('tanggal',nextMonth);
       }
       if(cursor!==undefined)query=query.lt('id',cursor);
-      const page=unwrap(await query);
+      const result=await query;
+      // Dashboard dan retur tetap terbaca jika migrasi nomor CO belum dipasang.
+      if(source==='meruya_transaksi_co' && cursor===undefined &&
+        (['PGRST205','42P01'].includes(result.error?.code)||result.status===404)){
+        source='meruya_transaksi';
+        continue;
+      }
+      const page=unwrap(result);
       if(!page.length)break;
       results.push(...page.map(record));
       cursor=page[page.length-1].id;
@@ -3026,7 +3034,7 @@ window.Meruya = (() => {
         data[name]=path;staged.push(path);
       }
       const result=kind==='customer'
-        ? await client.rpc('meruya_simpan_order_site',{p_request:request,p_data:data})
+        ? await client.rpc('meruya_simpan_order_co',{p_request:request,p_data:data})
         : withDn
         ? await client.rpc('meruya_simpan_dn',{p_request:request,p_data:data})
         : await client.rpc('meruya_simpan',{p_request:request,p_jenis:kind,p_data:data});
@@ -3034,13 +3042,18 @@ window.Meruya = (() => {
         // A SQL rejection rolls back every line. An uncertain network response may have committed.
         if(result.status>=400 && result.status<500 && staged.length)await storage.remove(staged);
         if(kind==='customer' && (['PGRST202','42883'].includes(result.error.code)||result.status===404))
-          throw new Error('Fungsi Customer Order multi-site belum aktif. Jalankan SQL Customer Order di Supabase, lalu coba lagi.');
+          throw new Error('Jalankan seluruh isi 01-Nomor-CO.sql.txt di Supabase, lalu muat ulang halaman.');
         if(withDn && ['PGRST202','42883'].includes(result.error.code))
           throw new Error('Pembaruan SQL nama lampiran DN belum aktif. Hubungi pengelola lalu coba simpan kembali.');
         throw result.error;
       }
-      if(kind==='customer' && result.data!==data.items.length)
-        throw new Error('Jumlah baris belum terkonfirmasi. Periksa Riwayat sebelum mengirim ulang.');
+      if(kind==='customer'){
+        const {jumlah,nomor}=result.data||{};
+        if(jumlah!==data.items.length||!Array.isArray(nomor)||nomor.length!==jumlah||
+           nomor.some(v=>typeof v!=='string'||!v.startsWith('CO-'))||new Set(nomor).size!==jumlah)
+          throw new Error('Nomor pesanan belum terkonfirmasi. Periksa Riwayat sebelum mengirim ulang.');
+        return {...complete(jumlah),nomorCo:nomor};
+      }
       return complete(result.data);
     }catch(error){throw new Error(error.message||'Penyimpanan gagal. Coba kembali.');}
   }
@@ -3450,7 +3463,9 @@ body.app-body{margin:0;background:#f4f7fc}
 #meruyaReceipt #receiptTitle{line-height:1.25;letter-spacing:-.04em}
 #meruyaReceipt #receiptFacts{background:#f5f8fe;border-radius:14px}
 #meruyaReceipt #receiptFacts>div{padding:12px 0}
-#meruyaReceipt #receiptFacts dd{min-width:0}
+#meruyaReceipt #receiptFacts dd{min-width:0;white-space:pre-line}
+#meruyaReceipt #receiptFacts .receipt-co{flex-wrap:wrap;row-gap:5px}
+#meruyaReceipt #receiptFacts .receipt-co dd{max-width:100%;color:#073486;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.55}
 #meruyaReceipt .receipt-main{padding-top:49px}
 #meruyaReceipt .receipt-actions button{border-radius:11px}
 #meruyaReceipt #receiptHistory{background:#f3f7ff;border-color:#ccdcfa}
@@ -4976,6 +4991,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .mx-info{justify-items:end}
 .mx-cat{gap:7px}
 .mx-page small,.mx-dialog small{font-size:12px;color:#566986;font-weight:500}
+.mx-page .mx-item .mx-code{font-weight:650;color:#123c89;font-size:12px;background:#eaf1ff;border-radius:5px;padding:3px 7px;letter-spacing:.008em;margin-bottom:2px;font-variant-numeric:tabular-nums}
 .mx-progress{min-width:165px;gap:7px;font-size:13px}
 .mx-progress progress{background:#e9eef7;border-radius:5px;border:0;height:7px;accent-color:#0d8476;overflow:hidden;width:100%}
 .mx-progress progress::-webkit-progress-bar{background:#e9eef7}
@@ -5002,6 +5018,12 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .mx-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 15px;font-size:14px;padding-bottom:16px;border-bottom:1px solid var(--edge)}
 .mx-data dt{font-size:12px;color:#556883}
 .mx-data dd{font-weight:600;margin:1px 0 0}
+.mx-data .mx-order-number{grid-column:1/-1;color:#0a3483;order:-1;font-variant-numeric:tabular-nums}
+.mx-page .mx-item .mx-code{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:370px){
+ .mx-page .mx-item .mx-code{font-size:11px;padding-inline:4px}
+ .mx-page .mx-orderline,.mx-page .mx-pend{grid-template-columns:minmax(0,1fr) minmax(80px,34%)}
+}
 .mx-log{border-top:1px solid var(--edge);padding-top:14px;margin-top:17px;font-size:12px;color:#526481}
 .mx-log b{color:#1b335a;font-size:14px}
 .mx-log summary{cursor:pointer;font-weight:600;color:#184384}
@@ -5323,8 +5345,16 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     const stops=values.map((v,i)=>{const start=offset;offset+=total?100*v/total:0;return cats[i].color+' '+start+'% '+offset+'%'}).join(',');
     return '<section class="glass panel">'+title('Komposisi aktivitas','Proporsi dari total kuantitas')+'<div class="donut" aria-hidden="true" style="background:'+(total?'conic-gradient('+stops+')':'#c3d7f8')+'"></div>'+cats.map((c,i)=>'<div class="dayrow">'+dot(c.color)+c.title+'<b>'+count.format(total?Math.round(values[i]/total*100):0)+'%</b></div>').join('')+'</section>';
   }
+  // Pencarian kode lama. Nomor lengkap diberikan oleh Supabase per baris pesanan.
+  // SKU Eiger 12 digit = 9100 + 5 digit produk (satu nol pengisi bila perlu) + 3 digit varian.
+  function skuOrderCode(sku){
+    const parts=/^9100([0-9]{5})([0-9]{3})$/.exec(String(sku??'').trim());
+    if(!parts)return '';
+    return 'CO-'+parts[1].replace(/^0/,'')+parts[2];
+  }
   const historyColumns = [[["No", "number"], ["TANGGAL", "tanggal"], ["KODE SITE", "kodeSite"], ["SITE NAME", "namaSite"], ["BRANCH", "branch"], ["REGIONAL", "regional"], ["NO. STO", "noSto"], ["NO SKU", "noSku"], ["Article Description", "skuName"], ["QTY", "qty"], ["TOTAL HARGA", "totalPrice"], ["NO. MANIFEST", "noManifest"], ["KEBUTUHAN", "kebutuhan"], ["KETERANGAN", "keterangan"], ["REQ BY NAME", "reqByName"], ["EKSPEDISI", "ekspedisi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Site/Toko", "namaSite"], ["No STO", "noSto"], ["Inbound", "inbound"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Produk", "value"], ["Keperluan", "keperluan"], ["PIC", "pic"]], [["No", "number"], ["Tanggal", "tanggal"], ["Customer", "namaCust"], ["No HP / Cust", "noCust"], ["Kode site", "kodeSite"], ["Toko penyedia", "namaSite"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Satuan", "harga"], ["Total Harga", "totalHarga"], ["No. STO", "noSto"], ["Inbound", "inbound"], ["PIC", "pic"], ["Status", "status"], ["No. Transaksi", "noTransaksi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Kode site", "kodeSite"], ["Site / toko", "namaSite"], ["No. STO", "noSto"], ["No. DN", "noDn"], ["Inbound", "noInbound"], ["Total qty", "qty"], ["Kondisi koli", "kondisiKoli"], ["Kesesuaian", "kesesuaian"], ["Putaway", "putaway"], ["Ekspedisi", "ekspedisi"], ["PIC", "yangBertugas"], ["Keterangan", "keterangan"]]];
   historyColumns[0].splice(9,0,['Zona · Bin × Qty · Bin Status','rincianBin'],['Tahap stok','statusStok']);
+  historyColumns[2].splice(2,0,['No. pesanan','orderCode']);
   historyColumns[3].push(['Foto','foto'],['Video','video']);
   const historyInputs = [
     ['text','Kata kunci','search'],['from','Dari tanggal','date'],['to','Sampai tanggal','date'],
@@ -5342,6 +5372,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     const record=row.source;
     switch(field){
       case 'tanggal':return row.day?dateText(row.day,{day:'numeric',month:'short',year:'numeric'}):record.tanggal;
+      case 'orderCode':return ops.orderCode(row);
       case 'namaSite':return row.site;
       case 'kodeSite':return record.kodeSite||record.site;
       case 'qty':return row.qty;
@@ -5362,7 +5393,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     if(kind==='select'){
       control='<select id="'+id+'" data-hfilter="'+name+'">'+['','RETUR','EA'].map(v=>'<option value="'+v+'" '+(val===v?'selected':'')+'>'+(v||'Semua')+'</option>').join('')+'</select>';
     }else{
-      const hints=['Site, SKU, artikel, keterangan…','Site, inbound, SKU, artikel, PIC…','Customer, no. HP, site, SKU…','Site, no. DN, inbound, PIC…'];
+      const hints=['Site, SKU, artikel, keterangan…','Site, inbound, SKU, artikel, PIC…','Kode CO, pelanggan, HP, site, SKU…','Site, no. DN, inbound, PIC…'];
       control='<input id="'+id+'" data-hfilter="'+name+'" type="'+kind+'" value="'+escape(val)+'"'+(name==='text'?' placeholder="'+hints[tab]+'"':'')+'>';
     }
     return '<label for="'+id+'"><span>'+(tab===2&&name==='text'?'Nama / kata kunci customer':label)+'</span>'+control+'</label>';
@@ -5377,7 +5408,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
         case 'from':return !!r.day && r.day>=value;
         case 'to':return !!r.day && r.day<=value;
         case 'jenis':return (norm(r.source.kebutuhan).startsWith('ea')?'ea':'retur')===value;
-        case 'text':return norm(ops.status(r)).includes(value)||norm(r.source.requestId).includes(value)||columns.some(([,key])=>norm(displayValue(r,key)).includes(value))||norm(r.source.kodeSite||r.source.site).includes(value);
+        case 'text':return (r.k===2&&(norm(ops.oldCode(r)).includes(value)||norm(skuOrderCode(r.source.noSku)).includes(value)))||norm(ops.status(r)).includes(value)||norm(r.source.requestId).includes(value)||columns.some(([,key])=>norm(displayValue(r,key)).includes(value))||norm(r.source.kodeSite||r.source.site).includes(value);
         default:return norm(displayValue(r,name)).includes(value);
       }
     };
@@ -5385,6 +5416,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     const rupiah=['harga','totalHarga','totalPrice','value'];
     const lines=rows.slice(0,limit).map((r,i)=>'<tr><td>'+ops.manage(r)+'</td><td>'+ops.badge(r)+'</td>'+columns.map(([,key])=>{
       const value=key==='number'?i+1:displayValue(r,key);
+      if(key==='orderCode')return '<td style="white-space:nowrap">'+escape(value)+'</td>';
       if(tab===3&&(key==='foto'||key==='video')){
         if(!value) return '<td>—</td>';
         const path=escape(value),name=String(value).split('/').pop();
@@ -5776,7 +5808,13 @@ function review(){
     const editable=r=>current(r)&&active(r);
     const id=r=>String(r.source.rowNumber);
     const orderKey=r=>r.source.requestId||id(r);
-    const orderCode=r=>'CO-'+String(orderKey(r)).slice(0,8).toUpperCase();
+    const oldCode=r=>'CO-'+String(orderKey(r)).slice(0,8).toUpperCase();
+    const orderCode=r=>r.k===2?(r.source.nomorCo||skuOrderCode(r.source.noSku)||oldCode(r)):'';
+    const orderCaption=rows=>{
+      const codes=new Set(rows.map(orderCode));
+      return codes.size===1?orderCode(rows[0]):codes.size+' nomor pesanan';
+    };
+    const orderTag=r=>'<small class="mx-code">'+escape(orderCode(r))+'</small>';
     const date=r=>displayValue(r,'tanggal');
     const isOpen=r=>!cancelled(r)&&[()=>!!r.source.dokumenPeriksa||!shipped(r),()=>!!r.source.dokumenPeriksa||missing(r.source.noSto)||missing(r.source.inbound),
         ()=>!finished(r),()=>r.source.putaway==='PENDING'][r.k]();
@@ -5817,7 +5855,7 @@ function review(){
     const shortSite=r=>'<strong>'+escape(r.source.kodeSite)+'</strong> · '+escape(r.site);
     const article=r=>'<b>'+escape((r.k===3?'DN ':'')+r.ref)+'</b><span>'+escape(r.k===3?r.source.ekspedisi:r.article)+'</span>';
     const qty=r=>'<strong>'+count.format(r.qty)+' pcs</strong>';
-    const searchable=r=>[orderCode(r),orderKey(r),r.ref,r.site,r.article,r.source.kodeSite,r.source.namaCust,r.source.noCust,
+    const searchable=r=>[orderCode(r),r.k===2?oldCode(r):'',r.k===2?skuOrderCode(r.source.noSku):'',orderKey(r),r.ref,r.site,r.article,r.source.kodeSite,r.source.namaCust,r.source.noCust,
         r.source.noTransaksi,r.source.pic,r.source.reqByName,r.source.noSto,r.source.noManifest,r.source.inbound,
         r.source.bin,r.source.yangBertugas,status(r)].join(' ').toLowerCase();
     function page(){
@@ -5827,7 +5865,7 @@ function review(){
       return '<div class="mx-page"><section class="glass mx-filters"><div class="mx-head"><div><h2>'+(tracking?'Pesanan pelanggan':'Perlu ditindaklanjuti')+'</h2>'+
         '<p class="meta">'+(tracking?'Centang artikel untuk menyelesaikan beberapa pesanan sekaligus. Mengganti filter akan menghapus pilihan.':'Semua periode, dari yang paling lama. Perubahan hanya untuk bulan berjalan.')+'</p></div>'+
         button('reload',icon('refresh',16)+' Muat ulang')+'</div><div class="mx-search">'+
-        '<input type="search" aria-label="Cari transaksi" id="mxSearch" placeholder="'+(tracking?'Pelanggan, HP, site, SKU, no. transaksi…':'Cari site, artikel, SKU, DN, pelanggan…')+'" value="'+escape(f.text)+'">'+
+        '<input type="search" aria-label="Cari transaksi" id="mxSearch" placeholder="'+(tracking?'Kode CO, pelanggan, site, SKU, no. transaksi…':'Cari kode CO, site, SKU, DN, pelanggan…')+'" value="'+escape(f.text)+'">'+
         '<select aria-label="Filter" id="mxFilter">'+options.map(([v,n])=>'<option value="'+v+'" '+(v===f.type?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></div></section>'+
         '<div id="mxResults">'+results()+'</div></div>';
     }
@@ -5852,7 +5890,7 @@ function review(){
       const more=list.length>f.limit?button('more','Tampilkan lagi'):'';
       return summary+(tracking?items.map(orderCard).join(''):'<section class="glass mx-list">'+items.map(r=>
         '<div class="mx-pend"><div><div class="mx-cat">'+icon(cats[r.k].icon,16)+escape(labelFor(r.k))+'</div><small>'+escape(date(r))+' · '+age(r)+'</small></div>'+
-        '<div class="mx-item">'+article(r)+'<small>'+shortSite(r)+'</small>'+(r.k===2?'<small>'+escape(r.source.namaCust)+'</small>':'')+'</div>'+
+        '<div class="mx-item">'+(r.k===2?orderTag(r):'')+article(r)+'<small>'+shortSite(r)+'</small>'+(r.k===2?'<small>'+escape(r.source.namaCust)+'</small>':'')+'</div>'+
         '<div class="mx-info">'+qty(r)+badge(r)+'</div><div class="mx-actions">'+manage(r)+'</div></div>').join('')+'</section>')+more+(tracking?bulkBar():'');
     }
     // Pilihan disimpan pada baris yang terlihat. Filter baru dan muat ulang membuang centang.
@@ -5917,10 +5955,10 @@ function review(){
       const stores=new Map();
       for(const line of lines){const k=line.source.kodeSite;if(!stores.has(k))stores.set(k,[]);stores.get(k).push(line)}
       const content=[...stores.values()].map(ls=>'<div class="mx-store">'+icon('site',16)+'<div>'+shortSite(ls[0])+'</div></div>'+
-        ls.map(v=>'<div class="mx-orderline"><div class="mx-item">'+article(v)+'<small>'+escape([v.source.pic,v.source.ekspedisi].filter(Boolean).join(' · '))+
+        ls.map(v=>'<div class="mx-orderline"><div class="mx-item">'+(lines.length>1?orderTag(v):'')+article(v)+'<small>'+escape([v.source.pic,v.source.ekspedisi].filter(Boolean).join(' · '))+
           (finished(v)?' · Trx '+escape(v.source.noTransaksi):'')+'</small></div><div class="mx-info">'+qty(v)+badge(v)+'</div>'+
           '<div class="mx-actions">'+picker(v)+manage(v)+'</div></div>').join('')).join('');
-      return '<article class="glass mx-order"><div class="mx-head"><div><small>'+escape(orderCode(r))+' · '+escape(date(r))+'</small>'+
+      return '<article class="glass mx-order"><div class="mx-head"><div><small>'+escape(orderCaption(lines))+' · '+escape(date(r))+'</small>'+
         '<h3>'+escape(a.namaCust||'Pelanggan')+'</h3><p class="meta">'+escape(a.noCust)+' · '+count.format(sum(live))+' pcs · '+money(live.reduce((s,x)=>s+amount(x),0))+'</p></div>'+
         '<div class="mx-progress">'+(live.length?'<b>'+done+' dari '+live.length+' baris selesai</b><progress value="'+done+'" max="'+live.length+'"></progress>':'')+
         (lines.length>live.length?'<small>'+(lines.length-live.length)+' dibatalkan</small>':'')+'</div></div>'+content+
@@ -5980,7 +6018,7 @@ function review(){
           button('kontak','Edit pelanggan',id(r)):'')+
         button('edit','Edit',id(r),r.k===2?'':'mx-primary')+button('batal','Batalkan baris',id(r),'mx-danger')+
         (list.length>1&&list.every(editable)?button('semua-batal','Batalkan semua yang terbuka ('+list.length+')',id(r),'mx-danger'):'')+'</div>';
-      return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>'+
+      return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+(k==='Pesanan'?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>'+
         (r.k<2&&current(r)&&!cancelled(r)?'<div class="mx-actions">'+button('open-doc',a.dokumenPeriksa?'Koreksi nomor':'Transfer Management',id(r),'mx-primary')+'</div>':'')+
         tools+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
     }
@@ -6018,12 +6056,13 @@ function review(){
       }else if(action==='edit'&&r.k===0){
         caution=!a.statusStok?'Periksa alokasi lama di Transfer Management sebelum mengubah stok atau dokumen.':
           (locked?'SKU dan Qty terkunci setelah STO.':'Mengubah SKU atau Qty akan menghitung ulang alokasi bin.')+' Manifest menandai barang keluar dan mengunci retur.';
-      }else if(action==='edit'&&r.k===3&&media)caution='No. DN terkunci karena dipakai sebagai nama lampiran.';
+      }else if(action==='edit'&&r.k===2)caution='Jika toko penyedia atau SKU berubah, baris ini mendapat nomor CO baru. Perubahan Qty, ekspedisi atau PIC tetap memakai nomor yang sama.';
+      else if(action==='edit'&&r.k===3&&media)caution='No. DN terkunci karena dipakai sebagai nama lampiran.';
       else if(action==='kontak')caution='Perubahan berlaku untuk semua baris pesanan yang masih terbuka.';
       else if(action==='selesai')caution='Nomor transaksi akan disimpan pada semua baris di bawah. Setelah selesai, baris ini terkunci.';
       else if(action==='siap'||action==='proses')caution='Status artikel ini akan berubah menjadi '+(action==='siap'?'Siap.':'Diproses.');
       return (caution?'<p class="mx-hint '+(action==='batal'?'warn':'')+'">'+escape(caution)+'</p>':'')+
-        (rows.length>1?'<ul class="mx-targets">'+rows.map(x=>'<li>'+escape(x.source.kodeSite)+' · '+escape(x.ref)+' · '+qty(x)+'</li>').join('')+'</ul>':'')+
+        (rows.length>1?'<ul class="mx-targets">'+rows.map(x=>'<li>'+(x.k===2?escape(orderCode(x))+' · ':'')+escape(x.source.kodeSite)+' · '+escape(x.ref)+' · '+qty(x)+'</li>').join('')+'</ul>':'')+
         (fields.length?'<div class="mx-fields">'+fieldsHtml+'</div>':'')+
         (['edit','kontak','batal'].includes(action)?'<label>Alasan '+(action==='batal'?'pembatalan':'perubahan')+'<textarea name="alasan" maxlength="400" rows="2" required placeholder="Tuliskan alasannya"></textarea></label>':'')+
         '<p id="mxError" role="alert"></p><div class="mx-confirm">'+button('detail','Kembali',id(r))+
@@ -6037,7 +6076,7 @@ function review(){
       const rows=all?groupFor(r):[r];
       if(action!=='detail'&&(!rows.length||!rows.every(editable)))return;
       const entry=session={rows,action,initial:{}};
-      const lead=rows.length>1?'<b>'+rows.length+' baris · '+count.format(sum(rows))+' pcs</b><small>'+escape(r.k===2?orderCode(r)+' · '+r.source.namaCust:labelFor(r.k))+'</small>':
+      const lead=rows.length>1?'<b>'+rows.length+' baris · '+count.format(sum(rows))+' pcs</b><small>'+escape(r.k===2?orderCaption(rows)+' · '+r.source.namaCust:labelFor(r.k))+'</small>':
         '<div class="mx-item">'+article(r)+'<small>'+shortSite(r)+'</small></div><div class="mx-info">'+qty(r)+badge(r)+'</div>';
       dialog.innerHTML='<div class="mx-head"><div><small>'+escape(labelFor(r.k))+(all?'':' · #'+escape(id(r)))+'</small><h2 id="mxTitle">'+actions[action]+'</h2></div>'+
         '<button type="button" class="mx-btn" aria-label="Tutup" data-mx="close">'+icon('close',19)+'</button></div>'+
@@ -6120,7 +6159,7 @@ function review(){
       if(mx==='close'){dialog.close();return}
       show(byIdRow(key),mx);
     });
-    return {monitor,manage,badge,page,status,docs};
+    return {monitor,manage,badge,page,status,docs,orderCode,oldCode};
   })();
 
   function dashboard(rows){
@@ -6330,7 +6369,7 @@ function review(){
     historyState.filters[historyState.tab][name]=e.target.value;
     refreshHistoryTable();
   });
-  window.meruyaPanel={load,go,setupSiteNavigation,
+  window.meruyaPanel={load,go,setupSiteNavigation,skuOrderCode,
     home:()=>go('dashboard'),error:()=>{state.loading=false;state.error=true;draw()}};
   host.dataset.ready='true';
   scheduleMidnight();
@@ -7505,6 +7544,7 @@ function renderDashboardReturIn(records) {
     };
     function fact([icon,label,value]){
       const line=document.createElement('div');
+      if(label==='No. pesanan')line.className='receipt-co';
       const term=document.createElement('dt'), detail=document.createElement('dd');
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
       const path=document.createElementNS(ns,'path');
@@ -7558,12 +7598,14 @@ function renderDashboardReturIn(records) {
   })();
 
   const receiptNumber=n=>Number(n).toLocaleString('id-ID');
-  function showItemReceipt(type,tab,payload){
+  function showItemReceipt(type,tab,payload,codes=[]){
     const total=payload.items.reduce((n,item)=>n+item.qty,0);
     const unique=new Set(payload.items.map(item=>item.noSku.replace(/^0+(?=\d)/,'')));
     if(tab===2){
       const shops=[...new Set(payload.items.map(item=>item.kodeSite))];
+      const summary=codes.slice(0,3).join('\n')+(codes.length>3?'\n+ '+(codes.length-3)+' lainnya':'');
       showSuccessNotification(type+' · '+shops.length+' toko',[
+        ['doc','No. pesanan',summary],
         ['pin','Kode site',shops.join(', ')],
         ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
         ['box','Jumlah barang',receiptNumber(total)+' pcs'],
@@ -7982,8 +8024,9 @@ function renderDashboardReturIn(records) {
     button.disabled = true;
     button.textContent = 'Menyimpan…';
     form.inert = true;
+    let result;
     try {
-      const result = await window.Meruya.call(method, [payload]);
+      result = await window.Meruya.call(method, [payload]);
       if (!result?.success) throw new Error(result?.message || 'Periksa data transaksi.');
     } catch(error) {
       alert('Gagal menyimpan ' + title + '. ' + error.message);
@@ -8003,7 +8046,7 @@ function renderDashboardReturIn(records) {
       form.querySelector('[data-incoming-rows]').replaceChildren();
       addIncomingRow(form);
     }
-    showItemReceipt(title,customer ? 2 : 1,payload);
+    showItemReceipt(title,customer ? 2 : 1,payload,result.nomorCo);
     loadDashboardData();
   }
 
