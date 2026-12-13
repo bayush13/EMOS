@@ -3391,7 +3391,14 @@ window.Meruya = (() => {
     }
     catch(e){alert('Gagal keluar: '+e.message);}
   }
-  return {init,call,logout,documentLink,bindOrderSite,orderSource,get siteMode(){return !dashboardAllowed;}};
+  
+  async function dataManagement(aksi,params={}) {
+    if(!dashboardAllowed||!user||!client)throw new Error('Masuk dengan Dashboard 2310 dahulu.');
+    const r=await client.rpc('emos_data_2310',{p_aksi:aksi,p_data:params});
+    if(r.error?.code==='PGRST202'||r.error?.code==='42883')throw new Error('Pasang SQL 03 Data Management di proyek Supabase EMOS lalu muat ulang.');
+    return unwrap(r);
+  }
+  return {init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,get siteMode(){return !dashboardAllowed;}};
 })();
 </script>
 <style>
@@ -4419,7 +4426,7 @@ svg{display:block;flex:none}
 .nav>.ic{width:18px;height:18px}
 .nav[data-go="dokumen"] span{letter-spacing:-.018em;line-height:1.25}
 .rail .nav[data-go="dokumen"]{column-gap:9px}
-.rail .nav[data-go="dokumen"] span{font-size:13px}
+.rail .nav[data-go="dokumen"] span,.rail .nav[data-go="data"] span{font-size:13px}
 .nav:hover,.nav:focus-visible,.exit-app:hover{background:#ffffff1f}
 .nav.active{color:var(--brand);background:white;font-weight:700;box-shadow:0 4px 15px #041c561c}
 .rail button:focus-visible,.nav-sheet button:focus-visible{outline:2px solid white;outline-offset:1px}
@@ -5149,6 +5156,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
   root.append(document.querySelector('#meruyaSkin').content.cloneNode(true));
   const production = host.dataset.source === 'supabase';
   const paths = {
+    database:'M3 6c0-4 18-4 18 0s-18 4-18 0M3 6v12c0 4 18 4 18 0V6M3 12c0 4 18 4 18 0',
     refresh:'M20 10a8 8 0 1 0-.5 6M20 4v6h-6',
     close:'M5 5l14 14M19 5 5 19',
     lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
@@ -5172,7 +5180,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
   ];
   const formNav=[['form-retur','box','Input Retur / EA'],['form-returIn','incoming','Input Retur In'],['form-customer','cart','Input Customer Order'],['form-datang','truck','Input Datang Barang']];
   const tabs=[['dashboard','home','Dashboard'],['pending','clock','Monitoring Pending'],['tracking','cart','Tracking Order'],
-    ...(production?[['dokumen','transfer','Transfer Management']]:[]),
+    ...(production?[['dokumen','transfer','Transfer Management'],['data','database','Data Management']]:[]),
     ['activity','history','Riwayat']];
   const count=new Intl.NumberFormat('id-ID');
   const dates=new Intl.DateTimeFormat('id-ID',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -6276,6 +6284,360 @@ function review(){
       '<section class="dashboard-section" aria-labelledby="dashboardAnalytics"><h2 id="dashboardAnalytics" tabindex="-1">Analitik</h2>'+
       '<div class="lower">'+chart(rows)+distribution(rows)+'</div></section>'+sitePanel(rows);
   }
+  // EMOS • pengelolaan CSV pada sesi Dashboard 2310.
+  const dataPage=(()=>{
+    const headers={"inventory": ["SKU Code", "SKU Name", "Generic Code", "Bin Code", "Zone Code", "MC LV 2", "MC LV 3", "MC LV 4", "Brand", "Bin Status", "Bin Category", "Total Qty", "Available Qty", "Allocated Qty", "In Process Qty", "Location"], "artikel": ["Article", "Cross-Site", "Article Description", "Lv2-Description", "Lv3-Description", "Lv4-Description", "Loc Amount"]};
+    const host=document.createElement('section'), shadow=host.attachShadow({mode:'open'});
+    host.id='dmRoot'; host.setAttribute('aria-label','Data Management');
+    shadow.innerHTML=`<style>:host{display:block;min-width:0;max-width:100%;container-type:inline-size;--navy:#102142;--blue:#073398;--grey:#596c86;--line:#dfe6f2;--muted:#f3f7fe;color:var(--navy);font-size:14px;line-height:1.45;letter-spacing:-.012em}
+*{box-sizing:border-box;min-width:0}h2,h3,p{margin:0}button,select{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button{font-weight:650;display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:42px;border-radius:11px}button:hover{filter:brightness(.96)}button:disabled{opacity:.55;cursor:default}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #64a5fb;outline-offset:2px}
+svg{flex:none;display:block}small,.foot,.note{font-size:12.5px;color:var(--grey);display:block;font-weight:450;line-height:1.5}
+strong,b{font-weight:700}h2,h3{display:flex;align-items:center;gap:8px;letter-spacing:-.03em;font-size:18px;line-height:1.25;font-weight:720}h2 svg{color:var(--blue)}h3{font-size:16px}
+[hidden]{display:none!important}.content{max-width:1240px;margin-inline:auto;padding-bottom:24px}
+.switch,.panel{background:#fff;box-shadow:0 4px 16px #14377c06;border:1px solid var(--line);border-radius:18px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;margin-bottom:16px}
+.switch button{justify-content:flex-start;padding:14px 22px;gap:13px;text-align:left;font-size:17px;color:#465873;border-radius:13px}
+.switch button[aria-pressed=true],.band{color:white;background:linear-gradient(112deg,#062478,#0b43b1)}
+.symbol,.cloud,.band>span{display:grid;place-items:center;border-radius:12px;width:44px;height:44px;background:#edf3fc;color:var(--blue);flex:none}
+.switch [aria-pressed=true] .symbol,.band>span{color:white;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff24}
+.switch [aria-pressed=true] small{color:#d5e6ff}.switch small{font-size:13px;margin-top:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:18px;align-items:start}
+.panel{padding:18px 22px 21px}.between,.actions,summary,.file,.worktext,.notice,.diff,.band{display:flex;align-items:center;gap:9px}
+.between{justify-content:space-between;flex-wrap:wrap}.bare{font-size:13px;color:var(--blue);min-height:36px;gap:5px}.bare:hover{background:var(--muted)}.bare svg{width:16px}
+.intro{color:var(--grey);font-size:13px;line-height:1.5;margin:4px 0 15px}
+.drop{flex-direction:column;gap:4px;width:100%;padding:28px 10px 25px;border-radius:16px;background:linear-gradient(150deg,#f8fbff,#eff5ff);border:1.5px dashed #8eaee7;color:var(--navy)}
+.drop:hover,.drop.hover{border-color:var(--blue);background:#eaf3ff}.cloud{width:52px;height:52px;background:#dce9ff;color:#103ea4;border-radius:17px;margin-bottom:7px}
+.drop b{font-size:18px;letter-spacing:-.025em}.pick,.primary,.plain{padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;min-height:43px;font-size:14px}
+.pick,.primary{background:var(--blue);color:white;box-shadow:0 2px 4px #07339812}.pick{margin-top:12px;padding-inline:25px}
+.plain{background:#fff;border:1px solid #cdd9eb;color:var(--blue)}.primary{flex:1}
+summary{cursor:pointer;list-style:none;font-weight:650;font-size:13.5px;min-height:46px;line-height:1.4;overflow-wrap:anywhere}
+summary::-webkit-details-marker{display:none}summary>svg:last-child{margin-left:auto}details[open]>summary>svg:last-child{transform:rotate(90deg)}
+.help{margin:6px 0 4px;color:var(--blue)}.help ol{margin:2px 0 8px;padding-left:27px;columns:2;column-gap:34px;color:#213956;font-size:12.5px}.help li{break-inside:avoid;padding:3px 0}.help li::marker{font-weight:bold;color:#5375ad}
+.help p{font-size:13px;color:var(--grey);margin-bottom:17px}
+.notice{font-size:13px;background:#eef5ff;color:#234e90;padding:11px 12px;border-radius:10px;line-height:1.55;align-items:flex-start;overflow-wrap:anywhere}
+.notice svg{margin-top:2px}.warn{background:#fff4de;color:#824505}.foot,.note{margin-top:13px}
+.log .foot{padding-top:12px;border-top:1px solid var(--line)}.blank{text-align:center;padding:22px 10px;font-size:13.5px;color:var(--grey);background:var(--muted);border-radius:11px;margin-top:11px}
+.entry summary{padding:12px 0}.entry small{margin-top:3px}.entry+.entry{border-top:1px solid var(--line)}.entry[open]{padding-bottom:10px}
+.entry strong{font-size:14px}.backup{display:flex;flex-direction:column;margin-top:13px;gap:3px;text-align:center}
+#notices{scroll-margin:105px}#notices>.notice,#work{margin-bottom:14px}
+#work{background:white;border-radius:12px;border:1px solid #d8e5f9;padding:13px 17px;color:var(--blue);font-size:13px;font-weight:600}
+progress{width:100%;display:block;height:8px;margin-top:9px;accent-color:var(--blue)}.worktext i{width:14px;height:14px;border-radius:50%;border:2px solid #bdd2f9;border-top-color:var(--blue);animation:spin 1s infinite linear}
+@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.worktext i{animation:none}}
+.file{margin:10px 0 15px;color:var(--blue);overflow-wrap:anywhere;font-size:14px}.file small{margin-top:2px}
+.stats{display:grid;gap:6px;grid-template-columns:repeat(4,1fr)}
+.stats>div{display:flex;flex-direction:column;padding:10px 2px 8px;border-radius:10px;text-align:center;font-size:12px;font-weight:550;line-height:1.4}
+.stats b{font-size:clamp(16px,3cqw,22px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.ubah{background:#e9f1ff;color:#0a4298}.tambah{background:#e0f6f0;color:#09695c}.sama{background:#f0f3fa;color:#415571}.tahan{background:#fff1d7;color:#8b4d00}.review>.notice,.dialogBody>.notice{margin-top:12px}
+.sub{margin:16px 0 5px;scroll-margin:120px}select{font-size:13px;border:1px solid #d4ddec;border-radius:9px;padding:7px 8px;background:#fff}
+.rows{max-height:370px;overflow:auto;margin:10px 0 0;border:1px solid var(--line);border-radius:12px}
+article{padding:13px;overflow-wrap:anywhere}article+article{border-top:1px solid var(--line)}article strong{font-size:14px;color:#173f82}
+article p{font-size:12.5px;margin-top:3px;color:var(--grey)}article .reason{color:#864705}
+.rows .blank{margin:0}.flag{font-size:11.5px;font-weight:650;border-radius:7px;padding:3px 7px}
+.diff{color:var(--grey);font-size:14px;flex-wrap:wrap;margin-top:6px}.diff b{color:#132e57}.apply{margin-top:15px}
+.actions{margin-top:10px}.pager{margin:5px 0}
+dialog{width:min(430px,94%);padding:0;color:var(--navy);background:#fff;border:none;box-shadow:0 18px 72px #001c4f46;max-height:92dvh;border-radius:20px;margin:auto;overflow:auto}
+dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{font-size:21px}.band small{color:#d7e6ff;margin-bottom:2px}.band.done>span{background:#008567;border:2px solid #b6ffe8;border-radius:50%}
+.dialogBody{padding:20px}.dialogBody p:not(.note){font-size:14px;color:#425777;margin:6px 0 17px;line-height:1.55}.dialogBody .actions{margin-top:18px}.dialogBody .stats b,.log .stats b{font-size:17px}
+@container(max-width:780px){.layout{grid-template-columns:minmax(0,1fr);gap:14px}.switch button{padding:12px 14px;gap:10px;font-size:15px}.panel{padding:15px 17px 18px}.symbol{width:38px;height:38px}.switch{margin-bottom:13px}}
+@container(max-width:480px){.switch{padding:4px;gap:3px;border-radius:16px}.switch button{padding:11px 9px;gap:7px;font-size:14px}.switch small{font-size:11.5px}.symbol{width:31px;height:34px;border-radius:9px}.symbol svg{width:18px}.panel{padding:13px 14px 16px;border-radius:16px}h2{font-size:16px}.intro{margin-top:5px}.drop{padding:21px 8px}.drop b{font-size:16px}.bare{font-size:12px}.pick,.primary,.plain{font-size:13px;padding-inline:10px}.pick{padding-inline:22px}.dialogBody{padding:15px}.stats{gap:4px}.stats>div{font-size:11.5px}.stats b,.dialogBody .stats b,.log .stats b{font-size:16px}.band{padding:17px 15px}}
+@container(max-width:340px){.symbol{display:none}.switch button{justify-content:center}.plain,.primary{font-size:13px;gap:5px;padding:9px 7px}.stats{grid-template-columns:1fr 1fr}.stats>div{padding:7px 3px}.actions{gap:5px;flex-wrap:wrap}.help ol{columns:1}.upload .between{gap:0}.switch small{text-align:center}.panel{padding-inline:12px}.log h2{font-size:15px}.log .bare svg{display:none}}
+
+@container(max-width:480px){.rows{max-height:clamp(180px,25dvh,275px)}.review>.notice{padding:8px 10px}.review>.notice,.sub{margin-top:10px}.apply{margin-top:10px}.file{margin:6px 0 12px}.review .actions{margin-top:7px}}
+</style><div class="content"></div><dialog aria-labelledby="dmTitle"></dialog>`;
+    const view=shadow.querySelector('.content'),modal=shadow.querySelector('dialog');
+    const $=s=>shadow.querySelector(s),rpc=(a,p)=>window.Meruya.dataManagement(a,p);
+    const icons={
+      up:'M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5',
+      down:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+      csv:'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8m-4-4v4',
+      folder:'M2 8V4h8l3 3h8v4M2 8v11h17l3-9H6l-4 9',
+      tick:'m5 12 4 4L19 6',x:'m6 6 12 12M18 6 6 18',
+      next:'m9 6 6 6-6 6',back:'m15 6-6 6 6 6',
+      lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3',
+      archive:'M3 4h18v4H3zM5 8v12h14V8m-9 4h4',
+      info:'M12 11v5m0-9v.4M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+      warn:'M12 3 1.7 20h20.6zM12 9v5m0 2v.5',
+      table:'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10'
+    };
+    const ic=(k,n=18)=>icons[k]?`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[k]}"/></svg>`:icon(k,n);
+    const title=k=>k==='inventory'?'Inventory':'Master Artikel',num=n=>Number(n||0).toLocaleString('id-ID');
+    const date=v=>new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB';
+    let k='inventory',info=null,job=null,report=null,filter='semua',offset=0,busy=false,error='',notice='',op=0,unknown=false;
+    const stats=r=>`<div class="stats">${[['ubah','Diubah'],['tambah','Baru'],['sama','Tetap'],['tahan','Ditahan']].map(([key,t])=>`<div class="${key}"><b>${num(r[key])}</b><span>${t}</span></div>`).join('')}</div>${r.absen?`<p class="note">${num(r.absen)} ${k==='inventory'?'bin':'kode'} di data aktif tidak ada dalam file dan tetap disimpan.</p>`:''}`;
+    const button=(action,txt,ico,css='',off=false)=>`<button type="button" data-action="${action}" class="${css}" ${off?'disabled':''}>${ico?ic(ico):''}${txt}</button>`;
+    const alertBox=(txt,warn=false)=>`<div role="${warn?'alert':'status'}" class="notice ${warn?'warn':''}">${ic(warn?'warn':'info',17)}<span>${escape(txt)}</span></div>`;
+    function access(){
+      const manual=info?.['manual_'+k]||0;
+      return manual?alertBox('Penampung manual masih berisi '+num(manual)+' baris. Periksa impor dari SQL 01 sebelum unggah.',true):'';
+    }
+    const tabs=()=>`<div class="switch" aria-label="Pilih data">${Object.keys(headers).map(t=>`<button type="button" data-action="tab-${t}" aria-pressed="${k===t}" ${busy?'disabled':''}><span class="symbol">${ic(t==='inventory'?'box':'table',21)}</span><span>${title(t)}<small>${info?num(info[t])+' baris aktif':headers[t].length+' kolom'}</small></span></button>`).join('')}</div>`;
+    const hints=()=>`<details class="help"><summary>${ic('table',17)}Lihat ${headers[k].length} kolom template ${ic('next',16)}</summary><ol type="A">${headers[k].map(h=>'<li>'+escape(h)+'</li>').join('')}</ol>
+      <p>Gunakan CSV UTF-8 dengan pemisah koma, titik koma, atau tab. Judul kolom boleh berbeda urutan. ${k==='inventory'?'Gunakan angka bulat untuk stok. Jangan sertakan meruya_bin_id.':'Gunakan kode artikel lengkap dan harga seperti 579000 atau 0.'}</p></details>`;
+    function history(){
+      const items=info?.riwayat||[],visible=items.filter(a=>a.jenis===k);
+      return `<section class="panel log"><div class="between"><h2>${ic('history',20)}Riwayat update</h2>${button('reload','Muat ulang','refresh','bare',busy)}</div>
+        ${!info?'<p>Riwayat belum dimuat.</p>':!visible.length?`<div class="blank">Belum ada update ${title(k)} dari menu ini.</div>`:
+          visible.map((a,i)=>`<details class="entry" ${i===0?'open':''}><summary><span><strong>${escape(a.nama)}</strong><small>${date(a.waktu)} · ${num(a.hasil.jumlah)} baris</small></span>${ic('next',16)}</summary>
+          ${stats(a.hasil)}
+          ${a.cadangan?`<div class="backup">${button('backup','Unduh cadangan','archive','plain',busy)}<small>${num(a.hasil.sebelum)} baris sebelum update ini.</small></div>`:''}</details>`).join('')}
+        <p class="foot">Satu cadangan terakhir disimpan per jenis data.</p>
+      </section>`;
+    }
+    function uploader(){
+      return `<section class="panel upload"><div class="between"><h2>Update ${title(k)}</h2>${button('template','Unduh template','down','bare')}</div>
+        <p class="intro">${k==='inventory'?'Pakai stok terbaru hasil tarikan toko, termasuk penjualan POS.':'Pakai data produk terbaru. Harga 0 tetap diterima.'}</p>
+        <button type="button" class="drop" data-action="pick" ${!info||info['manual_'+k]||busy?'disabled':''}>
+          <span class="cloud">${ic('up',27)}</span><b>Pilih file CSV</b>
+          <small>${headers[k].length} kolom · Maks. 250.000 baris</small>
+          <span class="pick">${ic('folder',17)} Pilih file</span>
+        </button><input hidden type="file" id="csv" accept=".csv,text/csv,text/comma-separated-values">
+        ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih terikat. SKU terkait akan ditahan.':'Stok yang terikat retur akan ditahan.'):'Artikel yang tidak ada di CSV tetap disimpan.')}
+        <p class="foot">File otomatis diperiksa. Data aktif baru berubah setelah kamu menyetujui hasilnya.</p></section>`;
+    }
+    function preview(){
+      const r=report;
+      const total=filter==='tahan'?r.tahan+r.absen:filter==='semua'?r.tahan+r.absen+r.ubah+r.tambah:r[filter];
+      return `<section class="panel review">
+        <div class="between"><h2>Hasil pemeriksaan</h2>${button('cancel',unknown?'Tutup':'Batal','x','bare',busy)}</div>
+        <div class="file">${ic('csv',21)}<span><b>${escape(job.nama)}</b><small>${num(r.jumlah)} baris · ${title(k)}</small></span></div>
+        ${stats(r)}
+        ${r.tahan?alertBox('Baris yang ditahan tidak akan mengubah data aktif.',true):''}
+        <div class="between sub"><h3>Rincian</h3><select aria-label="Filter perubahan" id="filter" ${busy?'disabled':''}>${[['semua','Semua selisih'],['ubah','Diubah'],['tambah','Baru'],['tahan','Ditahan & absen']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
+        <small>${k==='inventory'?'Urutan angka per bin · Total / Tersedia / Alokasi / Proses':'Nilai sebelum dan sesudah dalam rupiah'}</small>
+        <div class="rows">${r.rincian.length?r.rincian.map(a=>`<article><div class="between"><strong>${escape(a.sku||'Kode kosong')}</strong><span class="flag ${a.tindakan}">${{ubah:'Diubah',tambah:'Baru',tahan:'Ditahan'}[a.tindakan]}</span></div>
+        <small>${escape(a.lokasi)}${a.nomor?' · Baris '+(a.nomor+1):''}</small>
+        ${a.baru!==null&&a.lama!==a.baru?`<div class="diff"><span>${escape(a.lama||'—')}</span>${ic('next',15)}<b>${escape(a.baru)}</b></div>`:''}
+        ${a.alasan?`<p class="${a.tindakan==='tahan'?'reason':''}">${escape(a.alasan)}</p>`:''}</article>`).join(''):'<p class="blank">Tidak ada selisih pada filter ini.</p>'}</div>
+        ${total>25?`<div class="between pager">${button('prev','Kembali','back','bare',!offset||busy)}<small>${num(offset+1)}–${num(offset+r.rincian.length)} / ${num(total)}</small>${button('next','Lanjut','next','bare',offset+25>=total||busy)}</div>`:''}
+        <div class="apply"><small>Batas pemeriksaan · ${date(r.batas)}</small><div class="actions">${button('recheck','Cek ulang','refresh','plain',busy||unknown)}${button('confirm','Terapkan Update','tick','primary',busy||!r.ubah&&!r.tambah)}</div></div>
+      </section>`;
+    }
+    function drawDM(){
+      view.innerHTML=`${tabs()}<div id="notices">${error?alertBox(error,true):''}${access()}
+        <div id="work" ${busy?'':'hidden'}><div class="worktext"><i></i><span id="notice">${escape(notice)}</span></div><progress max="100" aria-label="Progres unggahan"></progress></div></div>
+        <div class="layout"><div>${report?preview():uploader()}</div>
+        <div>${history()}</div></div>`;
+      if(error)$('#notices').scrollIntoView({block:'nearest'});
+    }
+    function progress(msg,pc){
+      notice=msg;$('#notice').textContent=msg;
+      if(pc===undefined)$('progress').removeAttribute('value');else $('progress').value=pc;
+    }
+    function msg(e){
+      if(/failed to fetch|networkerror|load failed|timeout|timed out|network request failed/i.test(e?.message))return 'Koneksi terputus atau server belum merespons. Periksa jaringan dan muat ulang riwayat.';
+      return String(e?.message||'Proses tidak berhasil. Periksa koneksi.').slice(0,460);
+    }
+    async function task(message,fn){
+      if(busy)return;
+      busy=true;notice=message;error='';drawDM();
+      const id=++op;
+      try{await fn()}catch(e){error=msg(e)}
+      finally{if(id===op){busy=false;drawDM()}}
+    }
+    async function loadDM(){info=await rpc('info')}
+    const refresh=()=>task('Memuat data aktif…',loadDM);
+    const params=()=>({jenis:k,tiket:job.tiket});
+    function reset(){job=null;report=null;offset=0;filter='semua';unknown=false}
+    async function clearJob(){
+      if(job?.tiket&&!unknown)await rpc('batal',params());
+      reset();
+    }
+    async function check(){
+      const result=await rpc('cek',params());
+      filter='semua';offset=0;report=result;
+    }
+
+    // Pembacaan CSV dilakukan di perangkat. Tidak ada permintaan ke layanan CSV lain.
+    function readCsv(text,fields){
+      text=text.replace(/^\uFEFF/,'');
+      if(text.includes('\0'))throw Error('Simpan sebagai CSV UTF-8, lalu pilih ulang file.');
+      const first=text.trimStart().split(/[\r\n]/,1)[0];
+      const delimiter=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+      let input=[],token='',quoted=false,end=false,mapping=null,record=0,rows=[];
+      const article=fields.length===7,known=new Map();
+      function next(){
+        input.push(token.trim());token='';end=false;
+        const row=input;input=[];
+        if(row.length===1&&!row[0])return;
+        record++;
+        const bad=reason=>{throw Error('Baris '+record+' · '+reason)};
+        if(!mapping){
+          const labels=row.map(s=>s.toLowerCase());
+          mapping=fields.map(h=>labels.indexOf(h.toLowerCase()));
+          const missing=fields.filter((_,idx)=>mapping[idx]<0);
+          if(missing.length)throw Error('Kolom tidak ditemukan · '+missing.join(', ')+'. Gunakan template '+fields.length+' kolom.');
+          if(row.length!==fields.length)throw Error('Jumlah kolom tidak sesuai. Gunakan '+fields.length+' kolom tanpa tambahan ID.');
+          return;
+        }
+        if(row.length!==fields.length)bad('Ditemukan '+row.length+' kolom. Seharusnya '+fields.length+'. Periksa tanda petik dan pemisah.');
+        const a=mapping.map(i=>row[i]);
+        if(a.some(v=>v.length>1000))bad('Isi kolom terlalu panjang.');
+        if(!/^[1-9]\d{0,17}$/.test(a[0]))bad('Gunakan angka kode produk lengkap. Periksa format ilmiah dari Excel.');
+        if(article){
+          if(known.has(a[0]))bad('Article '+a[0]+' juga ada di baris '+known.get(a[0])+'.');
+          known.set(a[0],record);
+          if(!a[2])bad('Article Description kosong.');
+          a[6]=a[6].replace(/^Rp\.?\s*/i,'').trim();
+          if(!/^(\d{1,16}|\d{1,3}(\.\d{3}){1,4})(,\d{1,2})?$/.test(a[6]))bad('Isi Loc Amount dengan angka, misalnya 579000 atau 0.');
+        }else{
+          for(const idx of [3,4,9])if(!a[idx])bad(fields[idx]+' kosong.');
+          for(const idx of [11,12,13,14])if(!/^\d{1,12}$/.test(a[idx]))bad(fields[idx]+' harus berupa bilangan bulat mulai 0.');
+        }
+        rows.push(a);
+        if(rows.length>250000)bad('Batas file 250.000 baris.');
+      }
+      for(let i=0;i<text.length;i++){
+        const ch=text[i];
+        if(quoted){
+          if(ch==='"'){
+            if(text[i+1]==='"'){token+='"';i++}
+            else{quoted=false;end=true}
+          }else token+=ch;
+        }else if(ch===delimiter){input.push(token.trim());token='';end=false}
+        else if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;next()}
+        else if(end&&/\s/.test(ch))continue;
+        else if(ch==='"'&&!token.trim()&&!end){quoted=true;token=''}
+        else if(ch==='"'||end)throw Error('Baris '+(record+1)+' · tanda petik tidak sesuai.');
+        else token+=ch;
+      }
+      if(quoted)throw Error('Baris '+(record+1)+' · tanda petik belum ditutup.');
+      if(token||input.length||end)next();
+      if(!rows.length)throw Error('CSV belum berisi data. Isi mulai baris kedua.');
+      return rows;
+    }
+    async function parse(file){
+      if(!file||!/[.]csv$/i.test(file.name))throw Error('Pilih file berakhiran .csv');
+      if(file.size>60*1024*1024)throw Error('Ukuran maksimal 60 MB.');
+      const bytes=await file.arrayBuffer();
+      let text;
+      try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw Error('Gunakan format CSV UTF-8 saat menyimpan dari Excel.')}
+      if(typeof Worker!=='function')return readCsv(text,headers[k]);
+      const url=URL.createObjectURL(new Blob(['self.onmessage=({data:[txt,fields]})=>{try{postMessage({rows:('+readCsv.toString()+')(txt,fields)})}catch(e){postMessage({err:e.message})}}'],{type:'text/javascript'}));
+      let worker;
+      try{
+        try{worker=new Worker(url)}catch{return readCsv(text,headers[k])}
+        return await new Promise((resolve,reject)=>{
+          worker.onmessage=e=>e.data.err?reject(Error(e.data.err)):resolve(e.data.rows);
+          worker.onerror=()=>{try{resolve(readCsv(text,headers[k]))}catch(e){reject(e)}};
+          worker.postMessage([text,headers[k]]);
+        });
+      }finally{worker?.terminate();URL.revokeObjectURL(url)}
+    }
+    function upload(file){
+      if(!info||info['manual_'+k]||busy||report)return;
+      return task('Memeriksa format CSV…',async()=>{
+        const rows=await parse(file);
+        const desc={jenis:k,nama:file.name,jumlah:rows.length,kolom:headers[k]};
+        progress('Menyiapkan '+num(rows.length)+' baris…',0);
+        job={...desc,...await rpc('mulai',desc)};
+        try{
+          let start=0;
+          while(start<rows.length){
+            let size=Math.min(rows.length-start,1800),chunk=rows.slice(start,start+size);
+            while(new Blob([JSON.stringify(chunk)]).size>850000&&size>1){size=Math.ceil(size/2);chunk=rows.slice(start,start+size)}
+            const sent=await rpc('kirim',{...params(),awal:start,baris:chunk});
+            if(sent.masuk!==start+size)throw Error('Jumlah baris yang diterima berbeda. Periksa kembali file.');
+            start=sent.masuk;progress('Mengunggah '+num(start)+' dari '+num(rows.length)+' baris…',start/rows.length*100);
+          }
+          progress('Membandingkan dengan data aktif…');
+          await check();
+        }catch(e){try{await clearJob()}catch{reset()}throw e}
+      });
+    }
+    function saveCSV(name,parts){
+      const a=document.createElement('a'),href=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));
+      a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
+    }
+    const heading=()=>headers[k].join(',')+'\r\n';
+    function backup(){
+      const latest=info?.riwayat.find(v=>v.jenis===k&&v.cadangan);if(!latest)return;
+      task('Menyiapkan cadangan…',async()=>{
+        const parts=[heading()],total=latest.hasil.sebelum;
+        for(let pos=0;pos<total;){
+          const got=await rpc('cadangan',{jenis:k,tiket:latest.tiket,awal:pos});
+          if(!got?.length||got.length+pos>total)throw Error('Cadangan tidak lengkap. Muat ulang riwayat.');
+          parts.push(got.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')+'\r\n').join(''));
+          pos+=got.length;progress('Menyiapkan '+num(pos)+' / '+num(total)+' baris…',pos/total*100);
+        }
+        saveCSV('Cadangan-'+k+'-'+latest.tiket.slice(0,8)+'.csv',parts);
+      });
+    }
+    function showDialog(done){
+      const r=done||report;
+      modal.innerHTML=`<div class="band ${done?'done':''}"><span>${ic(done?'tick':'up',24)}</span><div><small>EMOS · Site 2310</small><h2 id="dmTitle">${done?'Update berhasil':'Terapkan perubahan?'}</h2></div></div>
+      <div class="dialogBody"><h3>${title(k)}</h3><p>${done?num(r.sesudah)+' baris aktif setelah update. Cadangan sebelumnya tersedia di Riwayat update.':'Pastikan CSV ini adalah tarikan terbaru dari toko. Cadangan terakhir akan diganti dengan salinan data aktif saat ini.'}</p>
+      ${stats(r)}${r.tahan?alertBox('Baris yang ditahan tetap menggunakan data lama.'):''}
+      <div class="actions">${done?button('close','Selesai','tick','primary'):button('close','Kembali',null,'plain')+button('apply','Ya, terapkan','tick','primary')}</div></div>`;
+      modal.showModal();
+    }
+    const apply=()=>task('Menyimpan cadangan dan menerapkan update…',async()=>{
+      try{
+        const result=await rpc('terapkan',{...params(),konfirmasi:true});
+        reset();showDialog(result);
+        try{await loadDM()}catch{error='Update berhasil. Muat ulang untuk melihat riwayat terbaru.'}
+      }catch(e){
+        try{
+          await loadDM();
+          const hit=info.riwayat.find(r=>r.tiket===job.tiket);
+          if(hit){reset();showDialog(hit.hasil);return}
+        }catch{}
+        if(/fetch|network|load failed|timed out|timeout|gateway|connection/i.test(e.message)){
+          unknown=true;throw Error('Hasil belum terkonfirmasi. Muat ulang riwayat sebelum mengunggah lagi. Pengulangan dengan tiket yang sama tidak menerapkan perubahan dua kali.');
+        }
+        throw e;
+      }
+    });
+    function detail(f,start){
+      return task('Membaca rincian…',async()=>{
+        report=await rpc('rincian',{...params(),awal:start,filter:f});filter=f;offset=start;
+      }).then(()=>$('.sub')?.scrollIntoView({block:'nearest'}));
+    }
+    shadow.addEventListener('change',e=>{
+      if(e.target.id==='csv'&&e.target.files[0])upload(e.target.files[0]);
+      if(e.target.id==='filter'&&!busy)detail(e.target.value,0);
+    });
+    shadow.addEventListener('dragover',e=>{if(e.target.closest('.drop')){e.preventDefault();$('.drop').classList.add('hover')}});
+    shadow.addEventListener('dragleave',()=>$('.drop')?.classList.remove('hover'));
+    shadow.addEventListener('drop',e=>{
+      e.preventDefault();$('.drop')?.classList.remove('hover');
+      if(e.target.closest('.drop')&&e.dataTransfer.files[0])upload(e.dataTransfer.files[0]);
+    });
+    shadow.addEventListener('click',e=>{
+      const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+      if(a==='close'){modal.close();return}
+      if(busy)return;
+      if(a.startsWith('tab-')){
+        if(k===a.slice(4))return;
+        if(job&&!confirm('Tutup pemeriksaan file ini dan pindah tab?'))return;
+        return task('Membuka data…',async()=>{await clearJob();k=a.slice(4);if(!info)await loadDM()});
+      }
+      if(a==='template')return saveCSV('Template-'+title(k).replace(' ','-')+'-EMOS-'+headers[k].length+'-Kolom.csv',[heading()]);
+      if(a==='reload')return refresh();
+      if(a==='pick')return $('#csv').click();
+      if(a==='backup')return backup();
+      if(a==='recheck')return task('Memeriksa ulang…',check);
+      if(a==='cancel')return task('Menutup pemeriksaan…',clearJob);
+      if(a==='prev')return detail(filter,Math.max(0,offset-25));
+      if(a==='next')return detail(filter,offset+25);
+      if(a==='confirm')return showDialog();
+      if(a==='apply'){modal.close();return apply()}
+    });
+    window.addEventListener('beforeunload',e=>{if(host.isConnected&&busy&&job){e.preventDefault();e.returnValue=''}});
+    return {
+      mount(target){
+        if(host.parentNode===target)return;
+        target.replaceChildren(host);info=null;refresh();
+      },
+      leave(){
+        if(busy)return false;
+        if(job&&!confirm('Keluar dari halaman dan tutup pemeriksaan ini?'))return false;
+        if(job&&!unknown)rpc('batal',params()).catch(()=>{});
+        reset();return true;
+      }
+    };
+  })();
+
   function draw(){
     syncToday();
     fitSidebar();
@@ -6293,7 +6655,7 @@ function review(){
     if(!historyButton.hidden)historyButton.dataset.category=String(operation.category);
     q('#operational').hidden=!inOperation;
     q('#view').hidden=inOperation;
-    q('#range').value=state.range;q('#crumb').textContent=inOperation?'Operasional':state.page==='dokumen'?'Workspace':pages[state.page];
+    q('#range').value=state.range;q('#crumb').textContent=inOperation?'Operasional':['dokumen','data'].includes(state.page)?'Workspace':pages[state.page];
     q('#title').textContent=state.page==='dashboard'?'Dashboard Meruya':state.page==='activity'?'Riwayat Transaksi':state.page==='tracking'?'Tracking Customer Order':pages[state.page];
     root.querySelectorAll('.nav').forEach(n=>{n.classList.toggle('active',n.dataset.go===state.page);if(n.dataset.go===state.page)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
     const waiting=!state.ready&&!state.error&&!inOperation;
@@ -6304,6 +6666,10 @@ function review(){
         renderDatangBarangDashboard(dashboardCache.datangBarang?.records||[]);
       }
       return;
+    }
+    if(state.page==='data'&&!siteMode){
+      q('#status').replaceChildren();
+      dataPage.mount(q('#view'));return;
     }
     if(!state.ready)return;
     if(state.page==='dokumen'){
@@ -6361,6 +6727,7 @@ function review(){
   function go(key,category='all'){
     menu(false);
     if(window.Meruya.siteMode && key!==siteRoute) return;
+    if(state.page==='data' && key!=='data' && !dataPage.leave())return;
     const wasOperation=Boolean(operations[state.page]);
     const operation=operations[key];
     state.page=pages[key]?key:'dashboard';
@@ -6535,6 +6902,7 @@ function review(){
 </button>
 
 <button class="sidebar-item" data-page="dokumen" onclick="openSidebarPage('dokumen')"><span>Transfer Management</span></button>
+<button class="sidebar-item" data-page="data" onclick="openSidebarPage('data')"><span>Data Management</span></button>
 <button class="sidebar-item"
         data-page="history"
         onclick="openSidebarPage('history')">
