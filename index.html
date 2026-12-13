@@ -2874,7 +2874,7 @@ window.Meruya = (() => {
   const dashboardSite = '2310';
   let client, user, activeSite = null;
   let dashboardAllowed = false;
-  const siteMethods = new Set(['getSiteData','getArtikelData','getBinStatus','addRecord']);
+  const siteMethods = new Set(['getSiteData','getArtikelData','getBinStatus','addRecord','trackingSite']);
   const pending = new Map();
   const $ = id => document.getElementById(id);
   function unwrap(result) {
@@ -3107,6 +3107,18 @@ window.Meruya = (() => {
   }
   const methods={
     getDashboardData:dashboard,
+    async trackingSite(month,signal){
+      if(!activeSite||dashboardAllowed||String(activeSite.kode_site)==='2310')throw Error('Masuk sebagai site peminta.');
+      let req=client.rpc('emos_tracking_retur_08',{p_bulan:month});
+      if(signal&&typeof req.abortSignal==='function')req=req.abortSignal(signal);
+      const response=await req;
+      if(['PGRST202','42883'].includes(response.error?.code)||response.status===404)
+        throw Error('Tracking belum aktif. Minta tim 2310 memasang SQL 08 di proyek EMOS.');
+      if(response.error?.code==='42501')throw Error('Sesi berakhir. Masuk kembali dengan kode site.');
+      const v=unwrap(response);
+      if(String(v?.site)!==String(activeSite.kode_site))throw Error('Sesi site berubah. Muat ulang halaman.');
+      return v;
+    },
     async kelolaTransaksi(aksi,baris,data,alasan){
       const res=await client.rpc('meruya_kelola',{p_aksi:aksi,p_baris:baris,p_data:data,p_alasan:alasan});
       if(res.error?.code==='PGRST202'||res.status===404)throw Error('Jalankan SQL Monitoring Transaksi terbaru di Supabase terlebih dahulu.');
@@ -3165,7 +3177,7 @@ window.Meruya = (() => {
   };
   async function call(method,args){
     if(!user||!Object.hasOwn(methods,method))throw new Error('Sesi atau operasi tidak valid.');
-    if(!dashboardAllowed&&!siteMethods.has(method))throw new Error('Site ini hanya dapat mengisi Retur / EA.');
+    if(!dashboardAllowed&&!siteMethods.has(method))throw new Error('Site ini hanya memiliki akses Input dan Tracking Retur / EA.');
     return methods[method](...(args||[]));
   }
   async function documentLink(path,download=false){
@@ -3304,7 +3316,22 @@ window.Meruya = (() => {
       $('petunjukDokumen').textContent='Simpan tanpa nomor untuk mengalokasikan stok. STO memindahkan stok ke In Process. Manifest mengurangi Total Qty. Lengkapi nomor kapan saja selama bulan berjalan.';
     } else {
       $('infoBinSite').hidden=false;
-      $('petunjukDokumen').textContent='Isi nomor yang sudah tersedia. Jika masih kosong, tim Meruya bisa melengkapinya melalui Dashboard.';
+      // Site sudah terlihat di atas. Rincian cabang dan regional bisa dibuka saat dibutuhkan.
+      const fields=$('returKodeSite').closest('.mf-fields');
+      if(fields&&!fields.closest('.store-info')){
+        const group=document.createElement('details'),summary=document.createElement('summary');
+        group.className='mf-section store-info';
+        summary.textContent='Informasi site';
+        fields.before(group);
+        fields.classList.remove('mf-section');
+        fields.querySelector('.mf-section-title')?.remove();
+        group.append(summary,fields);
+      }
+      for(const id of ['returNoSto','returNoManifest']){
+        const field=$(id);field.value='';field.disabled=true;field.closest('div').style.setProperty('display','none','important');
+      }
+      $('petunjukDokumen').textContent='Tim Meruya mengisi STO dan manifest. Buka tab Tracking Retur untuk melihat atau menyalin nomor.';
+      $('petunjukDokumen').style.gridColumn='1 / -1';
       for(const id of ['formReturIn','formCustomerOrder','formDatangBarang']){
         const panel=$(id);
         if(panel){panel.hidden=true;panel.inert=true;}
@@ -3580,6 +3607,13 @@ body.app-body{margin:0;background:#f4f7fc}
 
 </style>
 <style id="meruya-fixed-navigation">
+#meruyaDesk .mf-form .store-info:not([open]){padding-bottom:9px!important}
+#meruyaDesk .mf-form .store-info summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:42px;margin-top:-4px;color:#163b86;font:650 14px/1.4 Inter,system-ui,sans-serif;list-style:none}
+#meruyaDesk .mf-form .store-info summary::-webkit-details-marker{display:none}
+#meruyaDesk .mf-form .store-info summary::after{content:"";width:8px;height:8px;border-right:1.8px solid;border-bottom:1.8px solid;transform:rotate(45deg);margin:0 6px 4px 0}
+#meruyaDesk .mf-form .store-info[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#meruyaDesk .mf-form .store-info[open] .mf-fields{padding-top:8px}
+
 /* Penempatan tombol aksi dan tajuk tabel formulir. */
 html:has(body[data-desk="on"]:not(.meruya-locked)){
  scroll-padding-top:106px;scroll-padding-bottom:22px
@@ -5188,12 +5222,206 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .mx-sale+.mx-sale{border-top:1px solid #dee6f0}
 @media(max-width:560px){#mxBatch b{flex-basis:100%}#mxBatch button.mx-btn{font-size:12px;flex:auto;padding:7px}}
 
+/* EMOS 08 • Tracking Retur / EA */
+#rt{font-size:14px;line-height:1.45;color:var(--ink);font-variant-numeric:tabular-nums;--blue:#073098;--grey:#52637d;--pale:#f4f7fc}
+#rt button,#rt input,#rt select{-webkit-tap-highlight-color:transparent}
+#rt :is(button,select,input):focus-visible{outline:3px solid #76a5f8;outline-offset:2px}
+#rt button{font-weight:650}
+#rt button:disabled{opacity:.65}
+#rt .rt-controls,#rt .rt-card,#rtEmpty,#rtNotice{background:white;border:1px solid #dee6f1;box-shadow:0 3px 10px #22385106;border-radius:16px}
+#rt .rt-controls{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;align-items:center}
+#rt .rt-datebar,#rt .rt-datebar label,#rt .rt-search,#rtReload,#rt .rt-heading,#rt .rt-card header,#rt .rt-badge,#rt .rt-more,#rtEmpty button,#rtNotice,#rt .rt-note{display:flex;align-items:center;gap:8px}
+#rt .rt-datebar{justify-content:space-between;min-width:0}
+#rt .rt-datebar label{position:relative;color:var(--blue);min-width:0}
+#rt .rt-datebar label svg{pointer-events:none;position:absolute;left:0}
+#rt .rt-datebar label svg:last-child{left:auto;right:0;transform:rotate(90deg)}
+#rtMonth{color:var(--ink);background:transparent;appearance:none;border:none;font-weight:680;padding:8px 19px 8px 25px;min-height:41px;min-width:0;max-width:100%;border-radius:5px;font-size:14px;letter-spacing:-.025em}
+#rtReload{padding:8px 0 8px 6px;flex:none;color:var(--blue);font-size:13px;min-height:41px}
+#rtReload:is(:hover,:focus-visible){text-decoration:underline}
+#rt .rt-search{border:1px solid #cfd9e9;border-radius:10px;padding:0 11px;color:var(--grey);min-width:0;gap:9px}
+#rt .rt-search:focus-within{border-color:#7e9cda;box-shadow:0 0 0 3px #edf3ff}
+#rtSearch{background:transparent;border:0;outline:none;width:100%;min-width:0;height:44px;padding:0;color:var(--ink);font-size:14px}
+#rtSearch::placeholder{color:#64758e;opacity:1}
+#rtFilters{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;grid-column:1/-1}
+#rtFilters:empty{display:none}
+#rtFilters button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:50px;background:#f2f5fa;color:#4c607a;border-radius:10px;font-size:13px;font-weight:600;padding:6px 2px}
+#rtFilters b{font-size:18px;color:#18449d;letter-spacing:-.03em}
+#rtFilters .pending b{color:#915002}
+#rtFilters .lengkap b{color:#04674d}
+#rtFilters .koreksi b{color:#b22c48}
+#rtFilters .batal b{color:#57637b}
+#rtFilters button:hover{background:#e8effc}
+#rtFilters button[aria-pressed=true]{background:var(--blue);color:white}
+#rtFilters button[aria-pressed=true] b{color:white}
+#rt .rt-heading{margin:22px 1px 13px;gap:10px;flex-wrap:wrap}
+#rt .rt-heading h2{display:flex;align-items:center;font-size:18px;font-weight:720;letter-spacing:-.04em;gap:8px}
+#rt .rt-heading h2:before{content:"";display:block;width:4px;height:17px;border-radius:3px;background:var(--blue)}
+#rtCount{font-size:12px;font-weight:570;color:#516888}
+#rtSync{margin-left:auto;color:#546881;font-size:12px}
+#rtList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:16px;align-items:start}
+#rt .rt-card{overflow:hidden;min-width:0;overflow-wrap:anywhere}
+#rt .rt-card header{padding:16px 17px 13px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px 9px}
+#rt .rt-card h3{font-weight:730;font-size:16px;color:#113a87;letter-spacing:-.027em;line-height:1.4}
+#rt .rt-card header p{color:var(--grey);font-size:12.5px;margin-top:3px}
+#rt .rt-badge{font-weight:680;font-size:12px;letter-spacing:-.015em;border-radius:7px;width:fit-content;gap:5px;padding:5px 9px;color:var(--grey);background:#edf1f7;white-space:nowrap}
+#rt .rt-badge i{height:6px;width:6px;border-radius:100%;background:currentColor}
+#rt .rt-badge.lengkap{color:#00664b;background:#e0f6ee}
+#rt .rt-badge.pending{color:#874902;background:#fff3d8}
+#rt .rt-badge.koreksi{color:#ae253b;background:#feeaed}
+#rt .rt-part{margin:0 17px;border-top:1px solid #e1e8f3;padding:13px 0 16px}
+#rt .rt-part .rt-badge{margin:0 0 10px}
+#rt ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+#rt li{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#rt li strong{font-size:13px;flex-shrink:0}
+#rt li b{font-size:14px;letter-spacing:.005em}
+#rt li span{display:block;color:var(--grey);font-size:13px;margin-top:2px}
+#rt .rt-more{min-height:38px;color:var(--blue);padding:6px 0 0;font-size:13px}
+#rt .rt-more svg{transform:rotate(90deg)}
+#rt .rt-more[aria-expanded=true] svg{transform:rotate(-90deg)}
+#rt .rt-docs{margin-top:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#rt .rt-doc{border:1px solid #d9e5fa;border-radius:10px;background:#f0f5ff;display:grid;grid-template-columns:1fr auto;column-gap:6px;align-content:center;align-items:center;color:#093788;min-height:66px;padding:10px 12px;text-align:left}
+#rt .rt-doc span{font-size:12px;font-weight:550;color:#536582}
+#rt .rt-doc b{font-size:14px;letter-spacing:-.02em;margin-top:2px;line-height:1.4;grid-column:1;word-break:break-word;overflow-wrap:anywhere}
+#rt .rt-doc svg{grid-column:2;grid-row:1/3;color:var(--blue)}
+#rt button.rt-doc:hover{border-color:#9bb9ee;background:#e8efff}
+#rt .rt-doc.copied,#rt .rt-doc.copied svg{background:#e6faf3;border-color:#9bdfcb;color:#036749}
+#rt .rt-doc.muted{background:#f5f7fa;border-color:#f5f7fa}
+#rt .rt-doc.muted b{font-weight:500;color:#63738c;font-size:13px}
+#rt .rt-note{font-size:13px;color:#586a84;background:#f4f7fc;border-radius:9px;margin:13px 0 0;padding:10px}
+#rt .rt-note.correction{color:#9a2536;background:#fff2f3}
+#rtNext,#rtEmpty button,#rtNotice button{color:var(--blue);font-size:13px;min-height:42px}
+#rtNext,#rtEmpty button{margin:15px auto 0;background:white;border:1px solid #d2dff2;border-radius:10px;padding:9px 16px}
+#rtNext{display:block}
+#rtEmpty{text-align:center;padding:36px 15px;color:var(--grey)}
+#rtEmpty>svg{margin:0 auto 12px;color:#5178c0}
+#rtEmpty h3{font-size:17px;margin-bottom:5px;color:var(--ink)}
+#rtNotice{margin-top:16px;justify-content:center;padding:16px;color:var(--grey);flex-wrap:wrap}
+#rtNotice.error{color:#9a2536}
+#rtNotice button{padding:5px 10px}
+#rtToast,#rtManual{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:45;padding:12px 18px;border-radius:12px;color:white;background:#08296d;font-size:14px;box-shadow:0 5px 24px #05153e22;max-width:94vw;width:max-content}
+#rtManual{background:white;color:var(--ink);width:min(92vw,390px);border:1px solid #d6e1f5}
+#rtManual div{display:flex;gap:5px;margin-top:8px}
+#rtNumber{width:100%;min-width:0;border:1px solid #bdcbe5;border-radius:8px;padding:9px;font-size:16px}
+@media(max-width:820px){
+ #rt .rt-controls{grid-template-columns:minmax(0,1fr);gap:10px;padding:8px 13px 13px}
+ #rtFilters{gap:6px}
+ #rtFilters button{flex-direction:column;gap:0;line-height:1.35;font-size:12px}
+ #rtFilters b{font-size:17px;margin-top:1px}
+ #rtList{gap:13px}
+}
+@media(max-width:520px){
+ #rt .rt-controls,#rt .rt-card{border-radius:14px}
+ #rt .rt-datebar{margin-bottom:-5px}
+ #rt .rt-card header{padding:14px 13px 12px}
+ #rt .rt-card h3{font-size:14px}
+ #rt .rt-part{margin:0 13px;padding:11px 0 13px}
+ #rt .rt-badge{font-size:11px;gap:4px;padding:4px 7px}
+ #rt .rt-heading{margin:18px 0 11px;gap:7px}
+ #rt .rt-heading h2{font-size:16px}
+ #rtSync,#rtCount{font-size:11px}
+ #rt .rt-doc{padding:9px;min-height:62px}
+ #rt .rt-doc b{font-size:13px}
+ #rt .rt-doc.muted b{font-size:12px}
+ #rtSearch{font-size:16px}
+ #rtSearch::placeholder{font-size:13px}
+}
+@media(max-width:380px){
+ #rtFilters button{font-size:11px}
+ #rtFilters{gap:4px}
+ #rt .rt-search{gap:5px;padding-inline:9px}
+ #rt .rt-card h3{font-size:13px}
+ #rt .rt-badge{font-size:10.5px}
+ #rtSync{font-size:10px}
+ #rt .rt-heading h2{font-size:15px}
+ #rt .rt-heading{gap:5px}
+ #rtSearch::placeholder{font-size:12px}
+ #rtMonth{font-size:13px}
+}
+@media(max-width:349px){
+ #rt .rt-controls{padding-inline:9px}
+ #rt .rt-card header{padding-inline:11px;display:grid;grid-template-columns:1fr auto;align-items:start}
+ #rt .rt-card header .rt-badge{grid-row:1;grid-column:2;white-space:normal;line-height:1.16;max-width:88px}
+ #rt .rt-card h3{font-size:12.5px}
+ #rt .rt-part{margin-inline:11px}
+ #rtFilters button{font-size:10px}
+ #rtSync{max-width:83px;text-align:right}
+ #rtReload{gap:5px;font-size:12px}
+ #rt .rt-doc{padding:7px;column-gap:4px}
+ #rt .rt-doc b{font-size:12px}
+ #rt .rt-doc svg{width:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #rt[aria-busy=true] #rtReload svg{animation:rtLoading 1.15s linear infinite}
+ @keyframes rtLoading{to{transform:rotate(360deg)}}
+}
+/* EMOS 08A • Dua tab untuk toko peminta. */
+.shell.with-store-tabs{display:block;max-width:none}
+.shell.with-store-tabs .work{--pad-x:clamp(12px,3vw,28px);--width:1120px;--inset:max(var(--pad-x),calc((100% - var(--width))/2));padding:0 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.shell.with-store-tabs .work>:is(#storeTabs,#view,#operational,#status){margin-inline:var(--inset)}
+#storeHead{padding:calc(14px + env(safe-area-inset-top,0px)) max(18px,var(--inset)) 28px;color:#fff;background:var(--hero-bg);position:relative;isolation:isolate;z-index:17}
+#storeHead .decor{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#storeHead .texture{opacity:.2;inset:auto auto -16% 0;width:110%;height:96%}
+#storeHead .bar,#storeSwitch,#storeAccount [data-cmd="logout"],#storeTabs,#storeTabs button{display:flex;align-items:center}
+#storeHead .bar{justify-content:space-between;gap:12px;margin-bottom:17px}
+#storeHead .mpi-logo{width:125px}
+#storeHead h1{font-size:23px;line-height:1.17;color:#fff;font-weight:700;letter-spacing:-.043em}
+#storeName{color:#d5e7ff;font-size:13px;letter-spacing:.005em;overflow-wrap:anywhere;line-height:1.45;margin:5px 0 0}
+#storeAccount{position:relative;flex:none}
+#storeSwitch{gap:6px;min-height:38px;line-height:1;letter-spacing:.01em;white-space:nowrap;font-weight:650;font-size:12px;padding:8px 10px;color:#fff;background:#ffffff15;border-radius:10px;border:1px solid #ffffff4d}
+#storeSwitch svg:last-child{transform:rotate(90deg)}
+#storeSwitch[aria-expanded=true] svg:last-child{transform:rotate(-90deg)}
+#storeSwitch:hover,#storeSwitch[aria-expanded=true]{background:#ffffff25}
+#storeSwitch:focus-visible{outline:2px solid white}
+#storeHead:has(#storeSwitch[aria-expanded=true]){z-index:23}
+#storeAccount [data-cmd="logout"]{position:absolute;top:calc(100% + 7px);right:0;min-height:46px;min-width:145px;gap:10px;padding:10px 16px;border:1px solid #dfe6f1;border-radius:11px;font-size:14px;font-weight:650;color:#132f68;background:#fff;box-shadow:0 6px 24px #05184638}
+#storeAccount [data-cmd="logout"]:hover{background:#eef4ff}
+#storeTabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:18;margin:-12px 0 12px;background:#fff;border-radius:14px;box-shadow:0 3px 10px #19387008;overflow:hidden;border:1px solid #dfe5f0;align-items:stretch}
+#storeTabs button{gap:9px;padding:15px 12px;flex:1;min-width:0;text-align:left;position:relative;justify-content:center;color:#53627d;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#storeTabs button+button{border-left:1px solid #e2e8f1}
+#storeTabs button[aria-selected=true]{background:linear-gradient(#fff,#f4f8ff);color:var(--brand)}
+#storeTabs button[aria-selected=true]::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--brand)}
+#storeTabs button:hover{background:#f4f8ff}
+#storeTabs button:focus-visible{outline-offset:-4px;border-radius:12px}
+#storeTabs :is(span,b,small){display:block}
+#storeTabs b{font-size:14px;line-height:1.35;font-weight:700;letter-spacing:-.023em}
+#storeTabs small{font-size:11.5px;line-height:1.36;margin-top:3px;font-weight:450;color:#53647c}
+#storeTabs i{display:grid;place-items:center;flex:none;width:33px;height:35px;border-radius:10px;background:#eff3f9;color:#5e718f}
+#storeTabs [aria-selected=true] i{color:white;background:var(--brand)}
+@media(min-width:670px){
+ #storeHead .mpi-logo{width:149px}
+ #storeHead h1{font-size:28px}
+ #storeName{font-size:15px}
+ #storeHead .texture{height:150%;bottom:-48%}
+ #storeTabs{margin-bottom:18px}
+ #storeTabs b{font-size:16px}
+ #storeTabs small{font-size:13px}
+ #storeTabs i{height:42px;width:42px}
+ #storeTabs button{gap:12px}
+ #storeTabs i svg{width:22px;height:22px}
+ #storeSwitch{font-size:14px;min-height:42px}
+}
+@media(max-width:365px){
+ #storeHead{padding-inline:13px}
+ #storeSwitch{padding-inline:8px;font-size:11px}
+ #storeTabs button{padding:13px 5px;gap:6px}
+ #storeTabs b{font-size:13px}
+ #storeTabs small{font-size:10.5px}
+ #storeTabs i{width:28px;height:31px}
+}
+@media(max-height:455px){
+ #storeTabs{position:relative;top:auto}
+ #storeHead .bar{margin-bottom:10px}
+}
 </style></template><script>(() => {
   const host = document.querySelector('#meruyaDesk');
   const root = host.attachShadow({mode:'open'});
   root.append(document.querySelector('#meruyaSkin').content.cloneNode(true));
   const production = host.dataset.source === 'supabase';
   const paths = {
+    route:'M5 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM19 22a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 4.5h8.25a3.75 3.75 0 0 1 0 7.5h-8.5a3.75 3.75 0 0 0 0 7.5H16',
+    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5',
+    copy:'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM16 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2',
+    alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3h.01',
     database:'M3 6c0-4 18-4 18 0s-18 4-18 0M3 6v12c0 4 18 4 18 0V6M3 12c0 4 18 4 18 0',
     refresh:'M20 10a8 8 0 1 0-.5 6M20 4v6h-6',
     close:'M5 5l14 14M19 5 5 19',
@@ -5234,7 +5462,9 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     'form-customer':{panel:'formCustomerOrder',category:2},
     'form-datang':{panel:'formDatangBarang',category:3},
   };
-  const pages=Object.fromEntries([...tabs,...formNav].map(([key,,text])=>[key,text]));
+  const siteTracking=['tracking-retur','route','Tracking Retur / EA'];
+  let currentCode='',receiptFilter='';
+  const pages=Object.fromEntries([...tabs,...formNav,siteTracking].map(([key,,text])=>[key,text]));
   const state={page:'dashboard',range:'7',heroCategory:0,latest:-1,latestLimit:5,recap:-1,day:today,rows:[],ready:false,error:false,menu:false};
   const q=sel=>root.querySelector(sel);
   const nav=(key,im,title)=>'<button type="button" class="nav" data-go="'+key+'">'+icon(im)+'<span>'+title+'</span></button>';
@@ -6868,6 +7098,208 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     };
   })();
 
+  // EMOS 08. Pembaruan otomatis hanya saat halaman tracking aktif.
+  const tracker=(()=>{
+    const page='tracking-retur';
+    const ui=document.createElement('section');
+    ui.id='rt';ui.setAttribute('aria-label','Status retur site');
+    const sel=v=>ui.querySelector(v);
+    const timeFormat=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+    const phases={sto:'Menunggu STO',manifest:'Menunggu manifest',koreksi:'Perlu koreksi',lengkap:'Lengkap',batal:'Dibatalkan'};
+    const chips=[['semua','Semua'],['pending','Pending'],['koreksi','Koreksi'],['lengkap','Lengkap'],['batal','Batal']];
+    const safe=escape;
+    const norm=t=>String(t??'').trim().toLowerCase();
+    const active=()=>window.Meruya.siteMode&&state.page===page&&ui.isConnected;
+    let site='',month='',filter='semua',term='',limit=12,groups=[],token=0,signal,loop,last=0,toast,busy=false,signature='',nowPeriod='';
+    const expanded=new Set();
+    const cls=t=>['sto','manifest'].includes(t)?'pending':t;
+    const units=n=>count.format(n)+' pcs';
+    const badge=k=>'<span class="rt-badge '+cls(k)+'"><i></i>'+phases[k]+'</span>';
+    const documentName=k=>k==='sto'?'STO':'manifest';
+    const normalise=g=>{
+      if(!g.nomor||!Array.isArray(g.artikel)||!g.artikel.length||!/^\d{4}-\d{2}-\d{2}$/.test(g.tanggal))throw Error('Data permintaan belum lengkap.');
+      const byDoc=new Map(),words=[g.nomor];let pieces=0,removed=0;
+      for (const row of g.artikel){
+        const {tahap,sku,nama,qty}=row;
+        if(!Object.hasOwn(phases,tahap)||!(Number(qty)>0))throw Error('Status artikel belum valid.');
+        const sto=['manifest','lengkap'].includes(tahap)?row.sto:null;
+        const manifest=tahap==='lengkap'?row.manifest:null;
+        const k=JSON.stringify([tahap,sto,manifest]);
+        if(!byDoc.has(k))byDoc.set(k,{tahap,sto,manifest,items:[]});
+        byDoc.get(k).items.push({sku,nama,qty:Number(qty)});
+        if(tahap==='batal')removed+=Number(qty);else pieces+=Number(qty);
+        words.push(sku,nama,sto,manifest,phases[tahap]);
+      }
+      // Pisahkan pasangan dokumen per artikel bila satu transfer punya beberapa tahap.
+      const order=['koreksi','sto','manifest','lengkap','batal'];
+      const parts=[...byDoc.values()].sort((a,b)=>order.indexOf(a.tahap)-order.indexOf(b.tahap));
+      return {nomor:g.nomor,tanggal:g.tanggal,parts,stage:parts[0].tahap,pieces,removed,word:norm(words.join(' '))};
+    };
+    function doc(p,k){
+      const value=p[k],name=documentName(k),label=k==='sto'?'No. STO':'No. Manifest';
+      if(!value)return '<div class="rt-doc muted"><span>'+label+'</span><b>Belum tersedia</b></div>';
+      return '<button type="button" class="rt-doc" data-copy="'+k+'" data-number="'+safe(value)+'" aria-label="Salin nomor '+name+' '+safe(value)+'" title="Salin nomor '+name+'"><span>'+label+'</span><b>'+safe(value)+'</b>'+icon('copy',17)+'</button>';
+    }
+    function part(group,p,i){
+      const multiple=group.parts.length>1,k=group.nomor+'|'+i,show=expanded.has(k)||!!norm(term);
+      const items=p.items.slice(0,show?undefined:2).map(a=>
+        '<li><div><b>'+safe(a.sku||'Tanpa SKU')+'</b><span>'+safe(a.nama||'Artikel')+'</span></div><strong>'+units(a.qty)+'</strong></li>').join('');
+      const more=!norm(term)&&p.items.length>2?'<button type="button" class="rt-more" aria-expanded="'+show+'" data-expand="'+safe(k)+'">'+(show?'Ringkas artikel':'Lihat '+(p.items.length-2)+' artikel lainnya')+icon('chevron',15)+'</button>':'';
+      const block=p.tahap==='batal'?'<p class="rt-note">'+icon('close',15)+'Retur dibatalkan. Nomor dokumen tidak ditampilkan.</p>':
+        p.tahap==='koreksi'?'<p class="rt-note correction">'+icon('alert',16)+'Nomor dokumen perlu diperiksa oleh tim 2310.</p>':
+        '<div class="rt-docs">'+doc(p,'sto')+doc(p,'manifest')+'</div>';
+      return '<div class="rt-part">'+(multiple?badge(p.tahap):'')+'<ul>'+items+'</ul>'+more+block+'</div>';
+    }
+    function card(g){
+      const when=dateText(g.tanggal,{day:'numeric',month:'short',year:'numeric'});
+      const total=g.pieces?units(g.pieces)+(g.removed?' aktif':''):units(g.removed)+' dibatalkan';
+      return '<article class="rt-card" aria-label="Transfer '+safe(g.nomor)+'"><header><div><h3>'+safe(g.nomor)+'</h3><p>'+when+' · '+total+'</p></div>'+(g.parts.length>1?'<span class="rt-badge">'+g.parts.length+' kelompok</span>':badge(g.stage))+'</header>'+
+        g.parts.map((p,i)=>part(g,p,i)).join('')+'</article>';
+    }
+    function statusMessage(msg){
+      const el=sel('#rtToast');el.textContent=msg;el.hidden=false;clearTimeout(toast);
+      toast=setTimeout(()=>{el.hidden=true},2400);
+    }
+    function render(){
+      const focus=ui.contains(root.activeElement)?root.activeElement:null;
+      const wanted=focus?.dataset?.rtFilter;
+      const q=norm(term);
+      const hits=q?groups.filter(g=>g.word.includes(q)):groups;
+      const all=Boolean(groups.length),stats={semua:hits.length,pending:0,koreksi:0,lengkap:0,batal:0};
+      hits.forEach(g=>stats[cls(g.stage)]++);
+      const use=chips.filter(([k])=>k!=='koreksi'||filter===k||groups.some(g=>g.stage===k));
+      sel('#rtFilters').innerHTML=use.map(([key,label])=>'<button type="button" class="'+key+'" data-rt-filter="'+key+'" aria-pressed="'+(filter===key)+'"><span>'+label+'</span><b>'+count.format(stats[key])+'</b></button>').join('');
+      if(wanted)sel('[data-rt-filter="'+wanted+'"]')?.focus({preventScroll:true});
+      const visible=hits.filter(g=>filter==='semua'||cls(g.stage)===filter);
+      sel('#rtCount').textContent=count.format(visible.length)+' transfer';
+      sel('#rtList').innerHTML=visible.slice(0,limit).map(card).join('');
+      sel('#rtEmpty').hidden=!!visible.length;
+      if(!visible.length){
+        sel('#rtEmpty').innerHTML=icon(all?'search':'box',31)+'<h3>'+(all?'Transfer tidak ditemukan':'Belum ada retur bulan ini')+'</h3>'+
+          (all?'<p>Ubah kata kunci atau pilih status lain.</p><button type="button" data-empty-reset>Hapus filter</button>':
+          '<p>Pilih periode lain atau buat permintaan baru.</p><button type="button" data-go="form-retur">'+icon('plus',16)+' Input Retur / EA</button>');
+      }
+      sel('#rtNext').hidden=visible.length<=limit;
+      sel('#rtNext').textContent='Tampilkan lagi ('+count.format(Math.max(0,visible.length-limit))+')';
+    }
+    function clearData(){
+      groups=[];signature='';last=0;expanded.clear();limit=12;
+      sel('#rtRows').hidden=true;sel('#rtList').replaceChildren();sel('#rtFilters').replaceChildren();
+      sel('#rtSync').textContent='';sel('#rtSearch').disabled=true;
+      sel('#rtManual').hidden=true;sel('#rtNumber').value='';sel('#rtToast').hidden=true;
+    }
+    function loadingText(msg,error=false){
+      const el=sel('#rtNotice');el.hidden=!msg;el.classList.toggle('error',error);
+      el.innerHTML=msg?(error?icon('alert',19):icon('refresh',17))+'<span>'+safe(msg)+'</span>'+(error?'<button type="button" data-reload>Coba lagi</button>':''):'';
+    }
+    async function refresh(){
+      if(!active()||busy)return;
+      const local=++token;
+      busy=true;
+      const cur=calendarDate.format(new Date()).slice(0,7);
+      if(cur!==nowPeriod&&month===nowPeriod){month=cur;clearData()}
+      nowPeriod=cur;
+      const wanted=month;
+      const ctrl=signal=new AbortController();
+      const timeout=setTimeout(()=>ctrl.abort(),15500);
+      sel('#rtReload').disabled=true;ui.setAttribute('aria-busy','true');
+      if(!last)loadingText('Memuat retur dan dokumen…');
+      try{
+        const v=await window.Meruya.call('trackingSite',[wanted,ctrl.signal]);
+        if(local!==token||!active())return;
+        if(!v||String(v.site)!==site||v.bulan!==wanted||!Array.isArray(v.transfer)||!Array.isArray(v.periode))
+          throw Error('Sesi site berubah. Muat ulang halaman untuk masuk kembali.');
+        const next=JSON.stringify(v.transfer),list=sel('#rtMonth');
+        const opts=v.periode.map(m=>'<option value="'+safe(m)+'">'+safe(monthLabel(m))+'</option>').join('');
+        if(list.innerHTML!==opts)list.innerHTML=opts;
+        list.value=wanted;
+        if(next!==signature){
+          groups=v.transfer.map(normalise);
+          sel('#rtManual').hidden=true;sel('#rtNumber').value='';render();signature=next;
+        }
+        last=Date.now();loadingText('');
+        sel('#rtSync').textContent='Diperbarui '+timeFormat.format(new Date(v.waktu))+' WIB';
+        sel('#rtRows').hidden=false;sel('#rtSearch').disabled=false;
+      }catch(err){
+        if(local!==token||!active())return;
+        clearData();
+        const retry=ctrl.signal.aborted||/fetch|network|timeout|abort|internet/i.test(String(err.message));
+        loadingText(retry?'Koneksi terputus. Periksa internet lalu coba lagi.':err.message||'Data belum bisa dimuat.',true);
+      }finally{
+        clearTimeout(timeout);
+        if(local===token){
+          busy=false;signal=null;sel('#rtReload').disabled=false;ui.setAttribute('aria-busy','false');
+          clearTimeout(loop);
+          if(active()&&!document.hidden)loop=setTimeout(refresh,60000);
+        }
+      }
+    }
+    function stop(){
+      token++;signal?.abort();signal=null;busy=false;clearTimeout(loop);clearTimeout(toast);
+    }
+    function leave(){
+      stop();ui.remove();ui.replaceChildren();signature='';groups=[];last=0;term='';filter='semua';expanded.clear();
+    }
+    function mount(target,code,number=''){
+      leave();site=String(code);month=nowPeriod=calendarDate.format(new Date()).slice(0,7);
+      term=number;limit=12;
+      ui.innerHTML='<div class="rt-controls"><div class="rt-datebar"><label>'+icon('calendar',17)+'<select id="rtMonth" aria-label="Bulan transaksi"><option value="'+month+'">'+safe(monthLabel(month))+'</option></select>'+icon('chevron',14)+'</label>'+
+        '<button type="button" data-reload id="rtReload">'+icon('refresh',16)+'Muat ulang</button></div>'+
+        '<div class="rt-search">'+icon('search',18)+'<input id="rtSearch" type="search" autocomplete="off" placeholder="Cari transfer, SKU, STO, atau manifest" aria-label="Cari nomor transfer, SKU, nama artikel, STO atau manifest" disabled></div>'+
+        '<div id="rtFilters" role="group" aria-label="Filter status transfer"></div></div>'+
+        '<div id="rtNotice" role="status" hidden></div>'+
+        '<div id="rtRows" hidden><div class="rt-heading"><h2>Daftar retur</h2><span id="rtCount" aria-live="polite"></span><small id="rtSync"></small></div><div id="rtList"></div>'+
+        '<div id="rtEmpty" hidden></div><button type="button" id="rtNext" hidden></button></div>'+
+        '<div id="rtManual" hidden><label for="rtNumber">Tekan lama nomor untuk menyalin</label><div><input readonly id="rtNumber"><button type="button" aria-label="Tutup" data-close-number>'+icon('close',18)+'</button></div></div>'+
+        '<div id="rtToast" role="status" hidden></div>';
+      target.replaceChildren(ui);
+      const search=sel('#rtSearch');search.value=term;
+      search.addEventListener('input',()=>{term=search.value;limit=12;render()});
+      sel('#rtMonth').addEventListener('change',e=>{
+        stop();month=e.target.value;filter='semua';term='';search.value='';clearData();refresh();
+      });
+      refresh();
+    }
+    ui.addEventListener('click',async e=>{
+      const b=e.target.closest('button');
+      if(!b||b.disabled||!active())return;
+      const d=b.dataset;
+      if('reload'in d){refresh();return}
+      if('closeNumber'in d){sel('#rtManual').hidden=true;sel('#rtNumber').value='';return}
+      if('copy'in d){
+        const n=d.number;
+        if(!n)return;
+        try{
+          await navigator.clipboard.writeText(n);
+          if(!active()||!ui.contains(b))return;
+          statusMessage((d.copy==='sto'?'No. STO':'No. manifest')+' disalin');
+          b.classList.add('copied');b.querySelector('svg').outerHTML=icon('check',17);
+          setTimeout(()=>{if(b.isConnected){b.classList.remove('copied');b.querySelector('svg').outerHTML=icon('copy',17)}},1600);
+        }catch{
+          if(!active()||!ui.contains(b))return;
+          sel('#rtManual').hidden=false;
+          const input=sel('#rtNumber');input.value=n;input.focus();input.select();
+        }
+        return;
+      }
+      if('rtFilter'in d){filter=d.rtFilter;limit=12;render();return}
+      if('emptyReset'in d){term='';sel('#rtSearch').value='';filter='semua';limit=12;render();return}
+      if('expand'in d){
+        if(expanded.has(d.expand))expanded.delete(d.expand);else expanded.add(d.expand);
+        render();[...ui.querySelectorAll('[data-expand]')].find(v=>v.dataset.expand===d.expand)?.focus({preventScroll:true});return;
+      }
+      if(b.id==='rtNext'){limit+=12;render()}
+    });
+    const resume=()=>{if(active()&&!document.hidden&&Date.now()-last>8000)refresh()};
+    document.addEventListener('visibilitychange',()=>{
+      if(!active())return;
+      if(document.hidden){clearTimeout(loop);return}
+      if(Date.now()-last>8000)refresh();else{clearTimeout(loop);loop=setTimeout(refresh,60000)}
+    });
+    window.addEventListener('focus',resume);window.addEventListener('online',resume);
+    return {mount,leave};
+  })();
+
   function draw(){
     syncToday();
     fitSidebar();
@@ -6876,8 +7308,10 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     const siteMode=window.Meruya.siteMode;
     q('.top-right').hidden=state.page!=='dashboard';
     q('.op-refresh').disabled=Boolean(state.loading)||(!state.ready&&!state.error);
-    q('.top').classList.toggle('operation-heading',inOperation);
-    q('.top .texture').toggleAttribute('hidden',!inOperation);
+    const isTrack=siteMode&&state.page==='tracking-retur';
+    q('.top').classList.toggle('operation-heading',inOperation||isTrack);
+    q('.top .texture').toggleAttribute('hidden',!inOperation&&!isTrack);
+    if(siteMode)markStoreTab();
     q('#operationContent').name=operation?.panel||'inactive';
     q('#operationSummary').name=!siteMode&&state.page==='form-datang'?'dashboardDatangBarang':'inactive-summary';
     const historyButton=q('#operationHistory');
@@ -6885,7 +7319,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     if(!historyButton.hidden)historyButton.dataset.category=String(operation.category);
     q('#operational').hidden=!inOperation;
     q('#view').hidden=inOperation;
-    q('#range').value=state.range;q('#crumb').textContent=inOperation?'Operasional':['dokumen','data'].includes(state.page)?'Workspace':pages[state.page];
+    q('#range').value=state.range;q('#crumb').textContent=(inOperation||isTrack)?'Operasional':['dokumen','data'].includes(state.page)?'Workspace':pages[state.page];
     q('#title').textContent=state.page==='dashboard'?'Dashboard Meruya':state.page==='activity'?'Riwayat Transaksi':state.page==='tracking'?'Tracking Customer Order':pages[state.page];
     root.querySelectorAll('.nav').forEach(n=>{n.classList.toggle('active',n.dataset.go===state.page);if(n.dataset.go===state.page)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
     const waiting=!state.ready&&!state.error&&!inOperation;
@@ -6896,6 +7330,10 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         renderDatangBarangDashboard(dashboardCache.datangBarang?.records||[]);
       }
       return;
+    }
+    if(isTrack){
+      q('#status').replaceChildren();
+      tracker.mount(q('#view'),currentCode,receiptFilter);receiptFilter='';return;
     }
     if(state.page==='data'&&!siteMode){
       q('#status').replaceChildren();
@@ -6916,7 +7354,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       resetSheet();
       return;
     }
-    if(!mobile.matches||sheet.open)return;
+    if(window.Meruya.siteMode||!mobile.matches||sheet.open)return;
     sheet.setAttribute('aria-label','Navigasi Meruya, '+(pages[state.page]||'Dashboard'));
     sheet.querySelector('.sheet-body').scrollTop=0;
     sheet.showModal();
@@ -6926,8 +7364,76 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     sheet.querySelector('.sheet-close').focus({preventScroll:true});
   }
 
+  // EMOS 08A. Gunakan halaman operasional yang sama agar draf tetap terpasang.
+  function prepareStoreTabs(site){
+    const work=q('.work');
+    shell.classList.add('with-store-tabs');
+    rail.hidden=true;
+    q('.mobile-brand').hidden=true;
+    q('.top').hidden=true;
+    if(!q('#storeHead')){
+      work.insertAdjacentHTML('afterbegin',`
+        <header id="storeHead">
+          <div class="decor">${lines()}</div>
+          <div class="bar">
+            <span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span>
+            <div id="storeAccount">
+              <button type="button" id="storeSwitch" aria-expanded="false" aria-controls="storeLogout">
+                ${icon('site',16)}<span></span>${icon('chevron',13)}
+              </button>
+            </div>
+          </div>
+          <h1>Retur / EA</h1><p id="storeName"></p>
+        </header>
+        <div id="storeTabs" role="tablist" aria-label="Retur / EA">
+          <button type="button" role="tab" id="storeInputTab" data-go="form-retur" aria-controls="operational">
+            <i>${icon('box',19)}</i><span><b>Input Retur</b><small>Buat permintaan</small></span>
+          </button>
+          <button type="button" role="tab" id="storeTrackTab" data-go="tracking-retur" aria-controls="view">
+            <i>${icon('route',19)}</i><span><b>Tracking Retur</b><small>STO &amp; Manifest</small></span>
+          </button>
+        </div>`);
+      const tabs=q('#storeTabs'),account=q('#storeAccount'),button=q('#storeSwitch');
+      const exit=rail.querySelector('[data-cmd="logout"]').cloneNode(true);
+      exit.id='storeLogout';exit.hidden=true;exit.className='';exit.removeAttribute('title');
+      account.append(exit);
+      const show=open=>{
+        exit.hidden=!open;
+        button.setAttribute('aria-expanded',String(open));
+      };
+      button.addEventListener('click',()=>show(exit.hidden));
+      document.addEventListener('pointerdown',e=>{if(!exit.hidden&&!e.composedPath().includes(account))show(false)},true);
+      account.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&!exit.hidden){e.preventDefault();show(false);button.focus({preventScroll:true})}
+      });
+      root.addEventListener('focusin',e=>{if(!exit.hidden&&!account.contains(e.target))show(false)});
+      const controls=[...tabs.querySelectorAll('button')];
+      for(const tab of controls){
+        const panel=root.getElementById(tab.getAttribute('aria-controls'));
+        panel.setAttribute('role','tabpanel');
+        panel.setAttribute('aria-labelledby',tab.id);
+      }
+      tabs.addEventListener('keydown',e=>{
+        if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const next=e.key==='Home'?controls[0]:e.key==='End'?controls[1]:controls.find(b=>b!==e.target);
+        if(next){next.focus({preventScroll:true});next.click()}
+      });
+    }
+    q('#storeSwitch span').textContent='Site '+site.kode_site;
+    q('#storeSwitch').setAttribute('aria-label','Site '+site.kode_site+', menu akun dan keluar');
+    q('#storeName').textContent=site.nama_site;
+  }
+  function markStoreTab(){
+    for(const tab of root.querySelectorAll('#storeTabs button')){
+      const active=tab.dataset.go===state.page;
+      tab.setAttribute('aria-selected',String(active));
+      tab.tabIndex=active?0:-1;
+    }
+  }
   const siteRoute = 'form-retur';
   async function setupSiteNavigation(site, dashboardAllowed) {
+    currentCode=String(site.kode_site);
     root.querySelectorAll('.account').forEach(account => {
       account.querySelector('b').textContent = site.nama_site;
       account.querySelector('.avatar').title=site.nama_site+' · Site '+site.kode_site;
@@ -6945,8 +7451,8 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       if(!state.ready&&!state.error)draw();
       return;
     }
-    // Menu HP dan desktop mengikuti akses yang sama.
-    root.querySelectorAll('.nav').forEach(button => { button.hidden = button.dataset.go !== siteRoute; });
+    prepareStoreTabs(site);
+    root.querySelectorAll('.nav').forEach(button => { button.hidden = ![siteRoute,'tracking-retur'].includes(button.dataset.go); });
     root.querySelectorAll('.side-label').forEach(label => {
       if (label.textContent === 'Workspace') label.hidden = true;
     });
@@ -6956,7 +7462,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
   }
   function go(key,category='all'){
     menu(false);
-    if(window.Meruya.siteMode && key!==siteRoute) return;
+    if(window.Meruya.siteMode ? ![siteRoute,'tracking-retur'].includes(key) : key==='tracking-retur')return;
+    if(state.page==='tracking-retur')tracker.leave();
+    receiptFilter=key==='tracking-retur'&&typeof category==='string'&&category.startsWith('OUT-')?category:'';
     if(state.page==='data' && key!=='data' && !dataPage.leave())return;
     const wasOperation=Boolean(operations[state.page]);
     const operation=operations[key];
@@ -6966,7 +7474,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     }
     draw();
     if(operation?.load)operation.load();
-    if(!operation&&wasOperation&&!state.loading)window.loadDashboardData();
+    if(!window.Meruya.siteMode&&!operation&&wasOperation&&!state.loading)window.loadDashboardData();
     window.scrollTo({top:0,behavior:'instant'});
     document.documentElement.scrollTop=0;
     document.body.scrollTop=0;
@@ -7043,6 +7551,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       historyState.filters[historyState.tab]={};historyState.limit=25;draw();
       q('[data-hfilter="text"]').focus();return;
     }
+    if(b.closest('#storeTabs')&&b.dataset.go===state.page)return;
     if(b.dataset.go)return go(b.dataset.go);
     if(b.dataset.category!==undefined){
       if(state.page==='dashboard')historyState.filters[Number(b.dataset.category)]=b.closest('#opLatest')?{}:{...datesInRange()};
@@ -8273,7 +8782,9 @@ function renderDashboardReturIn(records) {
         byId('receiptTitle').textContent=current.title;
         byId('receiptType').textContent=current.type;
         facts.replaceChildren(...current.rows.map(fact));
-        history.hidden=window.Meruya.siteMode || !Number.isInteger(current.tab);
+        const siteTracking=window.Meruya.siteMode&&current.tab===0;
+        history.hidden=!siteTracking&&(window.Meruya.siteMode||!Number.isInteger(current.tab));
+        history.lastChild.textContent=siteTracking?' Lacak retur':' Lihat riwayat';
         dialog.returnValue='';
         dialog.showModal();
         dialog.scrollTop=0;
@@ -8294,9 +8805,11 @@ function renderDashboardReturIn(records) {
       pressedBackdrop=false;
     });
     dialog.addEventListener('close',()=>{
-      const tab=current?.tab;
+      const tab=current?.tab,number=current?.rows?.find(row=>row[1]==='No. transfer')?.[2];
       current=null;
-      if(dialog.returnValue==='history' && !window.Meruya.siteMode && Number.isInteger(tab)){
+      if(dialog.returnValue==='history' && window.Meruya.siteMode && tab===0){
+        window.meruyaPanel.go('tracking-retur',number);
+      }else if(dialog.returnValue==='history' && !window.Meruya.siteMode && Number.isInteger(tab)){
         window.meruyaPanel.go('activity',tab);
       }
       present();
