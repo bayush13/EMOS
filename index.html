@@ -3113,6 +3113,12 @@ window.Meruya = (() => {
       return unwrap(res);
     },
     async jejakTransaksi(id){return unwrap(await client.rpc('meruya_jejak',{p_id:id}))},
+    async batalUji(id,rev,data){
+      const result=await client.rpc('emos_batal_uji_2310',{p_id:id,p_rev:rev,p_data:data});
+      if(['PGRST202','42883'].includes(result.error?.code)||result.status===404)
+        throw Error('Pasang SQL 06 di proyek EMOS terlebih dahulu, lalu muat ulang.');
+      return unwrap(result);
+    },
     async alokasiLama(id,revisi) {
       return unwrap(await client.rpc('meruya_alokasi_lama',{p_id:id,p_revisi:Number(revisi)}));
     },
@@ -4298,6 +4304,19 @@ dialog header small{color:#e6edff;display:block;margin-bottom:3px}dialog .close{
 .tally{border-top:1px solid var(--line);font-size:12px;color:#3c587f;padding-top:9px}
 .fields,.diff{display:grid;gap:14px;margin-top:16px}.fields{grid-template-columns:1fr 1fr}.fields label{font-weight:620;color:#364968;font-size:13px;display:block;min-width:0}
 .fields input,textarea,select{margin-top:5px;display:block;min-width:0;min-height:43px;border:1px solid #cbd5e5;outline-color:var(--blue);border-radius:9px;padding:10px 11px;font-size:15px;background:white;width:100%;color:var(--dark);font-weight:450}textarea{resize:vertical}.wide{grid-column:1/-1}
+.expanded .trialLink{color:#a9233c;display:flex;font-size:13px;min-height:38px;gap:6px;align-items:center}
+.trial p{color:#50617a;font-size:13px;line-height:1.5}
+.trial .item{padding:0 0 11px}.trialBin{background:#f4f7fe;border:1px solid #dce5f6;padding:12px 14px;border-radius:12px;margin-top:12px}
+.trialTitle,.trialPair{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.trialTitle{color:#113c89;font-size:14px}.trialTitle b{color:#006a51;font-size:13px}
+.trialPair{font-size:12px;color:#596b85;margin:8px 0 12px;border-block:1px solid #dbe5f4;padding-block:9px}
+.trialPair b{color:#1b3c72;margin-left:3px;font-size:14px;font-variant-numeric:tabular-nums}
+.trialBin label,.trialWhy{display:block;color:#263d60;font-size:13px;font-weight:650}.trialWhy{margin:14px 0 3px}
+.trialBin input,.trial textarea{margin-top:6px;border:1px solid #bacce6;border-radius:9px;min-height:42px;width:100%;padding:10px;background:white;font-size:16px;line-height:1.35;font-weight:450;color:#172940}
+.trial .pick{align-items:flex-start}.trial .pick input{flex-shrink:0;margin-top:2px}
+.trialActions{padding:12px 16px;gap:8px;margin-top:8px}.trialActions .btn{font-size:13.5px;padding:9px 12px;min-height:45px}
+.trialActions .trialSubmit{color:#fff;background:#aa2340;border-color:#aa2340}.trialActions .trialSubmit:hover{background:#8e1932}
+@media(max-width:390px){.trialActions{padding-inline:12px}.trialActions .btn{font-size:13px;padding:8px 9px}.body.trial{padding:14px 14px 0}}
 .card>.tip{margin:0 21px 12px}.card>.tip+.refs{grid-template-columns:repeat(2,minmax(0,1fr))}.card>.tip+.refs>.ref+.btn:last-child{grid-column:1/-1}
 @media(max-width:580px){.card>.tip{margin:0 13px 10px;font-size:12.5px}}
 .tip,.msg{padding:11px 13px;color:#23477c;background:#eef4ff;border-radius:10px;line-height:1.5;font-size:13px;margin-top:14px}.msg{background:#fff0f1;color:#a72632}.msg:empty{display:none}input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#be3343}
@@ -5713,7 +5732,7 @@ function ico(name,s=18){return '<svg aria-hidden="true" viewBox="0 0 24 24" widt
           mode:out?'out':'in',site:String(a.kodeSite),store:r.site,day:r.day,baris:a.baris,
           sto:clean(a.noSto),second,err:a.dokumenPeriksa?(a.dokumenPeriksa==='no_sto'?'sto':'second'):'',
           note:a.alasanDokumen||'',pending:out&&!!a.emosPendingNol,legacy:out&&!a.emosPendingNol&&!a.statusStok&&!second,allocate:a.bisaAlokasi,
-          bin:a.rincianBin,stock:a.statusStok,sku:r.ref,name:r.article,qty:r.qty,posted:out&&Boolean(a.emosKeluarToko)};
+          hasSource:Array.isArray(a.alokasi_bin)&&a.alokasi_bin.length>0,bin:a.rincianBin,stock:a.statusStok,sku:r.ref,name:r.article,qty:r.qty,posted:out&&Boolean(a.emosKeluarToko)};
       });
       render();
     }
@@ -5750,7 +5769,7 @@ function ico(name,s=18){return '<svg aria-hidden="true" viewBox="0 0 24 24" widt
         requestAnimationFrame(()=>scope.querySelector('[data-row="'+id+'"]')?.scrollIntoView({block:'center'}));
       }
       $('result').hidden=!message;
-      if(message)$('result').innerHTML=ico('check')+'<span>'+esc(message.text)+'</span><button type="button" data-view>Lihat hasil</button>';
+      if(message)$('result').innerHTML=ico('check')+'<span>'+esc(message.text)+'</span>'+(message.trial?'<button type="button" data-log="'+message.id+'">Riwayat</button>':'<button type="button" data-view>Lihat hasil</button>');
     }
     function card(rows,i,match){
       const r=rows[0],st=stage(r),more=rows.length-1,show=expanded.has(r.id);
@@ -5768,7 +5787,8 @@ function ico(name,s=18){return '<svg aria-hidden="true" viewBox="0 0 24 24" widt
         '<div class="line"><div><span class="sku">'+esc(match.sku)+'</span><span class="ghost">'+(more?' + '+more+' artikel lain':esc(r.name))+'</span></div>'+
         '<button type="button" class="link" aria-expanded="'+show+'" data-details="'+i+'">Detail'+ico(show?'up':'down',15)+'</button></div>'+
         (show?'<div class="expanded">'+rows.map(row=>'<div class="item" data-row="'+row.id+'"><div><div class="sku">'+esc(row.sku)+'</div>'+esc(row.name)+
-          (mode==='out'?'<small>'+(row.posted?'Bin asal ':'Bin ')+esc(row.bin)+'</small>':'')+'<button class="link" data-log="'+row.id+'">'+icon('history',15)+'Riwayat perubahan</button></div><b class="units">'+row.qty+' pcs</b></div>').join('')+
+          (mode==='out'?'<small>'+(row.posted?'Bin asal ':'Bin ')+esc(row.bin)+'</small>':'')+'<button class="link" data-log="'+row.id+'">'+icon('history',15)+'Riwayat perubahan</button>'+
+          (canReverse(row)?'<button type="button" class="trialLink" data-reverse="'+row.id+'">'+ico('close',15)+(rows.length>1?'Batalkan baris transfer':'Batalkan transfer')+'</button>':'')+'</div><b class="units">'+row.qty+' pcs</b></div>').join('')+
           ((r.sto||r.second)&&!r.err&&!r.legacy?'<button type="button" class="link" data-flag="'+i+'">'+ico('alert',15)+'Tandai nomor salah</button>':'')+'</div>':'')+'</article>';
     }
     function heading(title){const r=ctx.rows[0];return '<header class="flex"><div><small>'+esc(r.shipment)+' · Site '+esc(r.site)+' · '+kind(mode)+'</small><h2 id="editTitle">'+title+'</h2></div><button type="button" class="close" aria-label="Tutup" data-close>'+ico('close',20)+'</button></header>'}
@@ -5862,6 +5882,72 @@ function review(){
  dialog.scrollTop=0;dialog.querySelector('[data-back]').focus({preventScroll:true});
 }
 
+    // Gunakan ID dan revisi baris yang sama dari pratinjau sampai penyimpanan.
+    const canReverse=r=>r.mode==='out'&&r.stock==='KELUAR'&&r.second&&r.sto&&!r.posted&&r.hasSource;
+    async function reverseTest(id){
+      const r=data.find(x=>x.mode==='out'&&x.id===id);
+      if(!r||!canReverse(r)||waiting||dialog.open)return;
+      const entry=ctx={rows:[r],trial:true};
+      dialog.innerHTML=heading('Batalkan transfer')+'<div class="body"><p class="tip" id="trialWait" role="status">Memeriksa stok bin asal…</p></div><div class="actions"><button type="button" class="btn" data-close>Tutup</button></div>';
+      dialog.showModal();
+      try{
+        const v=await window.Meruya.call('batalUji',[r.id,r.rev,{aksi:'cek'}]);
+        if(!dialog.open||ctx!==entry)return;
+        if(!v?.kunci||v.nomor!==r.shipment||String(v.id)!==r.id||v.sku!==String(r.sku)||Number(v.qty)!==Number(r.qty)||
+           String(v.site)!==r.site||clean(v.sto)!==r.sto||clean(v.manifest)!==r.second||!Array.isArray(v.bin)||!v.bin.length)
+           throw Error('Data berbeda. Tutup lalu muat ulang daftar.');
+        entry.view=v;
+        const boxes=v.bin.map((b,k)=>'<section class="trialBin"><div class="trialTitle"><strong>'+esc(b.bin)+'</strong><b>+'+Number(b.qty)+' pcs</b></div>'+
+           '<small>'+esc(b.zona)+'</small><div class="trialPair"><span>Total <b>'+Number(b.total)+' → '+(Number(b.total)+Number(b.qty))+'</b></span>'+
+           '<span>Available <b>'+Number(b.tersedia)+' → '+(Number(b.tersedia)+Number(b.qty))+'</b></span></div>'+
+           '<label>Jumlah fisik SKU ini di bin (pcs)<input autocomplete="off" inputmode="numeric" maxlength="10" data-count="'+k+'" placeholder="Masukkan hasil hitung fisik"></label></section>').join('');
+        dialog.innerHTML=heading('Batalkan transfer')+
+          '<div class="body trial"><div class="item"><div><strong class="sku">'+esc(v.sku)+'</strong><div>'+esc(r.name)+'</div><small>STO '+esc(v.sto)+' · Manifest '+esc(v.manifest)+'</small></div><b class="units">'+Number(v.qty)+' pcs</b></div>'+
+          '<p>Hanya baris ini yang dibatalkan. Stok kembali ke bin asal dan dokumen tetap ada di Riwayat.</p>'+
+          boxes+'<label class="trialWhy">Alasan pembatalan<textarea id="trialReason" rows="2" maxlength="300" placeholder="Contoh, transaksi percobaan"></textarea></label>'+
+          '<label class="pick"><input id="trialOK" type="checkbox"><span>Ini percobaan. Barang masih di toko, tidak dikirim, dan stok yang terpotong belum dikembalikan.</span></label>'+
+          '<div id="trialError" class="msg" role="alert"></div></div>'+
+          '<div class="actions trialActions"><button class="btn" type="button" data-close>Kembali</button><button class="btn trialSubmit" type="button" data-reverse-save>Batalkan dan kembalikan '+Number(v.qty)+' pcs</button></div>';
+        dialog.querySelector('.trial').addEventListener('input',()=>{
+          if(!waiting&&!dialog.querySelector('[data-reverse-save]').disabled)$('trialError').textContent='';
+        });
+        dialog.scrollTop=0;
+      }catch(e){
+        if(ctx===entry&&dialog.open&&$('trialWait'))$('trialWait').textContent=e.message||'Gagal membaca stok. Periksa koneksi.';
+      }
+    }
+    async function reverseConfirm(){
+      if(waiting||!ctx?.trial||!ctx.view||!dialog.open||window.Meruya.siteMode)return;
+      const r=ctx.rows[0],v=ctx.view,el=$('trialError');
+      const warn=(message,input)=>{el.textContent=message;input?.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})};
+      const counts=[...dialog.querySelectorAll('[data-count]')],fisik=counts.map(i=>i.value.trim());
+      for(const [k,b] of v.bin.entries()){
+        if(!/^[0-9]{1,10}$/.test(fisik[k]||''))return warn('Masukkan jumlah fisik untuk bin '+b.bin+'.',counts[k]);
+        if(Number(fisik[k])<Number(b.total)+Number(b.qty))return warn('Total setelah koreksi melebihi jumlah fisik di '+b.bin+'. Periksa stok dan CSV terbaru.',counts[k]);
+      }
+      const alasan=$('trialReason').value.trim();
+      if(!alasan)return warn('Isi alasan pembatalan.',$('trialReason'));
+      if(!$('trialOK').checked)return warn('Pastikan barang tidak dikirim dan stok belum dikembalikan.',$('trialOK'));
+      const btn=dialog.querySelector('[data-reverse-save]');
+      waiting=true;dialog.inert=true;el.textContent='';btn.textContent='Menyimpan…';
+      let result;
+      try{
+        result=await window.Meruya.call('batalUji',[r.id,r.rev,{aksi:'batalkan',nomor:v.nomor,kunci:v.kunci,fisik,alasan,konfirmasi:true}]);
+        if(result?.status!=='BATAL'||result.nomor!==v.nomor||result.qty!==v.qty)throw Error('Hasil belum terkonfirmasi.');
+      }catch(e){
+        el.textContent=(e.message||'Sambungan terputus.')+' Periksa Riwayat sebelum mencoba lagi.';
+        btn.disabled=true;btn.textContent='Perlu diperiksa';
+        dialog.inert=false;waiting=false;el.scrollIntoView({block:'nearest'});return;
+      }
+      dialog.inert=false;dialog.close();ctx=null;resetFilters();
+      message={text:result.nomor+' · '+result.sku+' dibatalkan. '+result.qty+' pcs kembali ke bin asal.',id:r.id,trial:true};
+      try{
+        const ok=await window.loadDashboardData();
+        if(!ok)say('Retur sudah dibatalkan. Muat ulang untuk melihat saldo terbaru.');
+        else $('result').scrollIntoView({block:'nearest'});
+      }catch{say('Pembatalan sudah tersimpan. Muat ulang daftar.')}
+      finally{waiting=false}
+    }
     function allocate(i){
       const r=groups[i][0];
       if(!r.allocate||(!r.legacy&&!r.pending))return;
@@ -5930,6 +6016,8 @@ function review(){
         render();scope.querySelector('[data-details="'+i+'"]').focus({preventScroll:true});
       }else if('view'in d){target=message.id;render()}
       else if('log'in d)show(byIdRow(d.log),'detail');
+      else if('reverse'in d)reverseTest(d.reverse);
+      else if('reverseSave'in d)reverseConfirm();
       else if('allocate'in d)allocate(Number(d.allocate));
       else if('edit'in d||'flag'in d)showEdit(Number(d.edit??d.flag),'flag'in d);
       else if('close'in d)dialog.close();
@@ -6122,7 +6210,7 @@ function review(){
       notice.textContent=message;notice.hidden=false;clearTimeout(timer);
       timer=setTimeout(()=>{notice.hidden=true},5200);
     }
-    const actions={edit:'Edit transaksi',kontak:'Edit pelanggan',proses:'Mulai proses',siap:'Tandai siap',selesai:'Selesaikan order',batal:'Batalkan transaksi',detail:'Detail transaksi',dokumen:'Perbarui dokumen',koreksi_dokumen:'Koreksi nomor',tandai_dokumen:'Tandai nomor salah',konfirmasi_keluar_toko:'Keluar di toko'};
+    const actions={batal_uji:'Pembatalan percobaan dan pengembalian stok',edit:'Edit transaksi',kontak:'Edit pelanggan',proses:'Mulai proses',siap:'Tandai siap',selesai:'Selesaikan order',batal:'Batalkan transaksi',detail:'Detail transaksi',dokumen:'Perbarui dokumen',koreksi_dokumen:'Koreksi nomor',tandai_dokumen:'Tandai nomor salah',konfirmasi_keluar_toko:'Keluar di toko'};
     const labels={...inputs,keluarToko:'Jumlah keluar di toko',dokumenPeriksa:'Nomor yang perlu dikoreksi',kode_site:'Kode site',nama_site:'Nama site',status:'Status',harga:'Harga',nama_artikel:'Nama artikel',no_transaksi:'No. transaksi',no_sto:'No. STO',no_manifest:'Manifest',status_stok:'Tahap stok',bin:'Bin'};
     const printable=v=>escape(v==null||v===''?'—':v);
     const when=ts=>ts?escape(new Date(ts).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}))+' WIB':'';
@@ -6147,7 +6235,7 @@ function review(){
           [['Inbound',a.inbound]])]),
         ['Kebutuhan',a.kebutuhan],['Ekspedisi',a.ekspedisi],['PIC',a.pic||a.yangBertugas],
         ['Putaway',a.putaway],['Kondisi koli',a.kondisiKoli],['Kesesuaian',a.kesesuaian],['Pengirim',a.namaKurir],['No. plat',a.noPlatKendaraan],['Keterangan',a.keterangan],
-        ['Alasan pembatalan',a.alasanBatal]
+        ['Alasan pembatalan',a.alasanBatal],['Stok dikembalikan',a.emosBatalUji?.akhir?.map(b=>b.bin+' +'+b.qty+' pcs').join(', ')]
       ];
       const progress=r.k===2&&!cancelled(r)?'<ol class="mx-steps">'+['Dipesan','Diproses','Siap','Selesai'].map((n,i,ls)=>
         '<li class="'+(i<=ls.indexOf(status(r))?'reached':'')+'" '+(n===status(r)?'aria-current="step"':'')+'>'+n+'</li>').join('')+'</ol>':'';
