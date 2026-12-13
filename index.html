@@ -4453,19 +4453,34 @@ h1{font-size:clamp(25px,2.65vw,43px);letter-spacing:-.055em;line-height:1.1;font
 /* Pergantian data tidak menggeser atau memudarkan seluruh dashboard. */
 #status .loading{padding:24px 0;text-align:center;color:var(--muted);font-size:14px}
 .lead{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(250px,1fr);gap:14px}
-.hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(118px,.72fr);align-items:center;gap:6px;border-radius:20px;min-height:255px;padding:clamp(20px,2.15vw,36px);color:#ffffff;background:var(--hero-bg);border:1px solid #073098;box-shadow:var(--shade)}
+.hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(126px,.72fr);align-items:center;gap:6px;border-radius:20px;min-height:255px;padding:clamp(20px,2.15vw,36px);color:#ffffff;background:var(--hero-bg);border:1px solid #073098;box-shadow:var(--shade)}
 .texture{position:absolute;z-index:-1;inset:0;width:100%;height:100%;color:#c9ddff;opacity:.16;pointer-events:none}
 .hero-label,.tag{display:inline-flex;align-items:center;gap:6px;background:#ffffff14;border:1px solid #ffffff38;border-radius:20px;font-size:11px;font-weight:600;padding:4px 9px}
 .hero h2{font-size:clamp(25px,2.65vw,45px);line-height:1.05;letter-spacing:-.055em;margin:15px 0 10px;font-weight:640}
 .hero h2 em{font-style:normal;letter-spacing:-.045em;font-weight:600;color:#c6e1ff}
 .hero p{max-width:36ch;font-size:13px;color:#c9ddff;margin:0 0 18px}
 .hero .pill{color:#073098;background:#ffffff;border-color:#ffffff}
-.orbit{position:relative;aspect-ratio:1;width:min(100%,178px);margin:auto;display:grid;place-items:center}
+.orbit{position:relative;aspect-ratio:1;width:min(100%,178px);margin:auto;display:grid;place-items:center;container-type:inline-size}
 .ring{width:88%;height:88%;border-radius:50%;background:conic-gradient(from 218deg,#ffffff 0 var(--part),#ffffff2e var(--part) 100%);mask:radial-gradient(circle,transparent 63%,black 64%)}
-.orbit-text{position:absolute;display:grid;text-align:center;place-content:center;inset:0;line-height:1.1}
-.orbit-text b{font-size:clamp(25px,2.7vw,43px);font-weight:620;letter-spacing:-.07em}.orbit-text small{font-size:11px;color:#c9ddff;margin-top:4px}
-.satellite{position:absolute;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;border:2px solid #ffffff;background:#c9ddff;color:#073098;box-shadow:0 3px 10px #0e265340}
-.s1{left:12%;top:6%}.s2{right:0;top:49%}.s3{bottom:7%;left:12%}
+.orbit-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;line-height:1.15;pointer-events:none}
+.orbit-text b{font-weight:700;letter-spacing:-.055em;font-size:24px;font-size:clamp(21px,21cqi,38px);line-height:1.04}
+.orbit-text b.full{font-size:21px;font-size:clamp(20px,16.5cqi,30px)}
+.orbit-name{font-size:10px;font-size:clamp(10px,7.1cqi,13px);font-weight:600;max-width:65%;text-wrap:balance;letter-spacing:-.015em}
+.orbit-qty{font-size:10px;font-size:clamp(9.5px,6.5cqi,12px);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:#d5e7ff;line-height:1.2}
+.orbit-qty.wide{position:absolute;top:100%;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+@container (max-width:150px){
+ .orbit-text{gap:2px}
+ .orbit-text b{font-size:19.5cqi}
+ .orbit .satellite[aria-pressed="true"] .ic{box-shadow:0 0 0 2px #77e1ff}
+ .orbit-qty.medium{position:absolute;top:100%;max-width:100%;text-wrap:balance}
+}
+/* Area sentuh tetap 44 px meski ikon mengecil di HP. */
+.satellite{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border-radius:50%;touch-action:manipulation}
+.satellite .ic{width:28px;width:clamp(25px,19cqi,34px);height:auto;padding:clamp(3px,3cqi,6px);border-radius:50%;border:2px solid #fff;background:#dceaff;color:#073098;box-shadow:0 3px 10px #0e265340;stroke-width:2;transition:background-color .15s,color .15s,box-shadow .15s}
+.satellite[aria-pressed="true"] .ic{background:#073098;color:white;box-shadow:0 0 0 3px #77e1ff}
+.satellite:focus-visible{outline:2px dashed white;outline-offset:0}
+@media(hover:hover){.satellite[aria-pressed="false"]:hover .ic{background:white;box-shadow:0 0 0 3px #77e1ff99}}
+.orbit .s1{left:15%;top:23.3%}.orbit .s2{left:94%;top:50%}.orbit .s3{left:17%;top:79.1%}
 .glass,.metric{background:white;border-radius:16px;border:1px solid var(--edge);box-shadow:var(--shade)}
 .calendar{padding:17px 18px;min-width:0}
 .cal-title{gap:10px}.day-no{font-size:41px;line-height:1;color:var(--brand);font-weight:640;letter-spacing:-.07em}.cal-title strong{display:block;font-size:15px}.cal-title small{font-size:12px;color:var(--muted)}.cal-title>.ic{margin-left:auto}
@@ -4501,9 +4516,9 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.search{border:1px solid #0e26534a;border-radius:20px;padding:8px 13px;min-width:0;max-width:100%;background:#ffffffff;font-size:13px}
 .empty,.status{padding:16px;color:#334763;font-size:13px}.status.error{background:#fff1eb}.mobile-brand{display:none}
 @media(min-width:1500px){.hero{min-height:295px}.metric{min-height:157px}.calendar{padding:22px}.dayrow{padding:7px 10px}}
-@media(max-width:1170px){.shell{grid-template-columns:224px minmax(0,1fr)}.work{padding:20px}.rail{padding:20px 10px 16px}.hero{grid-template-columns:minmax(0,1.35fr) minmax(96px,.7fr);padding:20px}.top{gap:8px}.lead{grid-template-columns:minmax(0,1.65fr) minmax(218px,1fr)}.metric{padding:13px}.top-right .pill,select{padding:7px 10px}.work .breadcrumb{margin-bottom:5px}}
+@media(max-width:1170px){.shell{grid-template-columns:224px minmax(0,1fr)}.work{padding:20px}.rail{padding:20px 10px 16px}.hero{grid-template-columns:minmax(0,1.35fr) minmax(126px,.7fr);padding:20px}.top{gap:8px}.lead{grid-template-columns:minmax(0,1.65fr) minmax(218px,1fr)}.metric{padding:13px}.top-right .pill,select{padding:7px 10px}.work .breadcrumb{margin-bottom:5px}}
 @media(max-width:950px){.shell{display:block}.rail{display:none}}
-@media(max-width:690px){.top{display:block;margin-bottom:14px}.top-right{margin-top:12px}.lead,.lower{grid-template-columns:1fr}.hero{min-height:208px;grid-template-columns:minmax(0,1.45fr) minmax(90px,.82fr)}.hero h2{font-size:32px}.orbit-text b{font-size:27px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.metric{min-height:124px}.calendar{padding:15px}.week{margin:8px 0}.dayrow{padding:6px 9px}.panel{padding:15px}.lead,.lower{gap:10px}.top h1{font-size:30px}.breadcrumb{font-size:11px}.mobile-brand{margin-bottom:12px}.hero .buttonrow{gap:4px}.bar-num,.xticks span{font-size:9px}}
+@media(max-width:690px){.top{display:block;margin-bottom:14px}.top-right{margin-top:12px}.lead,.lower{grid-template-columns:1fr}.hero{min-height:208px;grid-template-columns:minmax(0,1.45fr) minmax(90px,.82fr)}.hero h2{font-size:32px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.metric{min-height:124px}.calendar{padding:15px}.week{margin:8px 0}.dayrow{padding:6px 9px}.panel{padding:15px}.lead,.lower{gap:10px}.top h1{font-size:30px}.breadcrumb{font-size:11px}.mobile-brand{margin-bottom:12px}.hero .buttonrow{gap:4px}.bar-num,.xticks span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .hist{display:grid;gap:14px;min-width:0}.history-tabs{display:flex;flex-wrap:wrap;gap:6px}.history-tabs .pill[aria-pressed=true]{background:#073098;border-color:#073098;color:white}.filters,.history-results{padding:16px;min-width:0}.history-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.history-panel-head h3{font-size:17px}.history-count{font-size:12px;color:#14223d;border:1px solid #dde5f0;border-radius:22px;padding:3px 9px;white-space:nowrap}.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px;margin:12px 0 5px}.filter-grid label{display:grid;gap:4px;color:#334763;font-size:12px;font-weight:600;min-width:0}.filter-grid input,.filter-grid select{display:block;width:100%;min-width:0;max-width:100%;min-height:39px;border:1px solid #c2d0e5;border-radius:9px;padding:7px 9px;background:#ffffff;color:#14223d;font:inherit;font-size:14px}.history-results .scroller{margin-top:12px;overscroll-behavior-x:contain}.full-history{width:max-content;min-width:100%;font-variant-numeric:tabular-nums}.full-history thead{background:#e6eeff}.full-history tbody tr:nth-child(even){background:#f4f7fc}.full-history th,.full-history td{padding:10px 12px}.history-more{margin-top:12px}.hist>.textlink{justify-self:start}.hist .pill{min-height:37px}@media(max-width:600px){.hist{gap:9px}.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-grid label:first-child{grid-column:1/-1}.filters,.history-results{padding:12px}.history-tabs .pill{font-size:12px;padding:6px 9px}.history-tabs{gap:4px}}
 .nav-sheet {
@@ -4631,10 +4646,8 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
  .top-right select,.top-right .pill{font-size:12px;padding:7px 10px}
 }
 @media(max-width:360px){
- .hero{grid-template-columns:minmax(0,1.4fr) 82px;padding:13px}
- .orbit-text b{font-size:22px}
+ .hero{padding:13px 16px 13px 14px}
  .hero-label{padding:4px 6px;font-size:9px}
- .satellite{height:19px;width:19px}
  .history-tabs .pill{font-size:11.5px;gap:4px}
  .history-panel-head{flex-wrap:wrap}
  .metric small{font-size:12px}
@@ -4642,20 +4655,22 @@ h3{font-size:18px;letter-spacing:-.035em;font-weight:680}.meta{margin-top:2px}.t
  .metric .metric-caption{max-width:100%}
  .panelhead{flex-wrap:wrap}
 }
-@media(max-width:1040px){.orbit-text small{max-width:64px;line-height:1.2;margin:3px auto 0;text-wrap:balance;font-size:10px}.orbit-text b{font-size:24px}}
-@media(max-width:420px){.orbit-text small{font-size:9px;max-width:53px}.orbit-text b{font-size:21px}.satellite{width:20px;height:20px}}
-@media(max-width:370px){
- .orbit .satellite{display:none}
- .hero{grid-template-columns:minmax(0,1fr) 86px}
- .orbit .ring{width:98%;height:98%}
+@media(max-width:480px){
+ .hero{grid-template-columns:minmax(0,1fr) clamp(126px,calc(100% - 180px),140px)}
+}
+@media(max-width:350px){
+ .hero>div:first-of-type{display:contents}
+ .hero .hero-label{justify-self:start;padding-inline:5px;gap:3px}
+ .hero .orbit{grid-area:1/2/4/3}
+ .hero h2{margin:4px 0;font-size:clamp(19px,6vw,21px)}
+ .hero p{margin:0;text-wrap:balance}
+ .hero .buttonrow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;margin-top:7px}
+}
+@media(max-width:385px){
  .hero .buttonrow{column-gap:4px}
  .hero .pill{padding-inline:7px}
 }
 @media(max-width:389px){.filter-grid label:has(input[type=date]){grid-column:1/-1}}
-@media(min-width:951px) and (max-width:1100px){
- .orbit .satellite{width:19px;height:19px}
- .orbit-text small{max-width:60px;margin:3px auto 0;font-size:10px}
-}
 
 /* Navigasi tetap. Gulir halaman tetap ditangani browser. */
 :host {--bar-h:90px;--divider:#dce5f2}
@@ -5174,7 +5189,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     'form-datang':{panel:'formDatangBarang',category:3},
   };
   const pages=Object.fromEntries([...tabs,...formNav].map(([key,,text])=>[key,text]));
-  const state={page:'dashboard',range:'7',latest:-1,latestLimit:5,recap:-1,day:today,rows:[],ready:false,error:false,menu:false};
+  const state={page:'dashboard',range:'7',heroCategory:0,latest:-1,latestLimit:5,recap:-1,day:today,rows:[],ready:false,error:false,menu:false};
   const q=sel=>root.querySelector(sel);
   const nav=(key,im,title)=>'<button type="button" class="nav" data-go="'+key+'">'+icon(im)+'<span>'+title+'</span></button>';
   const node=document.createElement('div');
@@ -5339,9 +5354,53 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     const paths=Array.from({length:19},(_,i)=>'<path d="M -90 '+(190+i*4)+' C 18 '+(34+i*9)+' 73 '+(317-i*3)+' 190 '+(214+i*5)+' S 340 '+(96+i*6)+' 468 '+(191+i*6)+' S 608 '+(200+i*5)+' 770 '+(97+i*8)+'"/>').join('');
     return '<svg aria-hidden="true" class="texture" viewBox="0 0 740 300" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".8">'+paths+'</svg>';
   }
+  const orbitCategories=[0,1,2];
+  const orbitName=k=>k===0?'Retur Out / EA':cats[k].title;
+  function orbitSummary(amounts){
+    // Pembagi mengikuti total pcs dashboard, termasuk Datang Barang.
+    const total=amounts.reduce((a,b)=>a+b,0);
+    const qty=amounts[state.heroCategory];
+    const part=total>0?Math.max(0,Math.min(100,Math.round(100*qty/total))):0;
+    const detail=total>0?count.format(qty)+' dari '+count.format(total)+' pcs':'Belum ada data';
+    const lengthClass=detail.length>16?' wide':detail.length>13?' medium':'';
+    const html=`<b${part===100?' class="full"':''}>${part}%</b>
+      <span class="orbit-name">${escape(orbitName(state.heroCategory))}</span>
+      <small class="orbit-qty${lengthClass}">${escape(detail)}</small>`;
+    return {total,part,html};
+  }
+  function selectOrbit(button){
+    const k=Number(button.dataset.orbit);
+    const orbit=button.closest('.orbit');
+    if(!orbit||!orbitCategories.includes(k)||k===state.heroCategory)return;
+    state.heroCategory=k;
+    const {part,html}=orbitSummary(group(filtered()));
+    orbit.style.setProperty('--part',part+'%');
+    orbit.querySelectorAll('[data-orbit]').forEach(el=>{
+      el.setAttribute('aria-pressed',String(el===button));
+    });
+    orbit.querySelector('.orbit-text').innerHTML=html;
+  }
   function hero(rows){
-    const total=sum(rows),part=total>0?Math.max(0,Math.min(100,Math.round(100*sum(rows.filter(r=>r.k===0))/total))):0;
-    return '<article class="hero">'+lines()+'<div><span class="hero-label">'+icon('wave',13)+'Ringkasan operasional</span><h2>Aktivitas toko<br><em>'+period()+'.</em></h2><p>'+ (state.ready?'<b>'+count.format(total)+' pcs</b> tercatat di '+count.format(new Set(rows.map(r=>r.site).filter(x=>x!=='—')).size)+' site / toko.':'Memuat ringkasan dari data toko.')+'</p><div class="buttonrow"><button class="pill" type="button" data-section="dashboardAnalytics">Lihat analitik</button><button class="pill site-shortcut" type="button" data-section="dashboardSites">Site / Toko</button></div></div><div class="orbit" style="--part:'+part+'%"><div class="ring"></div><div class="orbit-text"><b>'+(state.ready?part+'%':'—')+'</b><small>Porsi Retur / EA</small></div>'+['box','incoming','cart'].map((n,i)=>'<span class="satellite s'+(i+1)+'">'+icon(n,12)+'</span>').join('')+'</div></article>';
+    const {total,part,html}=orbitSummary(group(rows));
+    const sites=new Set(rows.map(r=>r.site).filter(x=>x!=='—')).size;
+    const buttons=orbitCategories.map(k=>{
+      const name=escape(orbitName(k));
+      return `<button type="button" class="satellite s${k+1}" data-orbit="${k}"
+        aria-label="${name}" title="${name}" aria-pressed="${k===state.heroCategory}">${icon(cats[k].icon,15)}</button>`;
+    }).join('');
+    return `<article class="hero">${lines()}
+      <div>
+        <span class="hero-label">${icon('wave',13)}Ringkasan operasional</span>
+        <h2>Aktivitas toko<br><em>${period()}.</em></h2>
+        <p><b>${count.format(total)} pcs</b> tercatat di ${count.format(sites)} site / toko.</p>
+        <div class="buttonrow"><button class="pill" type="button" data-section="dashboardAnalytics">Lihat analitik</button><button class="pill site-shortcut" type="button" data-section="dashboardSites">Site / Toko</button></div>
+      </div>
+      <div class="orbit" style="--part:${part}%" role="group" aria-label="Pilih aktivitas untuk melihat persentase dari total barang">
+        <div class="ring" aria-hidden="true"></div>
+        <div class="orbit-text" role="status" aria-live="polite" aria-atomic="true">${html}</div>
+        ${buttons}
+      </div>
+    </article>`;
   }
   const dot=color=>'<i class="dot" style="background:'+color+'"></i>';
   function calendar(){
@@ -6328,6 +6387,7 @@ function review(){
     }
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.cmd==='logout'){window.Meruya.logout();return}
+    if(b.hasAttribute('data-orbit')){selectOrbit(b);return}
     if(b.dataset.media){
       const download=b.dataset.download==='1';
       const tab=download ? null : window.open('about:blank','_blank');
