@@ -5089,8 +5089,10 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     {key:'customer',title:'Customer Order',icon:'cart',color:'#5266d9',pale:'#e7eaff'},
     {key:'datangBarang',title:'Datang Barang',icon:'truck',color:'#da5d1e',pale:'#fff0e5'}
   ];
-  const formNav=[['form-retur','box','Input Retur / EA'],['form-returIn','incoming','Input Retur In'],['form-customer','cart','Input Customer Order'],['form-datang','truck','Input Datang Barang'],['dokumen','transfer','Transfer Management']];
-  const tabs=[['dashboard','home','Dashboard'],['pending','clock','Monitoring Pending'],['tracking','cart','Tracking Order'],['activity','history','Riwayat']];
+  const formNav=[['form-retur','box','Input Retur / EA'],['form-returIn','incoming','Input Retur In'],['form-customer','cart','Input Customer Order'],['form-datang','truck','Input Datang Barang']];
+  const tabs=[['dashboard','home','Dashboard'],['pending','clock','Monitoring Pending'],['tracking','cart','Tracking Order'],
+    ...(production?[['dokumen','transfer','Transfer Management']]:[]),
+    ['activity','history','Riwayat']];
   const count=new Intl.NumberFormat('id-ID');
   const dates=new Intl.DateTimeFormat('id-ID',{month:'short',day:'numeric',timeZone:'UTC'});
   const calendarDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -5111,7 +5113,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
   const nav=(key,im,title)=>'<button type="button" class="nav" data-go="'+key+'">'+icon(im)+'<span>'+title+'</span></button>';
   const node=document.createElement('div');
   node.className='stage';
-  node.innerHTML='<div class="shell"><aside class="rail" id="deskNav"><div class="wordmark"><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span></div><span class="side-label">Workspace</span>'+tabs.map(v=>nav(...v)).join('')+('<span class="side-label">Operasional</span>'+(production?formNav:formNav.slice(0,4)).map(v=>nav(...v)).join(''))+'<div class="account"><span class="avatar" aria-hidden="true">EG</span><div><b>Eiger Meruya</b><small>'+(production?'Site 2310':'Pratinjau · Data contoh')+'</small></div></div></aside><main class="work"><div class="mobile-brand" role="banner"><button type="button" data-cmd="menu" aria-expanded="false" aria-controls="mobileMeruyaNav" aria-haspopup="dialog" aria-label="Buka menu">'+icon('menu')+'</button><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span><span aria-hidden="true" class="avatar">EG</span></div><header class="top"><div><div class="breadcrumb">Meruya '+icon('chevron',11)+' <span id="crumb"></span></div><h1 id="title"></h1></div><button type="button" class="pill" id="operationHistory" hidden>'+icon('history',15)+'Riwayat</button><div class="top-right"><label><select id="range" aria-label="Periode ringkasan dan analitik" title="Periode ringkasan dan analitik"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="all">Semua periode</option></select></label><button type="button" class="op-refresh" aria-label="Muat ulang transaksi" title="Muat ulang transaksi" data-cmd="refresh">'+icon('refresh',17)+'<span>Perbarui</span></button><button type="button" class="pill dark" data-go="form-retur">'+icon('plus',15)+'Input Data</button></div></header><div id="status" aria-live="polite"></div><div id="view"></div><div id="operational" hidden><slot id="operationContent" name="inactive"></slot><slot id="operationSummary" name="inactive-summary"></slot></div></main></div>';
+  node.innerHTML='<div class="shell"><aside class="rail" id="deskNav"><div class="wordmark"><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span></div><span class="side-label">Workspace</span>'+tabs.map(v=>nav(...v)).join('')+('<span class="side-label">Operasional</span>'+formNav.map(v=>nav(...v)).join(''))+'<div class="account"><span class="avatar" aria-hidden="true">EG</span><div><b>Eiger Meruya</b><small>'+(production?'Site 2310':'Pratinjau · Data contoh')+'</small></div></div></aside><main class="work"><div class="mobile-brand" role="banner"><button type="button" data-cmd="menu" aria-expanded="false" aria-controls="mobileMeruyaNav" aria-haspopup="dialog" aria-label="Buka menu">'+icon('menu')+'</button><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span><span aria-hidden="true" class="avatar">EG</span></div><header class="top"><div><div class="breadcrumb">Meruya '+icon('chevron',11)+' <span id="crumb"></span></div><h1 id="title"></h1></div><button type="button" class="pill" id="operationHistory" hidden>'+icon('history',15)+'Riwayat</button><div class="top-right"><label><select id="range" aria-label="Periode ringkasan dan analitik" title="Periode ringkasan dan analitik"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="all">Semua periode</option></select></label><button type="button" class="op-refresh" aria-label="Muat ulang transaksi" title="Muat ulang transaksi" data-cmd="refresh">'+icon('refresh',17)+'<span>Perbarui</span></button><button type="button" class="pill dark" data-go="form-retur">'+icon('plus',15)+'Input Data</button></div></header><div id="status" aria-live="polite"></div><div id="view"></div><div id="operational" hidden><slot id="operationContent" name="inactive"></slot><slot id="operationSummary" name="inactive-summary"></slot></div></main></div>';
   root.append(node);
   q('.account').insertAdjacentHTML('beforeend','<button type="button" class="exit-app" data-cmd="logout"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></svg>Keluar</button>');
   q('.top').insertAdjacentHTML('afterbegin',lines());
@@ -5121,7 +5123,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
   sheet.className='nav-sheet';
   sheet.id='mobileMeruyaNav';
   sheet.setAttribute('aria-label','Navigasi Meruya');
-  const formLinks=(production?formNav:formNav.slice(0,4)).map(v=>nav(...v)).join('');
+  const formLinks=formNav.map(v=>nav(...v)).join('');
   sheet.innerHTML='<header class="sheet-head"><button class="sheet-close" type="button" autofocus data-cmd="close" aria-label="Tutup menu">'+icon('close',20)+'</button></header>'+
     '<div class="sheet-body"><nav aria-label="Menu utama"><span class="side-label">Workspace</span>'+tabs.map(v=>nav(...v)).join('')+
     '<details class="sheet-section" open><summary>'+icon('box',18)+'Operasional<span class="sheet-caret">'+icon('chevron',16)+'</span></summary><div class="sheet-sub">'+formLinks+'</div></details>'+
@@ -6143,7 +6145,7 @@ function review(){
     if(!historyButton.hidden)historyButton.dataset.category=String(operation.category);
     q('#operational').hidden=!inOperation;
     q('#view').hidden=inOperation;
-    q('#range').value=state.range;q('#crumb').textContent=inOperation||state.page==='dokumen'?'Operasional':pages[state.page];
+    q('#range').value=state.range;q('#crumb').textContent=inOperation?'Operasional':state.page==='dokumen'?'Workspace':pages[state.page];
     q('#title').textContent=state.page==='dashboard'?'Dashboard Meruya':state.page==='activity'?'Riwayat Transaksi':state.page==='tracking'?'Tracking Customer Order':pages[state.page];
     root.querySelectorAll('.nav').forEach(n=>{n.classList.toggle('active',n.dataset.go===state.page);if(n.dataset.go===state.page)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
     const waiting=!state.ready&&!state.error&&!inOperation;
