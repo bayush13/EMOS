@@ -3113,6 +3113,12 @@ window.Meruya = (() => {
       return unwrap(res);
     },
     async jejakTransaksi(id){return unwrap(await client.rpc('meruya_jejak',{p_id:id}))},
+    async hapusUji(id,rev,data){
+      const result=await client.rpc('emos_hapus_uji_2310',{p_id:id,p_rev:rev,p_data:data});
+      if(['PGRST202','42883'].includes(result.error?.code)||result.status===404)
+        throw Error('Pasang SQL 07 di proyek EMOS yang sama, lalu muat ulang.');
+      return unwrap(result);
+    },
     async batalUji(id,rev,data){
       const result=await client.rpc('emos_batal_uji_2310',{p_id:id,p_rev:rev,p_data:data});
       if(['PGRST202','42883'].includes(result.error?.code)||result.status===404)
@@ -5115,6 +5121,13 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
  .mx-page .mx-item .mx-code{font-size:11px;padding-inline:4px}
  .mx-page .mx-orderline,.mx-page .mx-pend{grid-template-columns:minmax(0,1fr) minmax(80px,34%)}
 }
+#mxTrialCheck{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#38516d;margin-top:12px}
+#mxTrialCheck button{min-height:43px}
+.mx-trial-note{font-size:13px;color:#425571;margin:12px 0}
+#mxTrialWord{margin-top:6px;letter-spacing:.07em}
+#mxTrialWord:focus{outline:2px solid #163fa7;outline-offset:1px}
+.mx-confirm .mx-red:disabled{cursor:not-allowed;background:#eceff5;border-color:#dce2ed;color:#58677f;opacity:1}
+@media(max-width:430px){#mxTrialCheck button{width:100%}.mx-confirm:has(.mx-red){gap:7px}.mx-confirm .mx-red{flex:1;padding-inline:6px}}
 .mx-log{border-top:1px solid var(--edge);padding-top:14px;margin-top:17px;font-size:12px;color:#526481}
 .mx-log b{color:#1b335a;font-size:14px}
 .mx-log summary{cursor:pointer;font-weight:600;color:#184384}
@@ -6024,7 +6037,10 @@ function review(){
       else if('back'in d)form();
       else if('save'in d)save();
     });
-    return {mount,openRow};
+    function clearTrial(key){
+      if(message?.trial&&message.id===key){message=null;$('result').hidden=true;$('result').replaceChildren()}
+    }
+    return {mount,openRow,clearTrial};
   })();
 
     const prefs={pending:{text:'',type:'',limit:20},tracking:{text:'',type:'',limit:15}};
@@ -6225,6 +6241,69 @@ function review(){
       }catch(e){if(session===entry&&el)el.textContent='Jejak belum bisa dimuat. Periksa koneksi dan pemasangan SQL Monitoring.'}
     }
     const groupFor=r=>records().filter(x=>x.k===r.k&&orderKey(x)===orderKey(r)&&active(x));
+    // Lihat Riwayat tetap bisa digunakan bila pemasangan SQL 07 belum selesai.
+    const isTrial=r=>r.k===0&&current(r)&&cancelled(r)&&r.source.statusStok==='DIBATALKAN'&&
+      !!r.source.nomorTransfer&&!!r.source.emosBatalUji&&!r.source.emosKeluarToko&&!r.source.emosPendingNol;
+    const trash='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1.2 14a1 1 0 0 0 1 1h9.6a1 1 0 0 0 1-1L19 6M10 10v7m4-7v7"/></svg>';
+    async function checkTrial(entry){
+      const r=entry.rows[0],slot=dialog.querySelector('#mxTrialCheck');
+      if(!slot||!isTrial(r))return;
+      try{
+        const v=await window.Meruya.call('hapusUji',[id(r),Number(r.source.matchKey),{aksi:'cek'}]);
+        if(session!==entry||!dialog.open)return;
+        if(!v?.kunci||v.id!==id(r)||v.nomor!==transferCode(r)||v.sku!==String(r.ref)||
+           Number(v.qty)!==r.qty||Number(v.baris)!==Number(r.source.baris))throw Error('Detail berubah. Muat ulang Riwayat.');
+        entry.receipt=v;
+        slot.innerHTML='<span>Stok sudah dikembalikan.</span>'+button('purge',trash+' Hapus permanen',id(r),'mx-danger');
+      }catch(e){
+        if(session===entry&&dialog.open)slot.textContent=e.message||'Pemeriksaan belum berhasil. Buka kembali Detail.';
+      }
+    }
+    function confirmTrial(key){
+      if(busy||!dialog.open||session?.action!=='detail'||!session.receipt)return;
+      const r=session.rows[0],v=session.receipt;
+      if(key!==id(r)||!isTrial(r)||v.id!==key||byIdRow(key)!==r){say('Buka kembali Detail untuk melihat data terbaru.');return}
+      session={action:'purge',rows:[r],receipt:v};
+      dialog.innerHTML='<div class="mx-head"><div><small>Retur percobaan · #'+escape(key)+'</small><h2 id="mxTitle">Hapus permanen?</h2></div>'+
+        '<button type="button" class="mx-btn" data-mx="close" aria-label="Tutup">'+icon('close',19)+'</button></div>'+
+        '<form id="mxForm" autocomplete="off"><div class="mx-focus"><div class="mx-item">'+article(r)+'<small>'+shortSite(r)+'</small></div><div class="mx-info">'+qty(r)+badge(r)+'</div></div>'+
+        '<dl class="mx-data"><div class="mx-order-number"><dt>Nomor transfer · Baris '+Number(v.baris)+'</dt><dd>'+escape(v.nomor)+'</dd></div>'+
+        '<div><dt>No. STO</dt><dd>'+printable(r.source.noSto)+'</dd></div><div><dt>No. manifest</dt><dd>'+printable(r.source.noManifest)+'</dd></div></dl>'+
+        '<p class="mx-hint warn" id="mxTrialWarning">Baris ini akan dihapus dari transaksi dan Riwayat EMOS. Tindakan ini tidak bisa diurungkan.</p>'+
+        '<p class="mx-trial-note"><b>Stok tetap sama.</b> Stok sudah dikembalikan saat pembatalan. Baris lain tetap ada. Catatan audit internal tetap disimpan.</p>'+
+        '<label for="mxTrialWord">Ketik HAPUS untuk konfirmasi</label>'+
+        '<input id="mxTrialWord" name="ketik" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="mxTrialWarning" required>'+
+        '<p role="alert" id="mxError"></p><div class="mx-confirm">'+button('detail','Kembali',key)+
+        '<button class="mx-btn mx-red" type="submit" disabled>'+trash+' Hapus permanen</button></div></form>';
+      const input=dialog.querySelector('#mxTrialWord'),send=dialog.querySelector('[type=submit]');
+      input.addEventListener('input',()=>{if(!busy)send.disabled=input.value.trim().toUpperCase()!=='HAPUS'});
+      dialog.scrollTop=0;
+      dialog.querySelector('[data-mx="close"]').focus({preventScroll:true});
+    }
+    async function deleteTrial(entry,form){
+      const r=entry.rows[0],v=entry.receipt,ketik=form.elements.ketik.value.trim().toUpperCase();
+      if(entry!==session||busy||!isTrial(r)||v.id!==id(r)||ketik!=='HAPUS'||entry.sent||window.Meruya.siteMode)return;
+      const error=form.querySelector('#mxError'),submit=form.querySelector('button[type=submit]');
+      if(byIdRow(v.id)!==r){error.textContent='Data berubah. Buka kembali Detail.';return}
+      busy=true;entry.sent=true;dialog.inert=true;submit.disabled=true;submit.textContent='Menghapus…';
+      try{
+        const result=await window.Meruya.call('hapusUji',[v.id,Number(r.source.matchKey),{aksi:'hapus',nomor:v.nomor,kunci:v.kunci,ketik}]);
+        if(result?.status!=='DIHAPUS'||result.id!==v.id||result.nomor!==v.nomor)throw Error('Hasil belum terkonfirmasi.');
+      }catch(e){
+        busy=false;dialog.inert=false;submit.textContent='Perlu diperiksa';form.elements.ketik.disabled=true;
+        error.textContent=(e.message||'Koneksi terputus.')+' Tutup lalu muat ulang Riwayat sebelum mencoba lagi.';
+        error.scrollIntoView({block:'nearest'});return;
+      }
+      dialog.inert=false;dialog.close();session=null;
+      try{
+        docs.clearTrial(v.id);
+        state.history=state.history.filter(x=>id(x)!==v.id);
+        if(state.page==='activity'&&q('#historyRows'))q('#historyRows').innerHTML=historyItems();
+        const loaded=await window.loadDashboardData();
+        say(loaded?v.nomor+' · Baris '+v.baris+' dihapus. Stok tetap sama.':'Baris sudah dihapus. Muat ulang Riwayat.');
+      }catch{say('Baris sudah dihapus. Muat ulang Riwayat.')}
+      finally{busy=false}
+    }
     function detail(r){
       const a=r.source;
       const fields=[
@@ -6250,7 +6329,7 @@ function review(){
         (list.length>1&&list.every(editable)?button('semua-batal','Batalkan semua yang terbuka ('+list.length+')',id(r),'mx-danger'):'')+'</div>';
       return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+((k==='Pesanan'||k==='No. transfer')?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>'+
         (r.k<2&&current(r)&&!cancelled(r)?'<div class="mx-actions">'+button('open-doc',a.dokumenPeriksa?'Koreksi nomor':'Transfer Management',id(r),'mx-primary')+'</div>':'')+
-        tools+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
+        (isTrial(r)?'<div id="mxTrialCheck" role="status">Memeriksa bukti pengembalian stok…</div>':tools)+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
     }
     function editFields(entry){
       const {rows,action}=entry,r=rows[0],a=r.source;
@@ -6315,7 +6394,7 @@ function review(){
       if(!dialog.open)dialog.showModal();
       dialog.scrollTop=0;
       dialog.querySelector('[data-mx="close"]').focus({preventScroll:true});
-      if(action==='detail')log(entry);
+      if(action==='detail'){log(entry);if(isTrial(r))checkTrial(entry)}
       if(action==='edit'&&r.k===0){
         const form=q('#mxForm'),carrier=form.elements.ekspedisi,need=form.elements.kebutuhan;
         const sync=()=>{carrier.disabled=need.value==='EA PICKUP'};
@@ -6349,6 +6428,7 @@ function review(){
     dialog.addEventListener('submit',async e=>{
       e.preventDefault();
       if(!session||busy||session.action==='pilihan'||session.action==='detail'||window.Meruya.siteMode)return;
+      if(session.action==='purge'){await deleteTrial(session,e.target);return}
       const entry=session,{action,rows,initial}=entry;
       const error=q('#mxError'),form=e.target,submit=form.querySelector('button[type=submit]'),caption=submit.textContent;
       const fd=new FormData(form),reason=String(fd.get('alasan')||'').trim(),data={};
@@ -6387,6 +6467,7 @@ function review(){
         if(checks.size){root.querySelectorAll('input[data-pick]').forEach(b=>b.checked=checks.has(b.dataset.pick));tally()}
         return;
       }
+      if(mx==='purge'){confirmTrial(key);return}
       if(mx==='close'){dialog.close();return}
       show(byIdRow(key),mx);
     });
