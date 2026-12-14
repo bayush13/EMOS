@@ -3177,14 +3177,20 @@ window.Meruya = (() => {
     },
     async getBinStatus(code) {
       const sku = String(code).trim(), site = activeSite.kode_site;
-      const request = client.rpc('meruya_bin_2310', {p_sku:sku,p_site:site});
+      const request = client.rpc('emos_stok_retur_12', {p_sku:sku,p_site:site});
       let timer;
       try {
-        const response = await Promise.race([request,new Promise((_,reject)=>{
+        let legacy=false;
+        const wait12=new Promise((_,reject)=>{
           timer=setTimeout(()=>reject(new Error('Pencarian stok terlalu lama.')),12000);
-        })]);
+        });
+        let response=await Promise.race([request,wait12]);
+        if(response.error?.code==='PGRST202'||response.status===404){
+          legacy=true;
+          response=await Promise.race([client.rpc('meruya_bin_2310',{p_sku:sku,p_site:site}),wait12]);
+        }
         if (['PGRST202','42883'].includes(response.error?.code) || response.status===404) {
-          throw new Error('Fungsi bin belum tersedia. Jalankan SQL akses bin terbaru di Supabase.');
+          throw new Error('Pasang SQL 12 di proyek EMOS untuk memeriksa stok Meruya.');
         }
         if (response.error?.code==='42501') throw new Error('Sesi site tidak sesuai. Keluar dan masuk kembali.');
         if (response.error) throw new Error('Bin Status gagal dimuat. Periksa koneksi dan akses site.');
@@ -3193,7 +3199,7 @@ window.Meruya = (() => {
             r.bins.some(b=>!b?.bin || !b.zone || !Number.isSafeInteger(b.available) || b.available<0)) {
           throw new Error('Data bin tidak sesuai. Periksa versi SQL akses bin.');
         }
-        return r.bins;
+        return {bins:r.bins,stok:r.stok,waktu:r.waktu,legacy};
       } finally { clearTimeout(timer); }
     },
     addRecord:d=>save('retur',d),addReturIn:d=>save('returIn',d),addCustomerOrder:d=>save('customer',d),saveDatangBarang:d=>save('datangBarang',d),
@@ -3340,6 +3346,7 @@ window.Meruya = (() => {
       bindSourceCode('datangSite',{datangNamaSite:'namaSite',datangBranch:'branch',datangRegional:'regional'});
       $('petunjukDokumen').textContent='Simpan tanpa nomor untuk mengalokasikan stok. STO memindahkan stok ke In Process. Manifest mengurangi Total Qty. Lengkapi nomor kapan saja selama bulan berjalan.';
     } else {
+      $('formRetur').setAttribute('data-shop','');
       $('infoBinSite').hidden=false;
       // Site sudah terlihat di atas. Rincian cabang dan regional bisa dibuka saat dibutuhkan.
       const fields=$('returKodeSite').closest('.mf-fields');
@@ -3791,18 +3798,14 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
               </div>
             </div>
 
-            <!-- BARIS 2: LIST ARTIKEL DINAMIS -->
-            <div class="mf-section">
+            <!-- EMOS 12. Artikel dan stok -->
+            <div class="mf-section arts12">
               <div class="mf-toolbar">
-                <h2 class="mf-section-title">Daftar artikel / SKU</h2>
+                
                 <div class="mf-tools">
                   <input type="file" id="returImportFile" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleReturImportFileSelect(this)">
-                  <button type="button" onclick="openReturImportModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow transition flex items-center gap-1">
-                    Impor file
-                  </button>
-                  <button type="button" onclick="addArtikelRow()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition flex items-center gap-1">
-                    + Tambah artikel
-                  </button>
+                  <button type="button" onclick="openReturImportModal()" aria-label="Impor file" title="Impor file"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg></button>
+                  <button type="button" onclick="addArtikelRow();document.querySelector('#artikelListContainer .artikel-row:last-child input').focus()" aria-label="Tambah artikel" title="Tambah artikel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></button>
                 </div>
               </div>
 
@@ -3818,7 +3821,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
             </div>
 
             <!-- INPUT NO. STO & NO. MANIFEST: tepat di bawah Daftar Artikel / SKU -->
-            <div class="mf-section mf-fields mf-pair">
+            <div class="mf-section mf-fields mf-pair doc12">
               <h2 class="mf-section-title">Dokumen pengiriman</h2><div>
                 <label for="returNoSto" class="block text-xs font-bold text-slate-700 uppercase mb-2">No. STO</label>
                 <input type="text" id="returNoSto" maxlength="100" placeholder="Opsional" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-300 text-xs font-semibold bg-white">
@@ -3832,6 +3835,13 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 
             <!-- BARIS 3: KEBUTUHAN, KETERANGAN, REQ BY NAME, EKSPEDISI -->
             <div id="ec9Details" class="mf-section mf-fields mf-pair">
+              <div id="ec9Field">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" id="ec9Label" for="returEkspedisi">Ekspedisi</label>
+                <select id="returEkspedisi" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white" required></select>
+                <button type="button" id="ec9Pick" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="ec9Label ec9Value" hidden></button>
+                <p id="ec9Error" role="alert" hidden>Pilih ekspedisi untuk menyimpan retur.</p>
+              </div>
+              <p id="ec9Pickup" role="status" hidden>EA Pickup tidak memerlukan ekspedisi.</p>
               <h2 class="mf-section-title">Detail retur</h2><div>
                 <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returKebutuhan">Kebutuhan</label>
                 <select id="returKebutuhan" onchange="handleKeteranganChange()" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
@@ -3858,13 +3868,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
                 <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returReqByName">Nama peminta</label>
                 <input type="text" id="returReqByName" placeholder="Masukkan nama" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
               </div>
-              <div id="ec9Field">
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" id="ec9Label" for="returEkspedisi">Ekspedisi</label>
-                <select id="returEkspedisi" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white" required></select>
-                <button type="button" id="ec9Pick" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="ec9Label ec9Value" hidden></button>
-                <p id="ec9Error" role="alert" hidden>Pilih ekspedisi untuk menyimpan retur.</p>
-              </div>
-              <p id="ec9Pickup" role="status" hidden>EA Pickup tidak memerlukan ekspedisi.</p>
+              
             </div>
 
             <div class="mf-actions">
@@ -4673,7 +4677,115 @@ else init();
 return Object.freeze({badge,sync});
 })();
 </script>
-<!-- EMOS 11 | Dialog terpisah agar tombolnya tidak ikut mengirim form retur. -->
+<style>
+/* EMOS 12. Hanya form Retur Out. */
+#meruyaDesk #formRetur{--card12:0 2px 4px #1b396609;--blue12:#093a9e;--ink12:#101e36;--b12:#d7dfeb;--pad12:clamp(13px,3.5vw,18px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;overflow:visible}
+#meruyaDesk #formRetur *{box-sizing:border-box}
+#meruyaDesk #formRetur .mf-section:not(.arts12),#meruyaDesk #formRetur .detail12,#meruyaDesk #formRetur .stock12{
+  min-width:0;border:1px solid var(--b12)!important;border-radius:13px!important;background:#fff!important;box-shadow:var(--card12);margin:0!important;padding:var(--pad12)!important;color:var(--ink12)}
+#meruyaDesk #formRetur .mf-section-title{font:745 clamp(17px,4.7vw,20px)/1.25 Inter,system-ui,sans-serif!important;color:#0c1931!important;letter-spacing:-.036em!important;gap:10px}
+#meruyaDesk #formRetur .mf-section-title:before{width:5px;height:1.14em;background:#0755d8;flex:none}
+#meruyaDesk #formRetur .arts12{position:relative;min-width:0;padding:0!important;border:0!important}
+#meruyaDesk #formRetur #artikelListContainer{display:grid;grid-template-columns:minmax(0,1fr);border:0!important;overflow:visible!important;gap:15px}
+#meruyaDesk #formRetur #artikelListContainer .artikel-row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:11px!important;border:0!important;margin:0!important;background:transparent!important;padding:0!important;align-items:stretch!important}
+#meruyaDesk #formRetur #artikelListContainer .artikel-row+.artikel-row{border-top:1px dashed #c7d3e6!important;padding-top:15px!important}
+#meruyaDesk #formRetur .mf-toolbar{z-index:1;position:absolute;right:11px;top:calc(var(--pad12) - 7px);margin:0!important;gap:5px}
+#meruyaDesk #formRetur .mf-tools{gap:2px}
+#meruyaDesk #formRetur .mf-tools button,#meruyaDesk #formRetur .artikel-row button{border:0!important;box-shadow:none!important;border-radius:8px!important;min-height:38px!important;width:38px;height:38px;background:transparent!important;color:#173f82!important;cursor:pointer;padding:0!important;touch-action:manipulation}
+#meruyaDesk #formRetur .mf-tools button:hover,#meruyaDesk #formRetur .artikel-row button:hover{background:#eff5ff!important}
+#meruyaDesk #formRetur .mf-tools button:last-child{background:#eef4fe!important;color:#003ca4!important}
+#meruyaDesk #formRetur .detail12{position:relative}
+#meruyaDesk #formRetur .rowHead12{height:25px;display:flex;align-items:center;justify-content:space-between}
+#meruyaDesk #formRetur .artikel-row:only-child [data-remove]{display:none!important}
+#meruyaDesk #formRetur .artikel-row:first-child [data-remove]{margin-right:74px}
+#meruyaDesk #formRetur .artikel-row button[data-remove]{font-size:23px!important;color:#a72727!important}
+#meruyaDesk #formRetur .skuLabel12{margin:10px 0 0!important;display:block;position:relative}
+#meruyaDesk #formRetur .skuLabel12 span{font-size:14px;line-height:20px;display:block;margin:0 0 5px;color:var(--ink12)}
+#meruyaDesk #formRetur .skuLabel12 input{height:44px!important;padding:9px 46px 9px 12px!important;font-weight:550!important;color:var(--ink12)!important;border-radius:9px!important;border:1px solid #b6c2d4!important}
+#meruyaDesk #formRetur button[data-scan]{position:absolute;right:calc(var(--pad12) + 2px);top:calc(var(--pad12) + 62px);width:43px;height:40px;color:#3d516d!important}
+#meruyaDesk #formRetur .art12{display:block!important;font:740 clamp(16px,4.25vw,19px)/1.32 Inter,system-ui,sans-serif;color:#0d1c35;padding:0!important;margin:9px 0 0;letter-spacing:-.02em;overflow-wrap:anywhere}
+#meruyaDesk #formRetur .art12:empty{display:none!important}
+#meruyaDesk #formRetur .art12.hint12{font-size:13px;color:#556781;font-weight:500}
+#meruyaDesk #formRetur .qtyLine12{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;min-height:40px;font-size:15px}
+#meruyaDesk #formRetur .qtyLine12 b{font-weight:620}
+#meruyaDesk #formRetur .value12{display:block;font-size:12px;color:#5a6982;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#meruyaDesk #formRetur .step12{display:grid;align-items:center;grid-template-columns:42px 58px 42px;border:1px solid #c6d0df;border-radius:9px;overflow:hidden;flex:none}
+#meruyaDesk #formRetur .step12 [data-step]{width:100%!important;border:0!important;border-radius:0!important;background:#f6f9ff!important;color:#063897!important;font-size:23px!important;font-weight:550!important}
+#meruyaDesk #formRetur .step12 button:disabled,#meruyaDesk #formRetur .artikel-row [data-fresh]:disabled{opacity:.55;cursor:default}
+#meruyaDesk #formRetur .step12 input[type=number]{min-height:38px!important;height:38px!important;border:0!important;border-inline:1px solid #c6d0df!important;box-shadow:none!important;border-radius:0!important;color:#0e1a32!important;font-weight:670!important;padding:2px!important;appearance:textfield;text-align:center}
+#meruyaDesk #formRetur .step12 input::-webkit-inner-spin-button,#meruyaDesk #formRetur .step12 input::-webkit-outer-spin-button{appearance:none;margin:0}
+#meruyaDesk #formRetur .step12 :focus-visible{outline-offset:-3px!important}
+#meruyaDesk #formRetur .stock12{display:block;line-height:1.35}
+#meruyaDesk #formRetur .stock12 button[data-fresh]{color:#4d607e!important;margin-right:-6px}
+#meruyaDesk #formRetur :is(.sync12,.lineBins12){display:flex;align-items:flex-start;gap:7px;color:#485a75;font-size:13px;font-weight:500;letter-spacing:-.012em;margin-top:7px}
+#meruyaDesk #formRetur :is(.sync12,.lineBins12) svg{flex:none}
+#meruyaDesk #formRetur .boxes12{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+#meruyaDesk #formRetur .boxes12>div{border-radius:9px;padding:9px 13px 10px;font:660 14px/1.28 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:0}
+#meruyaDesk #formRetur .boxes12 b{display:block;font-size:clamp(24px,7vw,31px);letter-spacing:-.035em;color:#0f1e36;line-height:1.1;margin-top:4px;font-weight:740;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#meruyaDesk #formRetur .boxes12>div:nth-child(1){background:#e2edff;color:#073e92}
+#meruyaDesk #formRetur .boxes12>div:nth-child(2){background:#dbf6ec;color:#03694b}
+#meruyaDesk #formRetur .boxes12>div:nth-child(3){background:#fff0cf;color:#8a4b01}
+#meruyaDesk #formRetur .boxes12>div:nth-child(4){background:#edf1f8;color:#455571}
+#meruyaDesk #formRetur .lineBins12:has(.sku-bin-values:empty){display:none}
+#meruyaDesk #formRetur .sku-bin-values{display:grid!important;line-height:1.45;gap:5px;text-align:left;grid-template-columns:minmax(0,1fr)}
+#meruyaDesk #formRetur .sku-bin-values .sku-bin-entry:not(.bin-kurang,.bin-tunggu){border:0;color:inherit;background:none;padding:0;line-height:1.4}
+#meruyaDesk #formRetur .sku-bin-values button.retry-bin{width:auto!important;border:1px solid #d9e3f4!important}
+#meruyaDesk #formRetur #infoBinSite{display:none!important}
+#meruyaDesk #formRetur .mf-total{margin:10px 0 0!important;padding:12px 4px 0!important}
+#meruyaDesk #formRetur .arts12:has(.artikel-row:only-child) .mf-total{display:none}
+#meruyaDesk #formRetur #ec9Details{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#meruyaDesk #formRetur #ec9Details :is(#ec9Field,#ec9Pickup){order:-1;margin-bottom:2px}
+#meruyaDesk #formRetur #ec9Details #ec9Pick{min-height:45px;padding:4px 10px!important}
+#meruyaDesk #formRetur #ec9Details #ec9Pick .ec9-mark{width:58px;height:32px}
+#meruyaDesk #formRetur #ec9Details .mf-section-title{margin:6px 0 1px!important}
+#meruyaDesk #formRetur[data-shop] .doc12{display:none}
+#meruyaDesk #formRetur .store-info{order:4}
+#meruyaDesk #formRetur .mf-actions{order:5;margin:0!important;padding:9px 0 calc(9px + env(safe-area-inset-bottom))!important;background:#f4f7fd;border:0!important;border-radius:0;box-shadow:none}
+#meruyaDesk #formRetur .mf-actions #btnSubmitRetur{width:100%;border-radius:10px!important;background:linear-gradient(107deg,#00379c,#003da5)!important;font-size:16px!important;font-weight:700!important;min-height:47px;text-transform:none!important}
+#meruyaDesk #formRetur .artikel-row :is(input,button){scroll-margin-top:65px}
+@media(min-width:850px){
+ #meruyaDesk #formRetur #artikelListContainer .artikel-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #meruyaDesk #formRetur .boxes12{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #meruyaDesk #formRetur .qtyLine12{margin-top:20px}
+ #meruyaDesk #formRetur .mf-actions #btnSubmitRetur{width:min(100%,340px)}
+}
+@media(max-width:358px){
+ #meruyaDesk #formRetur #ec9Details{grid-template-columns:minmax(0,1fr)}
+ #meruyaDesk #formRetur .boxes12>div{font-size:13px;padding:8px 9px}
+ #meruyaDesk #formRetur .mf-tools button{width:32px}
+ #meruyaDesk #formRetur .artikel-row:first-child [data-remove]{margin-right:63px}
+}
+#meruyaDesk #formRetur .artikel-row .stock12{grid-column:auto!important}
+#meruyaDesk #formRetur .arts12:has(#hasilBinRetur:not(:empty)) .mf-toolbar{position:static;justify-content:flex-end;margin-bottom:10px!important}
+#meruyaDesk #formRetur .stock12 .lineBins12 .sku-bin-entry{overflow-wrap:anywhere}
+@media(min-width:850px){
+ #meruyaDesk #formRetur .mf-toolbar{right:calc(50% + 18px)}
+ #meruyaDesk #formRetur .detail12{display:flex;flex-direction:column}
+ #meruyaDesk #formRetur .qtyLine12{margin-top:auto;padding-top:12px}
+}
+#meruyaDesk #formRetur #artikelListContainer .artikel-row>section{align-self:stretch!important}
+#meruyaDesk #formRetur #artikelListContainer .artikel-row:has(.bin-kurang) .lineBins12 svg{margin-top:3px}
+#meruyaDesk #formRetur #ec9Details .mf-section-title{scroll-margin-top:70px}
+#meruyaDesk #formRetur #ec9Details label{font-size:14px!important}
+#meruyaDesk #formRetur #ec9Details select{overflow:hidden;text-overflow:ellipsis}
+#meruyaDesk #formRetur .mf-total span{font-weight:600}
+#meruyaDesk #formRetur .step12 button:hover{background:#e5efff!important}
+#scan12{width:min(92%,460px);max-width:100%;border:0;border-radius:20px;padding:20px;margin:auto;color:#101d38;background:white;font:14px/1.5 Inter,system-ui,sans-serif;max-height:92dvh;overflow:auto}
+#scan12::backdrop{background:#071c42a8}
+#scan12 .scanTop12,#scan12 .scanAct12{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#scan12 h2{font-size:19px;margin:0}
+#scan12 button{background:#eff4ff;color:#073898;border:0;border-radius:10px;font:650 14px Inter,system-ui,sans-serif;padding:10px;min-height:44px;cursor:pointer}
+#scan12 .scanAct12 button{flex:1}
+#scan12 .scanTop12 button{font-size:23px;width:44px;background:none}
+#scan12 button[data-retry]{background:#063498;color:white}
+#scan12 button[data-manual]{width:100%;margin-top:8px;background:white}
+#scan12 p{margin:12px 0 16px;color:#41536c}
+#scan12 .finder12{border-radius:12px;aspect-ratio:1.35;position:relative;overflow:hidden;background:#11223d;margin-top:11px}
+#scan12 .finder12:after{content:"";position:absolute;inset:31% 7%;border:2px solid #fff;border-radius:9px;box-shadow:0 0 0 170px #04143161}
+#scan12 video{object-fit:cover;width:100%;height:100%;position:absolute;inset:0}
+#scan12 [hidden]{display:none!important}
+</style>
+<!-- EMOS 12 | Dialog terpisah agar tombolnya tidak ikut mengirim form retur. -->
 <style>
 #meruyaDesk #formRetur #out10Info{font-size:13px;color:#294a79;line-height:1.45;background:#f1f6ff;border-radius:10px;padding:10px 12px;margin:12px 0 0;overflow-wrap:anywhere}
 #meruyaDesk #formRetur #out10Info[hidden]{display:none!important}
@@ -4853,6 +4965,291 @@ window.emosConfirmOut10=(()=>{
 })();
 </script>
 
+<dialog id="scan12" aria-labelledby="scan12Title">
+ <div class="scanTop12"><h2 id="scan12Title">Pindai barcode SKU</h2><button type="button" aria-label="Tutup kamera" data-cancel>×</button></div>
+ <div class="finder12"><video playsinline muted hidden></video></div>
+ <p role="status"></p>
+ <input hidden type="file" accept="image/*">
+ <div class="scanAct12"><button type="button" data-file>Pilih foto</button><button type="button" data-retry>Buka kamera</button></div>
+ <button type="button" data-manual>Ketik SKU</button>
+</dialog>
+<script>
+/*EMOS 12 | Scanner based on @zxing/library 0.21.3, bundled and minified for offline barcode decoding. Copyright ZXing authors and contributors.
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+========================================================================
+jai-imageio
+========================================================================
+
+Copyright (c) 2005 Sun Microsystems, Inc.
+Copyright © 2010-2014 University of Manchester
+Copyright © 2010-2015 Stian Soiland-Reyes
+Copyright © 2015 Peter Hull
+All Rights Reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistribution of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+- Redistribution in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in
+  the documentation and/or other materials provided with the
+  distribution.
+
+Neither the name of Sun Microsystems, Inc. or the names of
+contributors may be used to endorse or promote products derived
+from this software without specific prior written permission.
+
+This software is provided "AS IS," without a warranty of any
+kind. ALL EXPRESS OR IMPLIED CONDITIONS, REPRESENTATIONS AND
+WARRANTIES, INCLUDING ANY IMPLIED WARRANTY OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT, ARE HEREBY
+EXCLUDED. SUN MIDROSYSTEMS, INC. ("SUN") AND ITS LICENSORS SHALL
+NOT BE LIABLE FOR ANY DAMAGES SUFFERED BY LICENSEE AS A RESULT OF
+USING, MODIFYING OR DISTRIBUTING THIS SOFTWARE OR ITS
+DERIVATIVES. IN NO EVENT WILL SUN OR ITS LICENSORS BE LIABLE FOR
+ANY LOST REVENUE, PROFIT OR DATA, OR FOR DIRECT, INDIRECT, SPECIAL,
+CONSEQUENTIAL, INCIDENTAL OR PUNITIVE DAMAGES, HOWEVER CAUSED AND
+REGARDLESS OF THE THEORY OF LIABILITY, ARISING OUT OF THE USE OF OR
+INABILITY TO USE THIS SOFTWARE, EVEN IF SUN HAS BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+You acknowledge that this software is not designed or intended for
+use in the design, construction, operation or maintenance of any
+nuclear facility.
+
+
+ts-custom-error
+The MIT License
+
+Copyright (c) 2019 Adrien Gibrat https://github.com/adriengibrat
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+(()=>{var I=(n,t)=>()=>(n&&(t=n(n=0)),t);var be=(n,t)=>()=>(t||n((t={exports:{}}).exports,t),t.exports);var Bt,U,gt=I(()=>{(function(n){n[n.OTHER=0]="OTHER",n[n.PURE_BARCODE=1]="PURE_BARCODE",n[n.POSSIBLE_FORMATS=2]="POSSIBLE_FORMATS",n[n.TRY_HARDER=3]="TRY_HARDER",n[n.CHARACTER_SET=4]="CHARACTER_SET",n[n.ALLOWED_LENGTHS=5]="ALLOWED_LENGTHS",n[n.ASSUME_CODE_39_CHECK_DIGIT=6]="ASSUME_CODE_39_CHECK_DIGIT",n[n.ENABLE_CODE_39_EXTENDED_MODE=7]="ENABLE_CODE_39_EXTENDED_MODE",n[n.ASSUME_GS1=8]="ASSUME_GS1",n[n.RETURN_CODABAR_START_END=9]="RETURN_CODABAR_START_END",n[n.NEED_RESULT_POINT_CALLBACK=10]="NEED_RESULT_POINT_CALLBACK",n[n.ALLOWED_EAN_EXTENSIONS=11]="ALLOWED_EAN_EXTENSIONS"})(Bt||(Bt={}));U=Bt});function Pe(n,t){var e=Object.setPrototypeOf;e?e(n,t):n.__proto__=t}function Me(n,t){t===void 0&&(t=n.constructor);var e=Error.captureStackTrace;e&&e(n,t)}var ke,Vt,te=I(()=>{ke=function(){var n=function(e,r){return n=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(i,o){i.__proto__=o}||function(i,o){for(var s in o)Object.prototype.hasOwnProperty.call(o,s)&&(i[s]=o[s])},n(e,r)};return function(t,e){if(typeof e!="function"&&e!==null)throw new TypeError("Class extends value "+String(e)+" is not a constructor or null");n(t,e);function r(){this.constructor=t}t.prototype=e===null?Object.create(e):(r.prototype=e.prototype,new r)}}(),Vt=function(n){ke(t,n);function t(e,r){var i=this.constructor,o=n.call(this,e,r)||this;return Object.defineProperty(o,"name",{value:i.name,enumerable:!1,configurable:!0}),Pe(o,i.prototype),Me(o),o}return t}(Error)});var k,tt=I(()=>{te();k=class extends Vt{constructor(t=void 0){super(t),this.message=t}getKind(){return this.constructor.kind}};k.kind="Exception"});var N,lt=I(()=>{tt();N=class n extends k{static getFormatInstance(){return new n}};N.kind="FormatException"});var x,d,Ut=I(()=>{lt();(function(n){n[n.Cp437=0]="Cp437",n[n.ISO8859_1=1]="ISO8859_1",n[n.ISO8859_2=2]="ISO8859_2",n[n.ISO8859_3=3]="ISO8859_3",n[n.ISO8859_4=4]="ISO8859_4",n[n.ISO8859_5=5]="ISO8859_5",n[n.ISO8859_6=6]="ISO8859_6",n[n.ISO8859_7=7]="ISO8859_7",n[n.ISO8859_8=8]="ISO8859_8",n[n.ISO8859_9=9]="ISO8859_9",n[n.ISO8859_10=10]="ISO8859_10",n[n.ISO8859_11=11]="ISO8859_11",n[n.ISO8859_13=12]="ISO8859_13",n[n.ISO8859_14=13]="ISO8859_14",n[n.ISO8859_15=14]="ISO8859_15",n[n.ISO8859_16=15]="ISO8859_16",n[n.SJIS=16]="SJIS",n[n.Cp1250=17]="Cp1250",n[n.Cp1251=18]="Cp1251",n[n.Cp1252=19]="Cp1252",n[n.Cp1256=20]="Cp1256",n[n.UnicodeBigUnmarked=21]="UnicodeBigUnmarked",n[n.UTF8=22]="UTF8",n[n.ASCII=23]="ASCII",n[n.Big5=24]="Big5",n[n.GB18030=25]="GB18030",n[n.EUC_KR=26]="EUC_KR"})(x||(x={}));d=class n{constructor(t,e,r,...i){this.valueIdentifier=t,this.name=r,typeof e=="number"?this.values=Int32Array.from([e]):this.values=e,this.otherEncodingNames=i,n.VALUE_IDENTIFIER_TO_ECI.set(t,this),n.NAME_TO_ECI.set(r,this);let o=this.values;for(let s=0,a=o.length;s!==a;s++){let f=o[s];n.VALUES_TO_ECI.set(f,this)}for(let s of i)n.NAME_TO_ECI.set(s,this)}getValueIdentifier(){return this.valueIdentifier}getName(){return this.name}getValue(){return this.values[0]}static getCharacterSetECIByValue(t){if(t<0||t>=900)throw new N("incorect value");let e=n.VALUES_TO_ECI.get(t);if(e===void 0)throw new N("incorect value");return e}static getCharacterSetECIByName(t){let e=n.NAME_TO_ECI.get(t);if(e===void 0)throw new N("incorect value");return e}equals(t){if(!(t instanceof n))return!1;let e=t;return this.getName()===e.getName()}};d.VALUE_IDENTIFIER_TO_ECI=new Map;d.VALUES_TO_ECI=new Map;d.NAME_TO_ECI=new Map;d.Cp437=new d(x.Cp437,Int32Array.from([0,2]),"Cp437");d.ISO8859_1=new d(x.ISO8859_1,Int32Array.from([1,3]),"ISO-8859-1","ISO88591","ISO8859_1");d.ISO8859_2=new d(x.ISO8859_2,4,"ISO-8859-2","ISO88592","ISO8859_2");d.ISO8859_3=new d(x.ISO8859_3,5,"ISO-8859-3","ISO88593","ISO8859_3");d.ISO8859_4=new d(x.ISO8859_4,6,"ISO-8859-4","ISO88594","ISO8859_4");d.ISO8859_5=new d(x.ISO8859_5,7,"ISO-8859-5","ISO88595","ISO8859_5");d.ISO8859_6=new d(x.ISO8859_6,8,"ISO-8859-6","ISO88596","ISO8859_6");d.ISO8859_7=new d(x.ISO8859_7,9,"ISO-8859-7","ISO88597","ISO8859_7");d.ISO8859_8=new d(x.ISO8859_8,10,"ISO-8859-8","ISO88598","ISO8859_8");d.ISO8859_9=new d(x.ISO8859_9,11,"ISO-8859-9","ISO88599","ISO8859_9");d.ISO8859_10=new d(x.ISO8859_10,12,"ISO-8859-10","ISO885910","ISO8859_10");d.ISO8859_11=new d(x.ISO8859_11,13,"ISO-8859-11","ISO885911","ISO8859_11");d.ISO8859_13=new d(x.ISO8859_13,15,"ISO-8859-13","ISO885913","ISO8859_13");d.ISO8859_14=new d(x.ISO8859_14,16,"ISO-8859-14","ISO885914","ISO8859_14");d.ISO8859_15=new d(x.ISO8859_15,17,"ISO-8859-15","ISO885915","ISO8859_15");d.ISO8859_16=new d(x.ISO8859_16,18,"ISO-8859-16","ISO885916","ISO8859_16");d.SJIS=new d(x.SJIS,20,"SJIS","Shift_JIS");d.Cp1250=new d(x.Cp1250,21,"Cp1250","windows-1250");d.Cp1251=new d(x.Cp1251,22,"Cp1251","windows-1251");d.Cp1252=new d(x.Cp1252,23,"Cp1252","windows-1252");d.Cp1256=new d(x.Cp1256,24,"Cp1256","windows-1256");d.UnicodeBigUnmarked=new d(x.UnicodeBigUnmarked,25,"UnicodeBigUnmarked","UTF-16BE","UnicodeBig");d.UTF8=new d(x.UTF8,26,"UTF8","UTF-8");d.ASCII=new d(x.ASCII,Int32Array.from([27,170]),"ASCII","US-ASCII");d.Big5=new d(x.Big5,28,"Big5");d.GB18030=new d(x.GB18030,29,"GB18030","GB2312","EUC_CN","GBK");d.EUC_KR=new d(x.EUC_KR,30,"EUC_KR","EUC-KR")});var H,Lt=I(()=>{tt();H=class extends k{};H.kind="UnsupportedOperationException"});var ft,ee=I(()=>{Lt();Ut();ft=class n{static decode(t,e){let r=this.encodingName(e);return this.customDecoder?this.customDecoder(t,r):typeof TextDecoder>"u"||this.shouldDecodeOnFallback(r)?this.decodeFallback(t,r):new TextDecoder(r).decode(t)}static shouldDecodeOnFallback(t){return!n.isBrowser()&&t==="ISO-8859-1"}static encode(t,e){let r=this.encodingName(e);return this.customEncoder?this.customEncoder(t,r):typeof TextEncoder>"u"?this.encodeFallback(t):new TextEncoder().encode(t)}static isBrowser(){return typeof window<"u"&&{}.toString.call(window)==="[object Window]"}static encodingName(t){return typeof t=="string"?t:t.getName()}static encodingCharacterSet(t){return t instanceof d?t:d.getCharacterSetECIByName(t)}static decodeFallback(t,e){let r=this.encodingCharacterSet(e);if(n.isDecodeFallbackSupported(r)){let i="";for(let o=0,s=t.length;o<s;o++){let a=t[o].toString(16);a.length<2&&(a="0"+a),i+="%"+a}return decodeURIComponent(i)}if(r.equals(d.UnicodeBigUnmarked))return String.fromCharCode.apply(null,new Uint16Array(t.buffer));throw new H(`Encoding ${this.encodingName(e)} not supported by fallback.`)}static isDecodeFallbackSupported(t){return t.equals(d.UTF8)||t.equals(d.ISO8859_1)||t.equals(d.ASCII)}static encodeFallback(t){let r=btoa(unescape(encodeURIComponent(t))).split(""),i=[];for(let o=0;o<r.length;o++)i.push(r[o].charCodeAt(0));return new Uint8Array(i)}}});var L,re=I(()=>{gt();Ut();ee();L=class n{static castAsNonUtf8Char(t,e=null){let r=e?e.getName():this.ISO88591;return ft.decode(new Uint8Array([t]),r)}static guessEncoding(t,e){if(e!=null&&e.get(U.CHARACTER_SET)!==void 0)return e.get(U.CHARACTER_SET).toString();let r=t.length,i=!0,o=!0,s=!0,a=0,f=0,l=0,c=0,h=0,u=0,m=0,E=0,C=0,p=0,A=0,D=t.length>3&&t[0]===239&&t[1]===187&&t[2]===191;for(let _=0;_<r&&(i||o||s);_++){let g=t[_]&255;s&&(a>0?(g&128)===0?s=!1:a--:(g&128)!==0&&((g&64)===0?s=!1:(a++,(g&32)===0?f++:(a++,(g&16)===0?l++:(a++,(g&8)===0?c++:s=!1))))),i&&(g>127&&g<160?i=!1:g>159&&(g<192||g===215||g===247)&&A++),o&&(h>0?g<64||g===127||g>252?o=!1:h--:g===128||g===160||g>239?o=!1:g>160&&g<224?(u++,E=0,m++,m>C&&(C=m)):g>127?(h++,m=0,E++,E>p&&(p=E)):(m=0,E=0))}return s&&a>0&&(s=!1),o&&h>0&&(o=!1),s&&(D||f+l+c>0)?n.UTF8:o&&(n.ASSUME_SHIFT_JIS||C>=3||p>=3)?n.SHIFT_JIS:i&&o?C===2&&u===2||A*10>=r?n.SHIFT_JIS:n.ISO88591:i?n.ISO88591:o?n.SHIFT_JIS:s?n.UTF8:n.PLATFORM_DEFAULT_ENCODING}static format(t,...e){let r=-1;function i(s,a,f,l,c,h){if(s==="%%")return"%";if(e[++r]===void 0)return;s=l?parseInt(l.substr(1)):void 0;let u=c?parseInt(c.substr(1)):void 0,m;switch(h){case"s":m=e[r];break;case"c":m=e[r][0];break;case"f":m=parseFloat(e[r]).toFixed(s);break;case"p":m=parseFloat(e[r]).toPrecision(s);break;case"e":m=parseFloat(e[r]).toExponential(s);break;case"x":m=parseInt(e[r]).toString(u||16);break;case"d":m=parseFloat(parseInt(e[r],u||10).toPrecision(s)).toFixed(0);break}m=typeof m=="object"?JSON.stringify(m):(+m).toString(u);let E=parseInt(f),C=f&&f[0]+""=="0"?"0":" ";for(;m.length<E;)m=a!==void 0?m+C:C+m;return m}let o=/%(-)?(0?[0-9]+)?([.][0-9]+)?([#][0-9]+)?([scfpexd%])/g;return t.replace(o,i)}static getBytes(t,e){return ft.encode(t,e)}static getCharCode(t,e=0){return t.charCodeAt(e)}static getCharAt(t){return String.fromCharCode(t)}};L.SHIFT_JIS=d.SJIS.getName();L.GB2312="GB2312";L.ISO88591=d.ISO8859_1.getName();L.EUC_JP="EUC_JP";L.UTF8=d.UTF8.getName();L.PLATFORM_DEFAULT_ENCODING=L.UTF8;L.ASSUME_SHIFT_JIS=!1});var et,vt=I(()=>{re();et=class{constructor(t=""){this.value=t}enableDecoding(t){return this.encoding=t,this}append(t){return typeof t=="string"?this.value+=t.toString():this.encoding?this.value+=L.castAsNonUtf8Char(t,this.encoding):this.value+=String.fromCharCode(t),this}appendChars(t,e,r){for(let i=e;e<e+r;i++)this.append(t[i]);return this}length(){return this.value.length}charAt(t){return this.value.charAt(t)}deleteCharAt(t){this.value=this.value.substr(0,t)+this.value.substring(t+1)}setCharAt(t,e){this.value=this.value.substr(0,t)+e+this.value.substr(t+1)}substring(t,e){return this.value.substring(t,e)}setLengthToZero(){this.value=""}toString(){return this.value}insert(t,e){this.value=this.value.substring(0,t)+e+this.value.substring(t)}}});var zt,Dt,Gt=I(()=>{vt();Lt();zt=class{constructor(t,e){this.width=t,this.height=e}getWidth(){return this.width}getHeight(){return this.height}isCropSupported(){return!1}crop(t,e,r,i){throw new H("This luminance source does not support cropping.")}isRotateSupported(){return!1}rotateCounterClockwise(){throw new H("This luminance source does not support rotation by 90 degrees.")}rotateCounterClockwise45(){throw new H("This luminance source does not support rotation by 45 degrees.")}toString(){let t=new Uint8ClampedArray(this.width),e=new et;for(let r=0;r<this.height;r++){let i=this.getRow(r,t);for(let o=0;o<this.width;o++){let s=i[o]&255,a;s<64?a="#":s<128?a="+":s<192?a=".":a=" ",e.append(a)}e.append(`
+`)}return e.toString()}},Dt=zt});var Ct,Wt=I(()=>{Gt();Ct=class n extends Dt{constructor(t){super(t.getWidth(),t.getHeight()),this.delegate=t}getRow(t,e){let r=this.delegate.getRow(t,e),i=this.getWidth();for(let o=0;o<i;o++)r[o]=255-(r[o]&255);return r}getMatrix(){let t=this.delegate.getMatrix(),e=this.getWidth()*this.getHeight(),r=new Uint8ClampedArray(e);for(let i=0;i<e;i++)r[i]=255-(t[i]&255);return r}isCropSupported(){return this.delegate.isCropSupported()}crop(t,e,r,i){return new n(this.delegate.crop(t,e,r,i))}isRotateSupported(){return this.delegate.isRotateSupported()}invert(){return this.delegate}rotateCounterClockwise(){return new n(this.delegate.rotateCounterClockwise())}rotateCounterClockwise45(){return new n(this.delegate.rotateCounterClockwise45())}}});var b,ct=I(()=>{b=class{static arraycopy(t,e,r,i,o){for(;o--;)r[i++]=t[e++]}static currentTimeMillis(){return Date.now()}}});var O,ht=I(()=>{tt();O=class extends k{};O.kind="IllegalArgumentException"});var It,ne=I(()=>{Wt();Wt();Gt();ct();ht();It=class n extends Dt{constructor(t,e,r,i,o,s,a){if(super(e,r),this.dataWidth=i,this.dataHeight=o,this.left=s,this.top=a,t.BYTES_PER_ELEMENT===4){let f=e*r,l=new Uint8ClampedArray(f);for(let c=0;c<f;c++){let h=t[c],u=h>>16&255,m=h>>7&510,E=h&255;l[c]=(u+m+E)/4&255}this.luminances=l}else this.luminances=t;if(i===void 0&&(this.dataWidth=e),o===void 0&&(this.dataHeight=r),s===void 0&&(this.left=0),a===void 0&&(this.top=0),this.left+e>this.dataWidth||this.top+r>this.dataHeight)throw new O("Crop rectangle does not fit within image data.")}getRow(t,e){if(t<0||t>=this.getHeight())throw new O("Requested row is outside the image: "+t);let r=this.getWidth();(e==null||e.length<r)&&(e=new Uint8ClampedArray(r));let i=(t+this.top)*this.dataWidth+this.left;return b.arraycopy(this.luminances,i,e,0,r),e}getMatrix(){let t=this.getWidth(),e=this.getHeight();if(t===this.dataWidth&&e===this.dataHeight)return this.luminances;let r=t*e,i=new Uint8ClampedArray(r),o=this.top*this.dataWidth+this.left;if(t===this.dataWidth)return b.arraycopy(this.luminances,o,i,0,r),i;for(let s=0;s<e;s++){let a=s*t;b.arraycopy(this.luminances,o,i,a,t),o+=this.dataWidth}return i}isCropSupported(){return!0}crop(t,e,r,i){return new n(this.luminances,r,i,this.dataWidth,this.dataHeight,this.left+t,this.top+e)}invert(){return new Ct(this)}}});var Kt,ie,oe=I(()=>{Kt=class{constructor(t){this.source=t}getLuminanceSource(){return this.source}getWidth(){return this.source.getWidth()}getHeight(){return this.source.getHeight()}},ie=Kt});var ut,se=I(()=>{tt();ut=class extends k{};ut.kind="IndexOutOfBoundsException"});var rt,ae=I(()=>{se();rt=class extends ut{constructor(t=void 0,e=void 0){super(e),this.index=t,this.message=e}};rt.kind="ArrayIndexOutOfBoundsException"});var Y,Xt=I(()=>{ct();ht();ae();Y=class n{static fill(t,e){for(let r=0,i=t.length;r<i;r++)t[r]=e}static fillWithin(t,e,r,i){n.rangeCheck(t.length,e,r);for(let o=e;o<r;o++)t[o]=i}static rangeCheck(t,e,r){if(e>r)throw new O("fromIndex("+e+") > toIndex("+r+")");if(e<0)throw new rt(e);if(r>t)throw new rt(r)}static asList(...t){return t}static create(t,e,r){return Array.from({length:t}).map(o=>Array.from({length:e}).fill(r))}static createInt32Array(t,e,r){return Array.from({length:t}).map(o=>Int32Array.from({length:e}).fill(r))}static equals(t,e){if(!t||!e||!t.length||!e.length||t.length!==e.length)return!1;for(let r=0,i=t.length;r<i;r++)if(t[r]!==e[r])return!1;return!0}static hashCode(t){if(t===null)return 0;let e=1;for(let r of t)e=31*e+r;return e}static fillUint8Array(t,e){for(let r=0;r!==t.length;r++)t[r]=e}static copyOf(t,e){return t.slice(0,e)}static copyOfUint8Array(t,e){if(t.length<=e){let r=new Uint8Array(e);return r.set(t),r}return t.slice(0,e)}static copyOfRange(t,e,r){let i=r-e,o=new Int32Array(i);return b.arraycopy(t,e,o,0,i),o}static binarySearch(t,e,r){r===void 0&&(r=n.numberComparator);let i=0,o=t.length-1;for(;i<=o;){let s=o+i>>1,a=r(e,t[s]);if(a>0)i=s+1;else if(a<0)o=s-1;else return s}return-i-1}static numberComparator(t,e){return t-e}}});var J,le=I(()=>{J=class{static numberOfTrailingZeros(t){let e;if(t===0)return 32;let r=31;return e=t<<16,e!==0&&(r-=16,t=e),e=t<<8,e!==0&&(r-=8,t=e),e=t<<4,e!==0&&(r-=4,t=e),e=t<<2,e!==0&&(r-=2,t=e),r-(t<<1>>>31)}static numberOfLeadingZeros(t){if(t===0)return 32;let e=1;return t>>>16||(e+=16,t<<=16),t>>>24||(e+=8,t<<=8),t>>>28||(e+=4,t<<=4),t>>>30||(e+=2,t<<=2),e-=t>>>31,e}static toHexString(t){return t.toString(16)}static toBinaryString(t){return String(parseInt(String(t),2))}static bitCount(t){return t=t-(t>>>1&1431655765),t=(t&858993459)+(t>>>2&858993459),t=t+(t>>>4)&252645135,t=t+(t>>>8),t=t+(t>>>16),t&63}static truncDivision(t,e){return Math.trunc(t/e)}static parseInt(t,e=void 0){return parseInt(t,e)}};J.MIN_VALUE_32_BITS=-2147483648;J.MAX_VALUE=Number.MAX_SAFE_INTEGER});var W,bt=I(()=>{ht();Xt();le();ct();W=class n{constructor(t,e){t===void 0?(this.size=0,this.bits=new Int32Array(1)):(this.size=t,e==null?this.bits=n.makeArray(t):this.bits=e)}getSize(){return this.size}getSizeInBytes(){return Math.floor((this.size+7)/8)}ensureCapacity(t){if(t>this.bits.length*32){let e=n.makeArray(t);b.arraycopy(this.bits,0,e,0,this.bits.length),this.bits=e}}get(t){return(this.bits[Math.floor(t/32)]&1<<(t&31))!==0}set(t){this.bits[Math.floor(t/32)]|=1<<(t&31)}flip(t){this.bits[Math.floor(t/32)]^=1<<(t&31)}getNextSet(t){let e=this.size;if(t>=e)return e;let r=this.bits,i=Math.floor(t/32),o=r[i];o&=~((1<<(t&31))-1);let s=r.length;for(;o===0;){if(++i===s)return e;o=r[i]}let a=i*32+J.numberOfTrailingZeros(o);return a>e?e:a}getNextUnset(t){let e=this.size;if(t>=e)return e;let r=this.bits,i=Math.floor(t/32),o=~r[i];o&=~((1<<(t&31))-1);let s=r.length;for(;o===0;){if(++i===s)return e;o=~r[i]}let a=i*32+J.numberOfTrailingZeros(o);return a>e?e:a}setBulk(t,e){this.bits[Math.floor(t/32)]=e}setRange(t,e){if(e<t||t<0||e>this.size)throw new O;if(e===t)return;e--;let r=Math.floor(t/32),i=Math.floor(e/32),o=this.bits;for(let s=r;s<=i;s++){let a=s>r?0:t&31,l=(2<<(s<i?31:e&31))-(1<<a);o[s]|=l}}clear(){let t=this.bits.length,e=this.bits;for(let r=0;r<t;r++)e[r]=0}isRange(t,e,r){if(e<t||t<0||e>this.size)throw new O;if(e===t)return!0;e--;let i=Math.floor(t/32),o=Math.floor(e/32),s=this.bits;for(let a=i;a<=o;a++){let f=a>i?0:t&31,c=(2<<(a<o?31:e&31))-(1<<f)&4294967295;if((s[a]&c)!==(r?c:0))return!1}return!0}appendBit(t){this.ensureCapacity(this.size+1),t&&(this.bits[Math.floor(this.size/32)]|=1<<(this.size&31)),this.size++}appendBits(t,e){if(e<0||e>32)throw new O("Num bits must be between 0 and 32");this.ensureCapacity(this.size+e);for(let r=e;r>0;r--)this.appendBit((t>>r-1&1)===1)}appendBitArray(t){let e=t.size;this.ensureCapacity(this.size+e);for(let r=0;r<e;r++)this.appendBit(t.get(r))}xor(t){if(this.size!==t.size)throw new O("Sizes don't match");let e=this.bits;for(let r=0,i=e.length;r<i;r++)e[r]^=t.bits[r]}toBytes(t,e,r,i){for(let o=0;o<i;o++){let s=0;for(let a=0;a<8;a++)this.get(t)&&(s|=1<<7-a),t++;e[r+o]=s}}getBitArray(){return this.bits}reverse(){let t=new Int32Array(this.bits.length),e=Math.floor((this.size-1)/32),r=e+1,i=this.bits;for(let o=0;o<r;o++){let s=i[o];s=s>>1&1431655765|(s&1431655765)<<1,s=s>>2&858993459|(s&858993459)<<2,s=s>>4&252645135|(s&252645135)<<4,s=s>>8&16711935|(s&16711935)<<8,s=s>>16&65535|(s&65535)<<16,t[e-o]=s}if(this.size!==r*32){let o=r*32-this.size,s=t[0]>>>o;for(let a=1;a<r;a++){let f=t[a];s|=f<<32-o,t[a-1]=s,s=f>>>o}t[r-1]=s}this.bits=t}static makeArray(t){return new Int32Array(Math.floor((t+31)/32))}equals(t){if(!(t instanceof n))return!1;let e=t;return this.size===e.size&&Y.equals(this.bits,e.bits)}hashCode(){return 31*this.size+Y.hashCode(this.bits)}toString(){let t="";for(let e=0,r=this.size;e<r;e++)(e&7)===0&&(t+=" "),t+=this.get(e)?"X":".";return t}clone(){return new n(this.size,this.bits.slice())}toArray(){let t=[];for(let e=0,r=this.size;e<r;e++)t.push(this.get(e));return t}}});var nt,Ht=I(()=>{bt();ct();Xt();vt();ht();nt=class n{constructor(t,e,r,i){if(this.width=t,this.height=e,this.rowSize=r,this.bits=i,e==null&&(e=t),this.height=e,t<1||e<1)throw new O("Both dimensions must be greater than 0");r==null&&(r=Math.floor((t+31)/32)),this.rowSize=r,i==null&&(this.bits=new Int32Array(this.rowSize*this.height))}static parseFromBooleanArray(t){let e=t.length,r=t[0].length,i=new n(r,e);for(let o=0;o<e;o++){let s=t[o];for(let a=0;a<r;a++)s[a]&&i.set(a,o)}return i}static parseFromString(t,e,r){if(t===null)throw new O("stringRepresentation cannot be null");let i=new Array(t.length),o=0,s=0,a=-1,f=0,l=0;for(;l<t.length;)if(t.charAt(l)===`
+`||t.charAt(l)==="\r"){if(o>s){if(a===-1)a=o-s;else if(o-s!==a)throw new O("row lengths do not match");s=o,f++}l++}else if(t.substring(l,l+e.length)===e)l+=e.length,i[o]=!0,o++;else if(t.substring(l,l+r.length)===r)l+=r.length,i[o]=!1,o++;else throw new O("illegal character encountered: "+t.substring(l));if(o>s){if(a===-1)a=o-s;else if(o-s!==a)throw new O("row lengths do not match");f++}let c=new n(a,f);for(let h=0;h<o;h++)i[h]&&c.set(Math.floor(h%a),Math.floor(h/a));return c}get(t,e){let r=e*this.rowSize+Math.floor(t/32);return(this.bits[r]>>>(t&31)&1)!==0}set(t,e){let r=e*this.rowSize+Math.floor(t/32);this.bits[r]|=1<<(t&31)&4294967295}unset(t,e){let r=e*this.rowSize+Math.floor(t/32);this.bits[r]&=~(1<<(t&31)&4294967295)}flip(t,e){let r=e*this.rowSize+Math.floor(t/32);this.bits[r]^=1<<(t&31)&4294967295}xor(t){if(this.width!==t.getWidth()||this.height!==t.getHeight()||this.rowSize!==t.getRowSize())throw new O("input matrix dimensions do not match");let e=new W(Math.floor(this.width/32)+1),r=this.rowSize,i=this.bits;for(let o=0,s=this.height;o<s;o++){let a=o*r,f=t.getRow(o,e).getBitArray();for(let l=0;l<r;l++)i[a+l]^=f[l]}}clear(){let t=this.bits,e=t.length;for(let r=0;r<e;r++)t[r]=0}setRegion(t,e,r,i){if(e<0||t<0)throw new O("Left and top must be nonnegative");if(i<1||r<1)throw new O("Height and width must be at least 1");let o=t+r,s=e+i;if(s>this.height||o>this.width)throw new O("The region must fit inside the matrix");let a=this.rowSize,f=this.bits;for(let l=e;l<s;l++){let c=l*a;for(let h=t;h<o;h++)f[c+Math.floor(h/32)]|=1<<(h&31)&4294967295}}getRow(t,e){e==null||e.getSize()<this.width?e=new W(this.width):e.clear();let r=this.rowSize,i=this.bits,o=t*r;for(let s=0;s<r;s++)e.setBulk(s*32,i[o+s]);return e}setRow(t,e){b.arraycopy(e.getBitArray(),0,this.bits,t*this.rowSize,this.rowSize)}rotate180(){let t=this.getWidth(),e=this.getHeight(),r=new W(t),i=new W(t);for(let o=0,s=Math.floor((e+1)/2);o<s;o++)r=this.getRow(o,r),i=this.getRow(e-1-o,i),r.reverse(),i.reverse(),this.setRow(o,i),this.setRow(e-1-o,r)}getEnclosingRectangle(){let t=this.width,e=this.height,r=this.rowSize,i=this.bits,o=t,s=e,a=-1,f=-1;for(let l=0;l<e;l++)for(let c=0;c<r;c++){let h=i[l*r+c];if(h!==0){if(l<s&&(s=l),l>f&&(f=l),c*32<o){let u=0;for(;(h<<31-u&4294967295)===0;)u++;c*32+u<o&&(o=c*32+u)}if(c*32+31>a){let u=31;for(;!(h>>>u);)u--;c*32+u>a&&(a=c*32+u)}}}return a<o||f<s?null:Int32Array.from([o,s,a-o+1,f-s+1])}getTopLeftOnBit(){let t=this.rowSize,e=this.bits,r=0;for(;r<e.length&&e[r]===0;)r++;if(r===e.length)return null;let i=r/t,o=r%t*32,s=e[r],a=0;for(;(s<<31-a&4294967295)===0;)a++;return o+=a,Int32Array.from([o,i])}getBottomRightOnBit(){let t=this.rowSize,e=this.bits,r=e.length-1;for(;r>=0&&e[r]===0;)r--;if(r<0)return null;let i=Math.floor(r/t),o=Math.floor(r%t)*32,s=e[r],a=31;for(;!(s>>>a);)a--;return o+=a,Int32Array.from([o,i])}getWidth(){return this.width}getHeight(){return this.height}getRowSize(){return this.rowSize}equals(t){if(!(t instanceof n))return!1;let e=t;return this.width===e.width&&this.height===e.height&&this.rowSize===e.rowSize&&Y.equals(this.bits,e.bits)}hashCode(){let t=this.width;return t=31*t+this.width,t=31*t+this.height,t=31*t+this.rowSize,t=31*t+Y.hashCode(this.bits),t}toString(t="X ",e="  ",r=`
+`){return this.buildToString(t,e,r)}buildToString(t,e,r){let i=new et;for(let o=0,s=this.height;o<s;o++){for(let a=0,f=this.width;a<f;a++)i.append(this.get(a,o)?t:e);i.append(r)}return i.toString()}clone(){return new n(this.width,this.height,this.rowSize,this.bits.slice())}}});var S,Z=I(()=>{tt();S=class n extends k{static getNotFoundInstance(){return new n}};S.kind="NotFoundException"});var K,fe=I(()=>{oe();bt();Ht();Z();K=class n extends ie{constructor(t){super(t),this.luminances=n.EMPTY,this.buckets=new Int32Array(n.LUMINANCE_BUCKETS)}getBlackRow(t,e){let r=this.getLuminanceSource(),i=r.getWidth();e==null||e.getSize()<i?e=new W(i):e.clear(),this.initArrays(i);let o=r.getRow(t,this.luminances),s=this.buckets;for(let f=0;f<i;f++)s[(o[f]&255)>>n.LUMINANCE_SHIFT]++;let a=n.estimateBlackPoint(s);if(i<3)for(let f=0;f<i;f++)(o[f]&255)<a&&e.set(f);else{let f=o[0]&255,l=o[1]&255;for(let c=1;c<i-1;c++){let h=o[c+1]&255;(l*4-f-h)/2<a&&e.set(c),f=l,l=h}}return e}getBlackMatrix(){let t=this.getLuminanceSource(),e=t.getWidth(),r=t.getHeight(),i=new nt(e,r);this.initArrays(e);let o=this.buckets;for(let f=1;f<5;f++){let l=Math.floor(r*f/5),c=t.getRow(l,this.luminances),h=Math.floor(e*4/5);for(let u=Math.floor(e/5);u<h;u++){let m=c[u]&255;o[m>>n.LUMINANCE_SHIFT]++}}let s=n.estimateBlackPoint(o),a=t.getMatrix();for(let f=0;f<r;f++){let l=f*e;for(let c=0;c<e;c++)(a[l+c]&255)<s&&i.set(c,f)}return i}createBinarizer(t){return new n(t)}initArrays(t){this.luminances.length<t&&(this.luminances=new Uint8ClampedArray(t));let e=this.buckets;for(let r=0;r<n.LUMINANCE_BUCKETS;r++)e[r]=0}static estimateBlackPoint(t){let e=t.length,r=0,i=0,o=0;for(let c=0;c<e;c++)t[c]>o&&(i=c,o=t[c]),t[c]>r&&(r=t[c]);let s=0,a=0;for(let c=0;c<e;c++){let h=c-i,u=t[c]*h*h;u>a&&(s=c,a=u)}if(i>s){let c=i;i=s,s=c}if(s-i<=e/16)throw new S;let f=s-1,l=-1;for(let c=s-1;c>i;c--){let h=c-i,u=h*h*(s-c)*(r-t[c]);u>l&&(f=c,l=u)}return f<<n.LUMINANCE_SHIFT}};K.LUMINANCE_BITS=5;K.LUMINANCE_SHIFT=8-K.LUMINANCE_BITS;K.LUMINANCE_BUCKETS=1<<K.LUMINANCE_BITS;K.EMPTY=Uint8ClampedArray.from([0])});var v,ce=I(()=>{fe();Ht();v=class n extends K{constructor(t){super(t),this.matrix=null}getBlackMatrix(){if(this.matrix!==null)return this.matrix;let t=this.getLuminanceSource(),e=t.getWidth(),r=t.getHeight();if(e>=n.MINIMUM_DIMENSION&&r>=n.MINIMUM_DIMENSION){let i=t.getMatrix(),o=e>>n.BLOCK_SIZE_POWER;(e&n.BLOCK_SIZE_MASK)!==0&&o++;let s=r>>n.BLOCK_SIZE_POWER;(r&n.BLOCK_SIZE_MASK)!==0&&s++;let a=n.calculateBlackPoints(i,o,s,e,r),f=new nt(e,r);n.calculateThresholdForBlock(i,o,s,e,r,a,f),this.matrix=f}else this.matrix=super.getBlackMatrix();return this.matrix}createBinarizer(t){return new n(t)}static calculateThresholdForBlock(t,e,r,i,o,s,a){let f=o-n.BLOCK_SIZE,l=i-n.BLOCK_SIZE;for(let c=0;c<r;c++){let h=c<<n.BLOCK_SIZE_POWER;h>f&&(h=f);let u=n.cap(c,2,r-3);for(let m=0;m<e;m++){let E=m<<n.BLOCK_SIZE_POWER;E>l&&(E=l);let C=n.cap(m,2,e-3),p=0;for(let D=-2;D<=2;D++){let _=s[u+D];p+=_[C-2]+_[C-1]+_[C]+_[C+1]+_[C+2]}let A=p/25;n.thresholdBlock(t,E,h,A,i,a)}}}static cap(t,e,r){return t<e?e:t>r?r:t}static thresholdBlock(t,e,r,i,o,s){for(let a=0,f=r*o+e;a<n.BLOCK_SIZE;a++,f+=o)for(let l=0;l<n.BLOCK_SIZE;l++)(t[f+l]&255)<=i&&s.set(e+l,r+a)}static calculateBlackPoints(t,e,r,i,o){let s=o-n.BLOCK_SIZE,a=i-n.BLOCK_SIZE,f=new Array(r);for(let l=0;l<r;l++){f[l]=new Int32Array(e);let c=l<<n.BLOCK_SIZE_POWER;c>s&&(c=s);for(let h=0;h<e;h++){let u=h<<n.BLOCK_SIZE_POWER;u>a&&(u=a);let m=0,E=255,C=0;for(let A=0,D=c*i+u;A<n.BLOCK_SIZE;A++,D+=i){for(let _=0;_<n.BLOCK_SIZE;_++){let g=t[D+_]&255;m+=g,g<E&&(E=g),g>C&&(C=g)}if(C-E>n.MIN_DYNAMIC_RANGE)for(A++,D+=i;A<n.BLOCK_SIZE;A++,D+=i)for(let _=0;_<n.BLOCK_SIZE;_++)m+=t[D+_]&255}let p=m>>n.BLOCK_SIZE_POWER*2;if(C-E<=n.MIN_DYNAMIC_RANGE&&(p=E/2,l>0&&h>0)){let A=(f[l-1][h]+2*f[l][h-1]+f[l-1][h-1])/4;E<A&&(p=A)}f[l][h]=p}}return f}};v.BLOCK_SIZE_POWER=3;v.BLOCK_SIZE=1<<v.BLOCK_SIZE_POWER;v.BLOCK_SIZE_MASK=v.BLOCK_SIZE-1;v.MINIMUM_DIMENSION=v.BLOCK_SIZE*5;v.MIN_DYNAMIC_RANGE=24});var St,he=I(()=>{ht();St=class n{constructor(t){if(this.binarizer=t,t===null)throw new O("Binarizer must be non-null.")}getWidth(){return this.binarizer.getWidth()}getHeight(){return this.binarizer.getHeight()}getBlackRow(t,e){return this.binarizer.getBlackRow(t,e)}getBlackMatrix(){return(this.matrix===null||this.matrix===void 0)&&(this.matrix=this.binarizer.getBlackMatrix()),this.matrix}isCropSupported(){return this.binarizer.getLuminanceSource().isCropSupported()}crop(t,e,r,i){let o=this.binarizer.getLuminanceSource().crop(t,e,r,i);return new n(this.binarizer.createBinarizer(o))}isRotateSupported(){return this.binarizer.getLuminanceSource().isRotateSupported()}rotateCounterClockwise(){let t=this.binarizer.getLuminanceSource().rotateCounterClockwise();return new n(this.binarizer.createBinarizer(t))}rotateCounterClockwise45(){let t=this.binarizer.getLuminanceSource().rotateCounterClockwise45();return new n(this.binarizer.createBinarizer(t))}toString(){try{return this.getBlackMatrix().toString()}catch{return""}}}});var Zt,F,$=I(()=>{(function(n){n[n.AZTEC=0]="AZTEC",n[n.CODABAR=1]="CODABAR",n[n.CODE_39=2]="CODE_39",n[n.CODE_93=3]="CODE_93",n[n.CODE_128=4]="CODE_128",n[n.DATA_MATRIX=5]="DATA_MATRIX",n[n.EAN_8=6]="EAN_8",n[n.EAN_13=7]="EAN_13",n[n.ITF=8]="ITF",n[n.MAXICODE=9]="MAXICODE",n[n.PDF_417=10]="PDF_417",n[n.QR_CODE=11]="QR_CODE",n[n.RSS_14=12]="RSS_14",n[n.RSS_EXPANDED=13]="RSS_EXPANDED",n[n.UPC_A=14]="UPC_A",n[n.UPC_E=15]="UPC_E",n[n.UPC_EAN_EXTENSION=16]="UPC_EAN_EXTENSION"})(Zt||(Zt={}));F=Zt});var j,Pt=I(()=>{tt();j=class n extends k{static getChecksumInstance(){return new n}};j.kind="ChecksumException"});var z,dt=I(()=>{ct();z=class{constructor(t,e,r=e==null?0:8*e.length,i,o,s=b.currentTimeMillis()){this.text=t,this.rawBytes=e,this.numBits=r,this.resultPoints=i,this.format=o,this.timestamp=s,this.text=t,this.rawBytes=e,r==null?this.numBits=e==null?0:8*e.length:this.numBits=r,this.resultPoints=i,this.format=o,this.resultMetadata=null,s==null?this.timestamp=b.currentTimeMillis():this.timestamp=s}getText(){return this.text}getRawBytes(){return this.rawBytes}getNumBits(){return this.numBits}getResultPoints(){return this.resultPoints}getBarcodeFormat(){return this.format}getResultMetadata(){return this.resultMetadata}putMetadata(t,e){this.resultMetadata===null&&(this.resultMetadata=new Map),this.resultMetadata.set(t,e)}putAllMetadata(t){t!==null&&(this.resultMetadata===null?this.resultMetadata=t:this.resultMetadata=new Map(t))}addResultPoints(t){let e=this.resultPoints;if(e===null)this.resultPoints=t;else if(t!==null&&t.length>0){let r=new Array(e.length+t.length);b.arraycopy(e,0,r,0,e.length),b.arraycopy(t,0,r,e.length,t.length),this.resultPoints=r}}getTimestamp(){return this.timestamp}toString(){return this.text}}});var pt,ue=I(()=>{pt=class{constructor(){}static round(t){return isNaN(t)?0:t<=Number.MIN_SAFE_INTEGER?Number.MIN_SAFE_INTEGER:t>=Number.MAX_SAFE_INTEGER?Number.MAX_SAFE_INTEGER:t+(t<0?-.5:.5)|0}static distance(t,e,r,i){let o=t-r,s=e-i;return Math.sqrt(o*o+s*s)}static sum(t){let e=0;for(let r=0,i=t.length;r!==i;r++){let o=t[r];e+=o}return e}}});var it,de=I(()=>{it=class{static floatToIntBits(t){return t}};it.MAX_VALUE=Number.MAX_SAFE_INTEGER});var w,ot=I(()=>{ue();de();w=class n{constructor(t,e){this.x=t,this.y=e}getX(){return this.x}getY(){return this.y}equals(t){if(t instanceof n){let e=t;return this.x===e.x&&this.y===e.y}return!1}hashCode(){return 31*it.floatToIntBits(this.x)+it.floatToIntBits(this.y)}toString(){return"("+this.x+","+this.y+")"}static orderBestPatterns(t){let e=this.distance(t[0],t[1]),r=this.distance(t[1],t[2]),i=this.distance(t[0],t[2]),o,s,a;if(r>=e&&r>=i?(s=t[0],o=t[1],a=t[2]):i>=r&&i>=e?(s=t[1],o=t[0],a=t[2]):(s=t[2],o=t[0],a=t[1]),this.crossProductZ(o,s,a)<0){let f=o;o=a,a=f}t[0]=o,t[1]=s,t[2]=a}static distance(t,e){return pt.distance(t.x,t.y,e.x,e.y)}static crossProductZ(t,e,r){let i=e.x,o=e.y;return(r.x-i)*(t.y-o)-(r.y-o)*(t.x-i)}}});var jt,X,xt=I(()=>{(function(n){n[n.OTHER=0]="OTHER",n[n.ORIENTATION=1]="ORIENTATION",n[n.BYTE_SEGMENTS=2]="BYTE_SEGMENTS",n[n.ERROR_CORRECTION_LEVEL=3]="ERROR_CORRECTION_LEVEL",n[n.ISSUE_NUMBER=4]="ISSUE_NUMBER",n[n.SUGGESTED_PRICE=5]="SUGGESTED_PRICE",n[n.POSSIBLE_COUNTRY=6]="POSSIBLE_COUNTRY",n[n.UPC_EAN_EXTENSION=7]="UPC_EAN_EXTENSION",n[n.PDF417_EXTRA_METADATA=8]="PDF417_EXTRA_METADATA",n[n.STRUCTURED_APPEND_SEQUENCE=9]="STRUCTURED_APPEND_SEQUENCE",n[n.STRUCTURED_APPEND_PARITY=10]="STRUCTURED_APPEND_PARITY"})(jt||(jt={}));X=jt});var G,Mt=I(()=>{bt();gt();xt();ot();Z();G=class n{decode(t,e){try{return this.doDecode(t,e)}catch{if(e&&e.get(U.TRY_HARDER)===!0&&t.isRotateSupported()){let o=t.rotateCounterClockwise(),s=this.doDecode(o,e),a=s.getResultMetadata(),f=270;a!==null&&a.get(X.ORIENTATION)===!0&&(f=f+a.get(X.ORIENTATION)%360),s.putMetadata(X.ORIENTATION,f);let l=s.getResultPoints();if(l!==null){let c=o.getHeight();for(let h=0;h<l.length;h++)l[h]=new w(c-l[h].getY()-1,l[h].getX())}return s}else throw new S}}reset(){}doDecode(t,e){let r=t.getWidth(),i=t.getHeight(),o=new W(r),s=e&&e.get(U.TRY_HARDER)===!0,a=Math.max(1,i>>(s?8:5)),f;s?f=i:f=15;let l=Math.trunc(i/2);for(let c=0;c<f;c++){let h=Math.trunc((c+1)/2),u=(c&1)===0,m=l+a*(u?h:-h);if(m<0||m>=i)break;try{o=t.getBlackRow(m,o)}catch{continue}for(let E=0;E<2;E++){if(E===1&&(o.reverse(),e&&e.get(U.NEED_RESULT_POINT_CALLBACK)===!0)){let C=new Map;e.forEach((p,A)=>C.set(A,p)),C.delete(U.NEED_RESULT_POINT_CALLBACK),e=C}try{let C=this.decodeRow(m,o,e);if(E===1){C.putMetadata(X.ORIENTATION,180);let p=C.getResultPoints();p!==null&&(p[0]=new w(r-p[0].getX()-1,p[0].getY()),p[1]=new w(r-p[1].getX()-1,p[1].getY()))}return C}catch{}}}throw new S}static recordPattern(t,e,r){let i=r.length;for(let l=0;l<i;l++)r[l]=0;let o=t.getSize();if(e>=o)throw new S;let s=!t.get(e),a=0,f=e;for(;f<o;){if(t.get(f)!==s)r[a]++;else{if(++a===i)break;r[a]=1,s=!s}f++}if(!(a===i||a===i-1&&f===o))throw new S}static recordPatternInReverse(t,e,r){let i=r.length,o=t.get(e);for(;e>0&&i>=0;)t.get(--e)!==o&&(i--,o=!o);if(i>=0)throw new S;n.recordPattern(t,e+1,r)}static patternMatchVariance(t,e,r){let i=t.length,o=0,s=0;for(let l=0;l<i;l++)o+=t[l],s+=e[l];if(o<s)return Number.POSITIVE_INFINITY;let a=o/s;r*=a;let f=0;for(let l=0;l<i;l++){let c=t[l],h=e[l]*a,u=c>h?c-h:h-c;if(u>r)return Number.POSITIVE_INFINITY;f+=u}return f/o}}});var T,me=I(()=>{$();Pt();gt();lt();Z();dt();ot();Mt();T=class n extends G{static findStartPattern(t){let e=t.getSize(),r=t.getNextSet(0),i=0,o=Int32Array.from([0,0,0,0,0,0]),s=r,a=!1,f=6;for(let l=r;l<e;l++)if(t.get(l)!==a)o[i]++;else{if(i===f-1){let c=n.MAX_AVG_VARIANCE,h=-1;for(let u=n.CODE_START_A;u<=n.CODE_START_C;u++){let m=G.patternMatchVariance(o,n.CODE_PATTERNS[u],n.MAX_INDIVIDUAL_VARIANCE);m<c&&(c=m,h=u)}if(h>=0&&t.isRange(Math.max(0,s-(l-s)/2),s,!1))return Int32Array.from([s,l,h]);s+=o[0]+o[1],o=o.slice(2,o.length),o[i-1]=0,o[i]=0,i--}else i++;o[i]=1,a=!a}throw new S}static decodeCode(t,e,r){G.recordPattern(t,r,e);let i=n.MAX_AVG_VARIANCE,o=-1;for(let s=0;s<n.CODE_PATTERNS.length;s++){let a=n.CODE_PATTERNS[s],f=this.patternMatchVariance(e,a,n.MAX_INDIVIDUAL_VARIANCE);f<i&&(i=f,o=s)}if(o>=0)return o;throw new S}decodeRow(t,e,r){let i=r&&r.get(U.ASSUME_GS1)===!0,o=n.findStartPattern(e),s=o[2],a=0,f=new Uint8Array(20);f[a++]=s;let l;switch(s){case n.CODE_START_A:l=n.CODE_CODE_A;break;case n.CODE_START_B:l=n.CODE_CODE_B;break;case n.CODE_START_C:l=n.CODE_CODE_C;break;default:throw new N}let c=!1,h=!1,u="",m=o[0],E=o[1],C=Int32Array.from([0,0,0,0,0,0]),p=0,A=0,D=s,_=0,g=!0,B=!1,M=!1;for(;!c;){let at=h;switch(h=!1,p=A,A=n.decodeCode(e,C,E),f[a++]=A,A!==n.CODE_STOP&&(g=!0),A!==n.CODE_STOP&&(_++,D+=_*A),m=E,E+=C.reduce((ye,De)=>ye+De,0),A){case n.CODE_START_A:case n.CODE_START_B:case n.CODE_START_C:throw new N}switch(l){case n.CODE_CODE_A:if(A<64)M===B?u+=String.fromCharCode(32+A):u+=String.fromCharCode(32+A+128),M=!1;else if(A<96)M===B?u+=String.fromCharCode(A-64):u+=String.fromCharCode(A+64),M=!1;else switch(A!==n.CODE_STOP&&(g=!1),A){case n.CODE_FNC_1:i&&(u.length===0?u+="]C1":u+="");break;case n.CODE_FNC_2:case n.CODE_FNC_3:break;case n.CODE_FNC_4_A:!B&&M?(B=!0,M=!1):B&&M?(B=!1,M=!1):M=!0;break;case n.CODE_SHIFT:h=!0,l=n.CODE_CODE_B;break;case n.CODE_CODE_B:l=n.CODE_CODE_B;break;case n.CODE_CODE_C:l=n.CODE_CODE_C;break;case n.CODE_STOP:c=!0;break}break;case n.CODE_CODE_B:if(A<96)M===B?u+=String.fromCharCode(32+A):u+=String.fromCharCode(32+A+128),M=!1;else switch(A!==n.CODE_STOP&&(g=!1),A){case n.CODE_FNC_1:i&&(u.length===0?u+="]C1":u+="");break;case n.CODE_FNC_2:case n.CODE_FNC_3:break;case n.CODE_FNC_4_B:!B&&M?(B=!0,M=!1):B&&M?(B=!1,M=!1):M=!0;break;case n.CODE_SHIFT:h=!0,l=n.CODE_CODE_A;break;case n.CODE_CODE_A:l=n.CODE_CODE_A;break;case n.CODE_CODE_C:l=n.CODE_CODE_C;break;case n.CODE_STOP:c=!0;break}break;case n.CODE_CODE_C:if(A<100)A<10&&(u+="0"),u+=A;else switch(A!==n.CODE_STOP&&(g=!1),A){case n.CODE_FNC_1:i&&(u.length===0?u+="]C1":u+="");break;case n.CODE_CODE_A:l=n.CODE_CODE_A;break;case n.CODE_CODE_B:l=n.CODE_CODE_B;break;case n.CODE_STOP:c=!0;break}break}at&&(l=l===n.CODE_CODE_A?n.CODE_CODE_B:n.CODE_CODE_A)}let _e=E-m;if(E=e.getNextUnset(E),!e.isRange(E,Math.min(e.getSize(),E+(E-m)/2),!1))throw new S;if(D-=_*p,D%103!==p)throw new j;let yt=u.length;if(yt===0)throw new S;yt>0&&g&&(l===n.CODE_CODE_C?u=u.substring(0,yt-2):u=u.substring(0,yt-1));let Ne=(o[1]+o[0])/2,Te=m+_e/2,$t=f.length,Qt=new Uint8Array($t);for(let at=0;at<$t;at++)Qt[at]=f[at];let Re=[new w(Ne,t),new w(Te,t)];return new z(u,Qt,0,Re,F.CODE_128,new Date().getTime())}};T.CODE_PATTERNS=[Int32Array.from([2,1,2,2,2,2]),Int32Array.from([2,2,2,1,2,2]),Int32Array.from([2,2,2,2,2,1]),Int32Array.from([1,2,1,2,2,3]),Int32Array.from([1,2,1,3,2,2]),Int32Array.from([1,3,1,2,2,2]),Int32Array.from([1,2,2,2,1,3]),Int32Array.from([1,2,2,3,1,2]),Int32Array.from([1,3,2,2,1,2]),Int32Array.from([2,2,1,2,1,3]),Int32Array.from([2,2,1,3,1,2]),Int32Array.from([2,3,1,2,1,2]),Int32Array.from([1,1,2,2,3,2]),Int32Array.from([1,2,2,1,3,2]),Int32Array.from([1,2,2,2,3,1]),Int32Array.from([1,1,3,2,2,2]),Int32Array.from([1,2,3,1,2,2]),Int32Array.from([1,2,3,2,2,1]),Int32Array.from([2,2,3,2,1,1]),Int32Array.from([2,2,1,1,3,2]),Int32Array.from([2,2,1,2,3,1]),Int32Array.from([2,1,3,2,1,2]),Int32Array.from([2,2,3,1,1,2]),Int32Array.from([3,1,2,1,3,1]),Int32Array.from([3,1,1,2,2,2]),Int32Array.from([3,2,1,1,2,2]),Int32Array.from([3,2,1,2,2,1]),Int32Array.from([3,1,2,2,1,2]),Int32Array.from([3,2,2,1,1,2]),Int32Array.from([3,2,2,2,1,1]),Int32Array.from([2,1,2,1,2,3]),Int32Array.from([2,1,2,3,2,1]),Int32Array.from([2,3,2,1,2,1]),Int32Array.from([1,1,1,3,2,3]),Int32Array.from([1,3,1,1,2,3]),Int32Array.from([1,3,1,3,2,1]),Int32Array.from([1,1,2,3,1,3]),Int32Array.from([1,3,2,1,1,3]),Int32Array.from([1,3,2,3,1,1]),Int32Array.from([2,1,1,3,1,3]),Int32Array.from([2,3,1,1,1,3]),Int32Array.from([2,3,1,3,1,1]),Int32Array.from([1,1,2,1,3,3]),Int32Array.from([1,1,2,3,3,1]),Int32Array.from([1,3,2,1,3,1]),Int32Array.from([1,1,3,1,2,3]),Int32Array.from([1,1,3,3,2,1]),Int32Array.from([1,3,3,1,2,1]),Int32Array.from([3,1,3,1,2,1]),Int32Array.from([2,1,1,3,3,1]),Int32Array.from([2,3,1,1,3,1]),Int32Array.from([2,1,3,1,1,3]),Int32Array.from([2,1,3,3,1,1]),Int32Array.from([2,1,3,1,3,1]),Int32Array.from([3,1,1,1,2,3]),Int32Array.from([3,1,1,3,2,1]),Int32Array.from([3,3,1,1,2,1]),Int32Array.from([3,1,2,1,1,3]),Int32Array.from([3,1,2,3,1,1]),Int32Array.from([3,3,2,1,1,1]),Int32Array.from([3,1,4,1,1,1]),Int32Array.from([2,2,1,4,1,1]),Int32Array.from([4,3,1,1,1,1]),Int32Array.from([1,1,1,2,2,4]),Int32Array.from([1,1,1,4,2,2]),Int32Array.from([1,2,1,1,2,4]),Int32Array.from([1,2,1,4,2,1]),Int32Array.from([1,4,1,1,2,2]),Int32Array.from([1,4,1,2,2,1]),Int32Array.from([1,1,2,2,1,4]),Int32Array.from([1,1,2,4,1,2]),Int32Array.from([1,2,2,1,1,4]),Int32Array.from([1,2,2,4,1,1]),Int32Array.from([1,4,2,1,1,2]),Int32Array.from([1,4,2,2,1,1]),Int32Array.from([2,4,1,2,1,1]),Int32Array.from([2,2,1,1,1,4]),Int32Array.from([4,1,3,1,1,1]),Int32Array.from([2,4,1,1,1,2]),Int32Array.from([1,3,4,1,1,1]),Int32Array.from([1,1,1,2,4,2]),Int32Array.from([1,2,1,1,4,2]),Int32Array.from([1,2,1,2,4,1]),Int32Array.from([1,1,4,2,1,2]),Int32Array.from([1,2,4,1,1,2]),Int32Array.from([1,2,4,2,1,1]),Int32Array.from([4,1,1,2,1,2]),Int32Array.from([4,2,1,1,1,2]),Int32Array.from([4,2,1,2,1,1]),Int32Array.from([2,1,2,1,4,1]),Int32Array.from([2,1,4,1,2,1]),Int32Array.from([4,1,2,1,2,1]),Int32Array.from([1,1,1,1,4,3]),Int32Array.from([1,1,1,3,4,1]),Int32Array.from([1,3,1,1,4,1]),Int32Array.from([1,1,4,1,1,3]),Int32Array.from([1,1,4,3,1,1]),Int32Array.from([4,1,1,1,1,3]),Int32Array.from([4,1,1,3,1,1]),Int32Array.from([1,1,3,1,4,1]),Int32Array.from([1,1,4,1,3,1]),Int32Array.from([3,1,1,1,4,1]),Int32Array.from([4,1,1,1,3,1]),Int32Array.from([2,1,1,4,1,2]),Int32Array.from([2,1,1,2,1,4]),Int32Array.from([2,1,1,2,3,2]),Int32Array.from([2,3,3,1,1,1,2])];T.MAX_AVG_VARIANCE=.25;T.MAX_INDIVIDUAL_VARIANCE=.7;T.CODE_SHIFT=98;T.CODE_CODE_C=99;T.CODE_CODE_B=100;T.CODE_CODE_A=101;T.CODE_FNC_1=102;T.CODE_FNC_2=97;T.CODE_FNC_3=96;T.CODE_FNC_4_A=101;T.CODE_FNC_4_B=100;T.CODE_START_A=103;T.CODE_START_B=104;T.CODE_START_C=105;T.CODE_STOP=106});var Q,Ae=I(()=>{$();Pt();lt();Z();Mt();dt();ot();Q=class n extends G{constructor(t=!1,e=!1){super(),this.usingCheckDigit=t,this.extendedMode=e,this.decodeRowResult="",this.counters=new Int32Array(9)}decodeRow(t,e,r){let i=this.counters;i.fill(0),this.decodeRowResult="";let o=n.findAsteriskPattern(e,i),s=e.getNextSet(o[1]),a=e.getSize(),f,l;do{n.recordPattern(e,s,i);let C=n.toNarrowWidePattern(i);if(C<0)throw new S;f=n.patternToChar(C),this.decodeRowResult+=f,l=s;for(let p of i)s+=p;s=e.getNextSet(s)}while(f!=="*");this.decodeRowResult=this.decodeRowResult.substring(0,this.decodeRowResult.length-1);let c=0;for(let C of i)c+=C;let h=s-l-c;if(s!==a&&h*2<c)throw new S;if(this.usingCheckDigit){let C=this.decodeRowResult.length-1,p=0;for(let A=0;A<C;A++)p+=n.ALPHABET_STRING.indexOf(this.decodeRowResult.charAt(A));if(this.decodeRowResult.charAt(C)!==n.ALPHABET_STRING.charAt(p%43))throw new j;this.decodeRowResult=this.decodeRowResult.substring(0,C)}if(this.decodeRowResult.length===0)throw new S;let u;this.extendedMode?u=n.decodeExtended(this.decodeRowResult):u=this.decodeRowResult;let m=(o[1]+o[0])/2,E=l+c/2;return new z(u,null,0,[new w(m,t),new w(E,t)],F.CODE_39,new Date().getTime())}static findAsteriskPattern(t,e){let r=t.getSize(),i=t.getNextSet(0),o=0,s=i,a=!1,f=e.length;for(let l=i;l<r;l++)if(t.get(l)!==a)e[o]++;else{if(o===f-1){if(this.toNarrowWidePattern(e)===n.ASTERISK_ENCODING&&t.isRange(Math.max(0,s-Math.floor((l-s)/2)),s,!1))return[s,l];s+=e[0]+e[1],e.copyWithin(0,2,2+o-1),e[o-1]=0,e[o]=0,o--}else o++;e[o]=1,a=!a}throw new S}static toNarrowWidePattern(t){let e=t.length,r=0,i;do{let o=2147483647;for(let f of t)f<o&&f>r&&(o=f);r=o,i=0;let s=0,a=0;for(let f=0;f<e;f++){let l=t[f];l>r&&(a|=1<<e-1-f,i++,s+=l)}if(i===3){for(let f=0;f<e&&i>0;f++){let l=t[f];if(l>r&&(i--,l*2>=s))return-1}return a}}while(i>3);return-1}static patternToChar(t){for(let e=0;e<n.CHARACTER_ENCODINGS.length;e++)if(n.CHARACTER_ENCODINGS[e]===t)return n.ALPHABET_STRING.charAt(e);if(t===n.ASTERISK_ENCODING)return"*";throw new S}static decodeExtended(t){let e=t.length,r="";for(let i=0;i<e;i++){let o=t.charAt(i);if(o==="+"||o==="$"||o==="%"||o==="/"){let s=t.charAt(i+1),a="\0";switch(o){case"+":if(s>="A"&&s<="Z")a=String.fromCharCode(s.charCodeAt(0)+32);else throw new N;break;case"$":if(s>="A"&&s<="Z")a=String.fromCharCode(s.charCodeAt(0)-64);else throw new N;break;case"%":if(s>="A"&&s<="E")a=String.fromCharCode(s.charCodeAt(0)-38);else if(s>="F"&&s<="J")a=String.fromCharCode(s.charCodeAt(0)-11);else if(s>="K"&&s<="O")a=String.fromCharCode(s.charCodeAt(0)+16);else if(s>="P"&&s<="T")a=String.fromCharCode(s.charCodeAt(0)+43);else if(s==="U")a="\0";else if(s==="V")a="@";else if(s==="W")a="`";else if(s==="X"||s==="Y"||s==="Z")a="\x7F";else throw new N;break;case"/":if(s>="A"&&s<="O")a=String.fromCharCode(s.charCodeAt(0)-32);else if(s==="Z")a=":";else throw new N;break}r+=a,i++}else r+=o}return r}};Q.ALPHABET_STRING="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%";Q.CHARACTER_ENCODINGS=[52,289,97,352,49,304,112,37,292,100,265,73,328,25,280,88,13,268,76,28,259,67,322,19,274,82,7,262,70,22,385,193,448,145,400,208,133,388,196,168,162,138,42];Q.ASTERISK_ENCODING=148});var y,Ot=I(()=>{Mt();Z();lt();y=class n extends G{constructor(){super(...arguments),this.decodeRowStringBuffer=""}static findStartGuardPattern(t){let e=!1,r,i=0,o=Int32Array.from([0,0,0]);for(;!e;){o=Int32Array.from([0,0,0]),r=n.findGuardPattern(t,i,!1,this.START_END_PATTERN,o);let s=r[0];i=r[1];let a=s-(i-s);a>=0&&(e=t.isRange(a,s,!1))}return r}static checkChecksum(t){return n.checkStandardUPCEANChecksum(t)}static checkStandardUPCEANChecksum(t){let e=t.length;if(e===0)return!1;let r=parseInt(t.charAt(e-1),10);return n.getStandardUPCEANChecksum(t.substring(0,e-1))===r}static getStandardUPCEANChecksum(t){let e=t.length,r=0;for(let i=e-1;i>=0;i-=2){let o=t.charAt(i).charCodeAt(0)-48;if(o<0||o>9)throw new N;r+=o}r*=3;for(let i=e-2;i>=0;i-=2){let o=t.charAt(i).charCodeAt(0)-48;if(o<0||o>9)throw new N;r+=o}return(1e3-r)%10}static decodeEnd(t,e){return n.findGuardPattern(t,e,!1,n.START_END_PATTERN,new Int32Array(n.START_END_PATTERN.length).fill(0))}static findGuardPatternWithoutCounters(t,e,r,i){return this.findGuardPattern(t,e,r,i,new Int32Array(i.length))}static findGuardPattern(t,e,r,i,o){let s=t.getSize();e=r?t.getNextUnset(e):t.getNextSet(e);let a=0,f=e,l=i.length,c=r;for(let h=e;h<s;h++)if(t.get(h)!==c)o[a]++;else{if(a===l-1){if(G.patternMatchVariance(o,i,n.MAX_INDIVIDUAL_VARIANCE)<n.MAX_AVG_VARIANCE)return Int32Array.from([f,h]);f+=o[0]+o[1];let u=o.slice(2,o.length);for(let m=0;m<a-1;m++)o[m]=u[m];o[a-1]=0,o[a]=0,a--}else a++;o[a]=1,c=!c}throw new S}static decodeDigit(t,e,r,i){this.recordPattern(t,r,e);let o=this.MAX_AVG_VARIANCE,s=-1,a=i.length;for(let f=0;f<a;f++){let l=i[f],c=G.patternMatchVariance(e,l,n.MAX_INDIVIDUAL_VARIANCE);c<o&&(o=c,s=f)}if(s>=0)return s;throw new S}};y.MAX_AVG_VARIANCE=.48;y.MAX_INDIVIDUAL_VARIANCE=.7;y.START_END_PATTERN=Int32Array.from([1,1,1]);y.MIDDLE_PATTERN=Int32Array.from([1,1,1,1,1]);y.END_PATTERN=Int32Array.from([1,1,1,1,1,1]);y.L_PATTERNS=[Int32Array.from([3,2,1,1]),Int32Array.from([2,2,2,1]),Int32Array.from([2,1,2,2]),Int32Array.from([1,4,1,1]),Int32Array.from([1,1,3,2]),Int32Array.from([1,2,3,1]),Int32Array.from([1,1,1,4]),Int32Array.from([1,3,1,2]),Int32Array.from([1,2,1,3]),Int32Array.from([3,1,1,2])]});var wt,Ee=I(()=>{$();Ot();dt();ot();xt();Z();wt=class n{constructor(){this.CHECK_DIGIT_ENCODINGS=[24,20,18,17,12,6,3,10,9,5],this.decodeMiddleCounters=Int32Array.from([0,0,0,0]),this.decodeRowStringBuffer=""}decodeRow(t,e,r){let i=this.decodeRowStringBuffer,o=this.decodeMiddle(e,r,i),s=i.toString(),a=n.parseExtensionString(s),f=[new w((r[0]+r[1])/2,t),new w(o,t)],l=new z(s,null,0,f,F.UPC_EAN_EXTENSION,new Date().getTime());return a!=null&&l.putAllMetadata(a),l}decodeMiddle(t,e,r){let i=this.decodeMiddleCounters;i[0]=0,i[1]=0,i[2]=0,i[3]=0;let o=t.getSize(),s=e[1],a=0;for(let l=0;l<5&&s<o;l++){let c=y.decodeDigit(t,i,s,y.L_AND_G_PATTERNS);r+=String.fromCharCode(48+c%10);for(let h of i)s+=h;c>=10&&(a|=1<<4-l),l!==4&&(s=t.getNextSet(s),s=t.getNextUnset(s))}if(r.length!==5)throw new S;let f=this.determineCheckDigit(a);if(n.extensionChecksum(r.toString())!==f)throw new S;return s}static extensionChecksum(t){let e=t.length,r=0;for(let i=e-2;i>=0;i-=2)r+=t.charAt(i).charCodeAt(0)-48;r*=3;for(let i=e-1;i>=0;i-=2)r+=t.charAt(i).charCodeAt(0)-48;return r*=3,r%10}determineCheckDigit(t){for(let e=0;e<10;e++)if(t===this.CHECK_DIGIT_ENCODINGS[e])return e;throw new S}static parseExtensionString(t){if(t.length!==5)return null;let e=n.parseExtension5String(t);return e==null?null:new Map([[X.SUGGESTED_PRICE,e]])}static parseExtension5String(t){let e;switch(t.charAt(0)){case"0":e="\xA3";break;case"5":e="$";break;case"9":switch(t){case"90000":return null;case"99991":return"0.00";case"99990":return"Used"}e="";break;default:e="";break}let r=parseInt(t.substring(1)),i=(r/100).toString(),o=r%100,s=o<10?"0"+o:o.toString();return e+i+"."+s}}});var _t,ge=I(()=>{$();Ot();dt();ot();xt();Z();_t=class n{constructor(){this.decodeMiddleCounters=Int32Array.from([0,0,0,0]),this.decodeRowStringBuffer=""}decodeRow(t,e,r){let i=this.decodeRowStringBuffer,o=this.decodeMiddle(e,r,i),s=i.toString(),a=n.parseExtensionString(s),f=[new w((r[0]+r[1])/2,t),new w(o,t)],l=new z(s,null,0,f,F.UPC_EAN_EXTENSION,new Date().getTime());return a!=null&&l.putAllMetadata(a),l}decodeMiddle(t,e,r){let i=this.decodeMiddleCounters;i[0]=0,i[1]=0,i[2]=0,i[3]=0;let o=t.getSize(),s=e[1],a=0;for(let f=0;f<2&&s<o;f++){let l=y.decodeDigit(t,i,s,y.L_AND_G_PATTERNS);r+=String.fromCharCode(48+l%10);for(let c of i)s+=c;l>=10&&(a|=1<<1-f),f!==1&&(s=t.getNextSet(s),s=t.getNextUnset(s))}if(r.length!==2)throw new S;if(parseInt(r.toString())%4!==a)throw new S;return s}static parseExtensionString(t){return t.length!==2?null:new Map([[X.ISSUE_NUMBER,parseInt(t)]])}}});var mt,Ce=I(()=>{Ot();Ee();ge();mt=class{static decodeRow(t,e,r){let i=y.findGuardPattern(e,r,!1,this.EXTENSION_START_PATTERN,new Int32Array(this.EXTENSION_START_PATTERN.length).fill(0));try{return new wt().decodeRow(t,e,i)}catch{return new _t().decodeRow(t,e,i)}}};mt.EXTENSION_START_PATTERN=Int32Array.from([1,1,2])});var R,Yt=I(()=>{$();gt();dt();xt();ot();Ce();Ot();Z();lt();Pt();R=class n extends y{constructor(){super(),this.decodeRowStringBuffer="",n.L_AND_G_PATTERNS=n.L_PATTERNS.map(t=>Int32Array.from(t));for(let t=10;t<20;t++){let e=n.L_PATTERNS[t-10],r=new Int32Array(e.length);for(let i=0;i<e.length;i++)r[i]=e[e.length-i-1];n.L_AND_G_PATTERNS[t]=r}}decodeRow(t,e,r){let i=n.findStartGuardPattern(e),o=r==null?null:r.get(U.NEED_RESULT_POINT_CALLBACK);if(o!=null){let g=new w((i[0]+i[1])/2,t);o.foundPossibleResultPoint(g)}let s=this.decodeMiddle(e,i,this.decodeRowStringBuffer),a=s.rowOffset,f=s.resultString;if(o!=null){let g=new w(a,t);o.foundPossibleResultPoint(g)}let l=n.decodeEnd(e,a);if(o!=null){let g=new w((l[0]+l[1])/2,t);o.foundPossibleResultPoint(g)}let c=l[1],h=c+(c-l[0]);if(h>=e.getSize()||!e.isRange(c,h,!1))throw new S;let u=f.toString();if(u.length<8)throw new N;if(!n.checkChecksum(u))throw new j;let m=(i[1]+i[0])/2,E=(l[1]+l[0])/2,C=this.getBarcodeFormat(),p=[new w(m,t),new w(E,t)],A=new z(u,null,0,p,C,new Date().getTime()),D=0;try{let g=mt.decodeRow(t,e,l[1]);A.putMetadata(X.UPC_EAN_EXTENSION,g.getText()),A.putAllMetadata(g.getResultMetadata()),A.addResultPoints(g.getResultPoints()),D=g.getText().length}catch{}let _=r==null?null:r.get(U.ALLOWED_EAN_EXTENSIONS);if(_!=null){let g=!1;for(let B in _)if(D.toString()===B){g=!0;break}if(!g)throw new S}return C===F.EAN_13||F.UPC_A,A}static checkChecksum(t){return n.checkStandardUPCEANChecksum(t)}static checkStandardUPCEANChecksum(t){let e=t.length;if(e===0)return!1;let r=parseInt(t.charAt(e-1),10);return n.getStandardUPCEANChecksum(t.substring(0,e-1))===r}static getStandardUPCEANChecksum(t){let e=t.length,r=0;for(let i=e-1;i>=0;i-=2){let o=t.charAt(i).charCodeAt(0)-48;if(o<0||o>9)throw new N;r+=o}r*=3;for(let i=e-2;i>=0;i-=2){let o=t.charAt(i).charCodeAt(0)-48;if(o<0||o>9)throw new N;r+=o}return(1e3-r)%10}static decodeEnd(t,e){return n.findGuardPattern(t,e,!1,n.START_END_PATTERN,new Int32Array(n.START_END_PATTERN.length).fill(0))}}});var At,Ie=I(()=>{$();Yt();Z();At=class n extends R{constructor(){super(),this.decodeMiddleCounters=Int32Array.from([0,0,0,0])}decodeMiddle(t,e,r){let i=this.decodeMiddleCounters;i[0]=0,i[1]=0,i[2]=0,i[3]=0;let o=t.getSize(),s=e[1],a=0;for(let l=0;l<6&&s<o;l++){let c=R.decodeDigit(t,i,s,R.L_AND_G_PATTERNS);r+=String.fromCharCode(48+c%10);for(let h of i)s+=h;c>=10&&(a|=1<<5-l)}r=n.determineFirstDigit(r,a),s=R.findGuardPattern(t,s,!0,R.MIDDLE_PATTERN,new Int32Array(R.MIDDLE_PATTERN.length).fill(0))[1];for(let l=0;l<6&&s<o;l++){let c=R.decodeDigit(t,i,s,R.L_PATTERNS);r+=String.fromCharCode(48+c);for(let h of i)s+=h}return{rowOffset:s,resultString:r}}getBarcodeFormat(){return F.EAN_13}static determineFirstDigit(t,e){for(let r=0;r<10;r++)if(e===this.FIRST_DIGIT_ENCODINGS[r])return t=String.fromCharCode(48+r)+t,t;throw new S}};At.FIRST_DIGIT_ENCODINGS=[0,11,13,14,19,25,28,21,22,26]});var Nt,Se=I(()=>{$();Yt();Nt=class extends R{constructor(){super(),this.decodeMiddleCounters=Int32Array.from([0,0,0,0])}decodeMiddle(t,e,r){let i=this.decodeMiddleCounters;i[0]=0,i[1]=0,i[2]=0,i[3]=0;let o=t.getSize(),s=e[1];for(let f=0;f<4&&s<o;f++){let l=R.decodeDigit(t,i,s,R.L_PATTERNS);r+=String.fromCharCode(48+l);for(let c of i)s+=c}s=R.findGuardPattern(t,s,!0,R.MIDDLE_PATTERN,new Int32Array(R.MIDDLE_PATTERN.length).fill(0))[1];for(let f=0;f<4&&s<o;f++){let l=R.decodeDigit(t,i,s,R.L_PATTERNS);r+=String.fromCharCode(48+l);for(let c of i)s+=c}return{rowOffset:s,resultString:r}}getBarcodeFormat(){return F.EAN_8}}});var Be=be(()=>{ne();ce();he();me();Ae();Ie();Se();var Fe=[new T,new At,new Nt,new Q],P=document.getElementById("scan12"),Et=P.querySelector("video"),V=P.querySelector("[role=status]"),Tt=P.querySelector("input"),Jt=document.createElement("canvas"),qt=Jt.getContext("2d",{willReadFrequently:!0}),q=0,Ft=null,kt,pe;function st(){++q,clearTimeout(pe),kt?.getTracks().forEach(n=>n.stop()),kt=null,Et.srcObject=null,Et.hidden=!0}function Rt(){st(),Ft=null,Tt.value="",P.open&&P.close()}function xe(n,t=!1){let e=n.videoWidth||n.naturalWidth,r=n.videoHeight||n.naturalHeight;if(!e||!r||!qt)return"";let i=Math.min(e,Math.round(r*2.2)),o=t?e:i,s=t?r:Math.min(r,Math.round(e*.35)),a=Math.min(1,(t?1800:1100)/Math.max(o,s)),f=Math.round(o*a),l=Math.round(s*a);Jt.width=f,Jt.height=l,qt.drawImage(n,(e-o)/2,(r-s)/2,o,s,0,0,f,l);let c=qt.getImageData(0,0,f,l).data,h=new Uint8ClampedArray(f*l);for(let m=0,E=0;m<h.length;m++,E+=4)h[m]=c[E]+2*c[E+1]+c[E+2]>>2;let u=new St(new v(new It(h,f,l)));for(let m of Fe)try{let E=m.decode(u).getText().trim();if(/^\d{4,19}$/.test(E))return E}catch{}finally{m.reset()}return""}function Oe(n){let t=Ft;Rt(),t?.isConnected&&(t.value=n,t.dispatchEvent(new Event("input",{bubbles:!0})),t.focus({preventScroll:!0}),t.select())}async function we(){st();let n=q;V.textContent="Mengaktifkan kamera\u2026";try{let t=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1600},height:{ideal:900}},audio:!1});if(q!==n||!P.open){t.getTracks().forEach(i=>i.stop());return}if(kt=t,Et.srcObject=t,Et.hidden=!1,await Et.play(),q!==n)return;V.textContent="Posisikan barcode mendatar di tengah kamera.";let e="",r=()=>{if(q!==n||!P.open)return;let i="";try{i=xe(Et)}catch{}if(i&&e===i){Oe(i);return}e=i,pe=setTimeout(r,210)};r()}catch{if(q!==n)return;st(),V.textContent="Kamera tidak bisa dibuka. Izinkan akses kamera, pilih foto, atau ketik SKU."}}P.querySelector("[data-cancel]").onclick=Rt;P.addEventListener("cancel",n=>{n.preventDefault(),Rt()});P.addEventListener("close",()=>{P.open||st()});P.querySelector("[data-retry]").onclick=we;P.querySelector("[data-manual]").onclick=()=>{let n=Ft;Rt(),n?.focus()};P.querySelector("[data-file]").onclick=()=>{st(),Tt.value="",V.textContent="Pilih foto barcode yang jelas atau aktifkan kembali kamera.",Tt.click()};Tt.addEventListener("change",async()=>{let n=Tt.files?.[0];if(!n||!P.open)return;st();let t=q,e=URL.createObjectURL(n);V.textContent="Membaca barcode\u2026";try{let r=new Image;if(r.src=e,await r.decode(),t!==q)return;let i=xe(r,!0);i?Oe(i):V.textContent="Barcode belum terbaca. Coba foto lebih dekat dengan posisi mendatar."}catch{t===q&&(V.textContent="Foto tidak terbaca. Pilih foto lain atau ketik SKU.")}finally{URL.revokeObjectURL(e)}});document.addEventListener("visibilitychange",()=>{document.hidden&&P.open&&kt&&(st(),V.textContent="Kamera dijeda. Ketuk Buka kamera untuk melanjutkan.")});window.addEventListener("pagehide",Rt);document.getElementById("formRetur").addEventListener("click",n=>{let t=n.target.closest("[data-scan]");!t||P.open||(Ft=t.closest(".artikel-row").querySelector('[name="sku[]"]'),P.showModal(),we())})});Be();})();
+</script>
 <template id="meruyaSkin"><style> :host{
   display:block;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   --ink:#121d34;--muted:#556983;--brand:var(--mpi-blue);--edge:#dfe6f1;
@@ -5825,6 +6222,123 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .mx-data .ec9-chip .ec9-mark{width:43px;height:27px}
 .mx-data .ec9-chip .ec9-mark svg.word{width:39px;height:23px}
 .ec9-edit{display:flex;margin:6px 0 0;font-size:13px}
+.shell.with-store-tabs .work{--pad-x:clamp(10px,2.9vw,26px);--width:1050px;background:#f4f7fd;min-height:100dvh}
+#storeHead{background:linear-gradient(118deg,#003aa3,#003799);padding:calc(6px + env(safe-area-inset-top,0px)) max(18px,var(--inset)) 13px}
+#storeHead .bar{margin:0 0 3px;display:grid;align-items:center;grid-template-columns:1fr auto 1fr}
+#storeHead .mpi-logo{width:154px;max-width:47vw}
+#storeHead .decor{display:none}
+#storeHead h1{font-size:24px;letter-spacing:-.03em}
+#storeName{margin:2px 0 0;color:white;font-size:15px;line-height:1.35;letter-spacing:-.015em}
+#storeAccount{justify-self:end}
+#storeSwitch,#navButton12{padding:0;border:0;display:grid;place-items:center;min-height:40px;width:40px;background:none;color:white;border-radius:11px}
+#storeSwitch span{width:35px;height:35px;display:grid;place-items:center;border-radius:50%;background:white;color:#06399c;font-weight:750;font-size:14px}
+#navButton12{margin-left:-9px}
+#navButton12:hover{background:#ffffff15}
+#storeHead:has(#navButton12[aria-expanded=true]){z-index:23}
+#navWrap12{position:relative;width:max-content}
+#navPanel12{position:absolute;top:100%;left:-4px;background:white;color:#0e2448;box-shadow:0 9px 38px #05276133;border:1px solid #d8e2f2;border-radius:14px;padding:8px;min-width:212px;max-width:84vw}
+#navPanel12 button{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:8px 11px;color:#0b367d;border-radius:8px;text-align:left;font-weight:620}
+#navPanel12 button:hover{background:#edf4ff}
+#navPanel12 small{display:block;padding:10px 11px 5px;margin-top:5px;border-top:1px solid #dfe6f1;color:#50637e;font-size:12px}
+.shell.with-store-tabs .work #storeTabs{margin:0 0 14px;border-radius:0;border:0;border-bottom:1px solid #d8e0ef;padding-inline:max(0px,calc(var(--inset) - 7px));box-shadow:0 2px 4px #09265308}
+#storeTabs button{gap:8px;padding:12px 3px;min-height:49px}
+#storeTabs button+button{border:0}
+#storeTabs button[aria-selected=true]{background:white;color:#003ba1}
+#storeTabs button[aria-selected=true]::after{left:5px;right:5px;background:#0651d6;border-radius:5px 5px 0 0;height:4px}
+#storeTabs b{font-size:clamp(13px,3.9vw,17px);font-weight:685}
+#storeTabs small{display:none}
+#storeTabs i,#storeTabs [aria-selected=true] i{width:22px;height:22px;background:none;color:inherit}
+#storeTabs i svg{width:22px;height:22px}
+#rt .rt-controls{padding:10px 13px;border:1px solid #dce4ef;border-radius:12px;box-shadow:none}
+#rt .rt-datebar{margin:0;gap:8px;display:flex;justify-content:space-between}
+#rt #rtReload{font-size:0;gap:0;margin-left:auto;flex:none}
+#rt #rtReload .ic{height:19px;width:19px}
+#rt [data-tools12]{display:inline-flex;align-items:center;font-weight:650;gap:6px;font-size:13px;color:#0b419e;min-height:34px}
+#rt .rt-search{margin-top:11px}
+#rt .rt-heading{margin:10px 2px;align-items:center}
+#rt .rt-heading h2{display:none}
+#rt .rt-heading #rtCount{font-weight:600}
+#rt #rtList .rt-card{background:white;border-radius:13px;border:1px solid #d4dfef;padding:0 var(--pad12,15px);box-shadow:0 2px 5px #22436a09}
+#rt .rt-card header{display:flex!important;padding:13px 0 5px;gap:6px;background:transparent;border:0}
+#rt .rt-card header h3{font-size:clamp(18px,5vw,23px);font-weight:760;color:#043c9e;letter-spacing:-.025em;line-height:1.3}
+#rt .rt-card header p{font-size:14px;color:#46556e;margin:3px 0 0}
+#rt .rt-card .rt-part{padding:0 0 15px;margin:0}
+#rt .rt-card .rt-part+.rt-part{padding-top:15px;border-top:1px solid #d9e2f2}
+#rt .rt-part ul{margin:0}
+#rt .rt-part ul li{padding:4px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#rt .rt-part ul li b{font-size:clamp(16px,4.25vw,19px);color:#0c1b32;letter-spacing:-.025em;line-height:1.25;font-weight:760}
+#rt .rt-part ul li span{font-size:12px;color:#51627c;margin-top:2px}
+#rt .rt-part ul li strong{white-space:nowrap;font-size:14px}
+#rt .prog12{border-block:1px solid #dce4ef;margin:7px 0 11px;padding:13px 0 12px}
+#rt .prog12 h4{display:flex;gap:9px;align-items:center;font-size:18px;letter-spacing:-.03em;color:#0e203e;font-weight:755;margin:0 0 10px}
+#rt .prog12 h4:before{content:'';width:5px;height:19px;border-radius:4px;background:#0757db}
+#rt .prog12 ol{margin:0;padding:0 4px;list-style:none}
+#rt .prog12 li{display:flex;align-items:center;gap:13px;position:relative;font-weight:550;font-size:16px;color:#0c1b36;letter-spacing:-.019em;line-height:1.3;margin:0;padding:0;border:0}
+#rt .prog12 li+li{margin-top:11px}
+#rt .prog12 li:not(:last-child):after{content:'';position:absolute;left:11px;top:21px;height:calc(100% - 7px);background:#c2cad6;width:2px}
+#rt .prog12 li.ok:not(:last-child):after{background:#60bb87}
+#rt .prog12 i{display:grid;place-items:center;width:24px;height:24px;color:white;border-radius:50%;flex:none;z-index:1;position:relative;background:white}
+#rt .prog12 .ok i{background:#159754}
+#rt .prog12 svg{stroke-width:2.8}
+#rt .prog12 .wait,#rt .prog12 .wait i,#rt .prog12 .info,#rt .prog12 .info i{color:#a45b05;font-weight:720}
+#rt .prog12 .wait svg,#rt .prog12 .info svg{width:26px;height:26px;position:absolute}
+#rt .prog12 .next i{border:2.5px solid #b1bbc7}
+#rt .prog12 .next{color:#647187}
+#rt .prog12 .bad{color:#ac332c}
+#rt .prog12 .bad i{background:#b1322a}
+#rt .rt-part .rt-carrier{margin:9px 0}
+#rt .rt-part .rt-carrier .ec9-chip{font-size:16px;color:#0f1c31;gap:12px}
+#rt .rt-part .rt-carrier .ec9-mark{border:0;width:67px;height:35px}
+#rt .rt-part .rt-carrier .ec9-mark svg.word{width:65px;height:34px}
+#rt .rt-card .rt-docs{grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0 0}
+#rt .rt-card .rt-docs .rt-doc{min-height:41px;padding:9px 12px;border:0;border-radius:8px;background:#f2f5fa;display:flex;gap:9px;align-items:center;color:#152748}
+#rt .rt-card .rt-docs .rt-doc span{color:#20334e;min-width:32%;font-size:14px;letter-spacing:-.01em;text-align:left}
+#rt .rt-card .rt-docs .rt-doc b{flex:1;margin:0;text-align:right;font-size:14px;font-weight:620;color:#10223d;overflow-wrap:anywhere}
+#rt .rt-card .rt-docs .rt-doc.muted b{font-weight:460;color:#57667d}
+#rt .rt-card .rt-docs .rt-doc.copied b{color:#046c42}
+#rt .buttons12{display:grid;gap:9px;margin-top:17px}
+#rt .buttons12 button{min-height:45px;display:flex;justify-content:center;align-items:center;gap:9px;font-size:16px;font-weight:655;border:1.5px solid #05399d;border-radius:10px;background:#05399d;color:#fff;padding:9px}
+#rt .buttons12 [data-wa]{background:white;color:#087436;border-color:#0c974d}
+#rt .buttons12 button:active{filter:brightness(.93)}
+#rt #rtNumber{font:14px/1.45 Inter,system-ui,sans-serif;resize:vertical;height:138px}
+#rt [hidden]{display:none!important}
+@media(max-width:365px){
+ #storeTabs button{gap:5px}
+ #storeName{font-size:13px}
+ #rt #rtList .rt-card{padding:0 12px}
+ #rt .rt-datebar{gap:4px}
+ #rt #rtMonth{font-size:13px}
+ #rt .buttons12 button,#rt .prog12 li{font-size:14px}
+ #rt .rt-card .rt-docs .rt-doc b,#rt .rt-card .rt-docs .rt-doc span{font-size:12px}
+}
+@media(min-width:850px){
+ #storeHead .bar{margin-bottom:8px}
+ #storeHead h1{font-size:28px}
+ #rt #rtList{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#rt .prog12 li{justify-content:flex-start;text-align:left;gap:15px}
+#rt .rt-card .rt-part{border-top:0}
+#rt .rt-controls{grid-template-columns:minmax(0,1fr);padding:0;background:transparent;border:0;box-shadow:none;gap:9px}
+#rt .rt-controls .rt-datebar{margin:0 3px 0 4px}
+#rt .rt-search{margin:0;background:white}
+#rt .rt-controls [data-tools12]{white-space:nowrap;min-height:40px}
+#rt .rt-controls #rtReload{min-width:36px;padding:0;justify-content:center}
+#rt .rt-controls #rtFilters button:not([aria-pressed=true]){background:#e6ecf7}
+#rt .rt-controls:has([data-tools12][aria-expanded=false])~#rtRows .rt-heading{display:none}
+#rt .rt-controls:has([data-tools12][aria-expanded=false])~#rtRows{margin-top:6px}
+#rt .rt-controls:has([data-tools12][aria-expanded=false]) [data-tools12].used12:after{content:"";width:7px;height:7px;border-radius:8px;background:#1554ba}
+#rt{margin-top:-9px}
+#rt .rt-card .rt-docs .rt-doc{min-height:40px}
+#rt .buttons12{margin-top:14px}
+#rt .prog12{margin-top:4px;padding-top:10px}
+#rt .prog12 li+li{margin-top:10px}
+#rt .rt-part ul li{padding-top:0}
+#rt .rt-card .rt-docs{margin-top:8px}
+#rt .rt-part .rt-carrier{margin:7px 0}
+#rt .prog12{margin-bottom:7px}
+#rt .rt-card .rt-part{padding-bottom:13px}
+@media(min-width:850px){#rt #rtList:has(.rt-card:only-child){grid-template-columns:minmax(0,1fr)}#rt .buttons12:has([data-both]){grid-template-columns:1fr 1fr}#rt .rt-controls{grid-template-columns:minmax(0,1fr) auto}#rt .rt-controls .rt-search{min-width:350px}}
+
 </style></template><script>(() => {
   const host = document.querySelector('#meruyaDesk');
   const root = host.attachShadow({mode:'open'});
@@ -7551,8 +8065,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         const sto=['manifest','lengkap'].includes(tahap)?row.sto:null;
         const manifest=tahap==='lengkap'?row.manifest:null;
         const ekspedisi=tahap==='batal'?'':String(row.ekspedisi||'').trim();
-        const k=JSON.stringify([tahap,sto,manifest,ekspedisi]);
-        if(!byDoc.has(k))byDoc.set(k,{tahap,sto,manifest,ekspedisi,items:[]});
+        const alokasi=row.alokasi||'lama';
+        const k=JSON.stringify([tahap,sto,manifest,ekspedisi,alokasi]);
+        if(!byDoc.has(k))byDoc.set(k,{tahap,sto,manifest,ekspedisi,alokasi,items:[]});
         byDoc.get(k).items.push({sku,nama,qty:Number(qty)});
         if(tahap==='batal')removed+=Number(qty);else pieces+=Number(qty);
         words.push(sku,nama,sto,manifest,ekspedisi,phases[tahap]);
@@ -7567,22 +8082,59 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       if(!value)return '<div class="rt-doc muted"><span>'+label+'</span><b>Belum tersedia</b></div>';
       return '<button type="button" class="rt-doc" data-copy="'+k+'" data-number="'+safe(value)+'" aria-label="Salin nomor '+name+' '+safe(value)+'" title="Salin nomor '+name+'"><span>'+label+'</span><b>'+safe(value)+'</b>'+icon('copy',17)+'</button>';
     }
+    // Setiap kelompok hanya memakai dokumen dari baris OUT yang sama.
+    function progress12(p){
+      const done=p.tahap==='lengkap',fix=p.tahap==='koreksi',cancel=p.tahap==='batal';
+      const stock=p.alokasi==='alokasi',external=p.alokasi==='keluar_toko';
+      const known=stock||external,missing=p.alokasi==='pending';
+      const list=[['ok','Permintaan diterima']];
+      if(cancel)list.push(['bad','Retur dibatalkan']);
+      else{
+        list.push(stock?['ok','Stok dialokasikan']:external?['ok','Pengeluaran dikonfirmasi di toko']:
+          missing?['info','Pending tanpa alokasi']:['info','Alokasi belum terverifikasi']);
+        if(fix)list.push(['bad','Dokumen perlu dikoreksi']);
+        else{
+          list.push(p.sto?['ok','STO tersedia']:['wait','Menunggu STO']);
+          list.push(p.manifest?['ok','Manifest tersedia']:p.sto?['wait','Menunggu manifest']:['next','Manifest']);
+          list.push([done?'ok':'next',done&&!known?'Dokumen selesai':'Selesai']);
+        }
+      }
+      const meaning={ok:'Selesai',wait:'Menunggu',info:'Informasi',next:'Belum selesai',bad:'Perhatian'};
+      return '<div class="prog12"><h4>Progres retur</h4><ol>'+list.map(([kind,text])=>
+        '<li class="'+kind+'"><i role="img" aria-label="'+meaning[kind]+'">'+(kind==='next'?'':icon(kind==='ok'?'check':kind==='bad'?'close':'clock',kind==='ok'?16:22))+'</i>'+text+'</li>').join('')+'</ol></div>';
+    }
+    const wa12='<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M12 2a10 10 0 0 0-8.66 15L2 22l5.15-1.32A10 10 0 1 0 12 2Zm0 1.9a8.1 8.1 0 1 1-4.6 14.78l-2.75.7.74-2.7A8.1 8.1 0 0 1 12 3.9Z"/><path d="M9.2 7.6c-.25-.55-.52-.53-1-.53-.5 0-1.6.88-1.6 2.48 0 1.57 1.3 3.33 1.51 3.55.23.33 2.24 3.31 5.55 4.23 1.62.49 3.6-.55 3.67-1.89.01-.41.22-.74-.3-1.01l-2.14-1.02c-.53-.24-.68-.12-.96.26l-.73.91c-.22.26-.44.19-.75.05a7.72 7.72 0 0 1-3.27-2.85c-.23-.35-.16-.48.14-.81.51-.52.77-.85.59-1.3Z"/></svg>';
     function part(group,p,i){
       const multiple=group.parts.length>1,k=group.nomor+'|'+i,show=expanded.has(k)||!!norm(term);
       const items=p.items.slice(0,show?undefined:2).map(a=>
-        '<li><div><b>'+safe(a.sku||'Tanpa SKU')+'</b><span>'+safe(a.nama||'Artikel')+'</span></div><strong>'+units(a.qty)+'</strong></li>').join('');
+        '<li><div><b>'+safe(a.nama||'Artikel')+'</b><span>SKU '+safe(a.sku||'—')+'</span></div><strong>'+units(a.qty)+'</strong></li>').join('');
       const more=!norm(term)&&p.items.length>2?'<button type="button" class="rt-more" aria-expanded="'+show+'" data-expand="'+safe(k)+'">'+(show?'Ringkas artikel':'Lihat '+(p.items.length-2)+' artikel lainnya')+icon('chevron',15)+'</button>':'';
-      const block=p.tahap==='batal'?'<p class="rt-note">'+icon('close',15)+'Retur dibatalkan. Nomor dokumen tidak ditampilkan.</p>':
-        p.tahap==='koreksi'?'<p class="rt-note correction">'+icon('alert',16)+'Nomor dokumen perlu diperiksa oleh tim 2310.</p>':
+      const block=p.tahap==='batal'?'<p class="rt-note">Retur dibatalkan. Nomor dokumen tidak ditampilkan.</p>':
+        p.tahap==='koreksi'?'<p class="rt-note correction">Nomor dokumen perlu diperiksa oleh tim 2310.</p>':
         '<div class="rt-docs">'+doc(p,'sto')+doc(p,'manifest')+'</div>';
-      const carrier=p.ekspedisi?'<div class="rt-carrier">Ekspedisi '+window.EmosCourier.badge(p.ekspedisi)+'</div>':'';
-      return '<div class="rt-part">'+(multiple?badge(p.tahap):'')+'<ul>'+items+'</ul>'+more+carrier+block+'</div>';
+      const carrier=p.ekspedisi?'<div class="rt-carrier">'+window.EmosCourier.badge(p.ekspedisi)+'</div>':'';
+      const canShare=p.tahap!=='batal'&&p.tahap!=='koreksi';
+      const buttons=canShare?'<div class="buttons12">'+(p.sto||p.manifest?'<button type="button" data-both="'+i+'">'+icon('copy',20)+'Salin dokumen</button>':'')+
+        '<button type="button" data-wa="'+i+'">'+wa12+'Bagikan ke WhatsApp</button></div>':'';
+      return '<div class="rt-part">'+(multiple?badge(p.tahap):'')+'<ul>'+items+'</ul>'+more+progress12(p)+carrier+block+buttons+'</div>';
     }
     function card(g){
       const when=dateText(g.tanggal,{day:'numeric',month:'short',year:'numeric'});
-      const total=g.pieces?units(g.pieces)+(g.removed?' aktif':''):units(g.removed)+' dibatalkan';
-      return '<article class="rt-card" aria-label="Transfer '+safe(g.nomor)+'"><header><div><h3>'+safe(g.nomor)+'</h3><p>'+when+' · '+total+'</p></div>'+(g.parts.length>1?'<span class="rt-badge">'+g.parts.length+' kelompok</span>':badge(g.stage))+'</header>'+
+      const total=units(g.pieces)+(g.removed?' aktif · '+units(g.removed)+' dibatalkan':'');
+      return '<article class="rt-card" data-out="'+safe(g.nomor)+'" aria-label="Transfer '+safe(g.nomor)+'"><header><div><h3>'+safe(g.nomor)+'</h3><p>'+when+' · '+(g.pieces?total:units(g.removed)+' dibatalkan')+'</p></div>'+(g.parts.length>1?'<span class="rt-badge">'+g.parts.length+' kelompok</span>':'')+'</header>'+
         g.parts.map((p,i)=>part(g,p,i)).join('')+'</article>';
+    }
+    function share12(b){
+      const g=groups.find(x=>x.nomor===b.closest('[data-out]').dataset.out);
+      const p=g?.parts[Number(b.dataset.wa??b.dataset.both)];
+      if(!p||['batal','koreksi'].includes(p.tahap))return;
+      const qty=p.items.reduce((a,r)=>a+r.qty,0);
+      const lines=['EMOS · Retur / EA',g.nomor,'Site '+site+' · '+dateText(g.tanggal,{day:'numeric',month:'short',year:'numeric'}),phases[p.tahap]+' · '+units(qty)];
+      if(p.items.length<=6)p.items.forEach(x=>lines.push([x.sku,x.nama,units(x.qty)].filter(Boolean).join(' · ')));
+      else lines.push(p.items.length+' baris artikel');
+      if(p.ekspedisi)lines.push('Ekspedisi '+p.ekspedisi);
+      lines.push('No. STO '+(p.sto||'belum tersedia'),'No. Manifest '+(p.manifest||'belum tersedia'));
+      return lines.join('\n');
     }
     function statusMessage(msg){
       const el=sel('#rtToast');el.textContent=msg;el.hidden=false;clearTimeout(toast);
@@ -7598,8 +8150,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       const use=chips.filter(([k])=>k!=='koreksi'||filter===k||groups.some(g=>g.stage===k));
       sel('#rtFilters').innerHTML=use.map(([key,label])=>'<button type="button" class="'+key+'" data-rt-filter="'+key+'" aria-pressed="'+(filter===key)+'"><span>'+label+'</span><b>'+count.format(stats[key])+'</b></button>').join('');
       if(wanted)sel('[data-rt-filter="'+wanted+'"]')?.focus({preventScroll:true});
+      sel('[data-tools12]').classList.toggle('used12',!!term||filter!=='semua');
       const visible=hits.filter(g=>filter==='semua'||cls(g.stage)===filter);
-      sel('#rtCount').textContent=count.format(visible.length)+' transfer';
+      sel('#rtCount').textContent=count.format(visible.length)+' transfer'+(filter==='semua'?'':' · '+chips.find(a=>a[0]===filter)[1])+(term?' · Pencarian aktif':'');
       sel('#rtList').innerHTML=visible.slice(0,limit).map(card).join('');
       sel('#rtEmpty').hidden=!!visible.length;
       if(!visible.length){
@@ -7673,16 +8226,17 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       month=wantedMonth||nowPeriod;
       term=number;limit=12;
       ui.innerHTML='<div class="rt-controls"><div class="rt-datebar"><label>'+icon('calendar',17)+'<select id="rtMonth" aria-label="Bulan transaksi"><option value="'+month+'">'+safe(monthLabel(month))+'</option></select>'+icon('chevron',14)+'</label>'+
-        '<button type="button" data-reload id="rtReload">'+icon('refresh',16)+'Muat ulang</button></div>'+
-        '<div class="rt-search">'+icon('search',18)+'<input id="rtSearch" type="search" autocomplete="off" placeholder="Cari transfer, SKU, STO, atau manifest" aria-label="Cari nomor transfer, SKU, nama artikel, STO atau manifest" disabled></div>'+
-        '<div id="rtFilters" role="group" aria-label="Filter status transfer"></div></div>'+
+        '<button type="button" data-reload id="rtReload" aria-label="Muat ulang">'+icon('refresh',16)+'Muat ulang</button><button type="button" aria-expanded="false" data-tools12>'+icon('search',17)+'Cari &amp; filter</button></div>'+
+        '<div class="rt-search" hidden>'+icon('search',18)+'<input id="rtSearch" type="search" autocomplete="off" placeholder="Cari transfer, SKU, STO, atau manifest" aria-label="Cari nomor transfer, SKU, nama artikel, STO atau manifest" disabled></div>'+
+        '<div id="rtFilters" hidden role="group" aria-label="Filter status transfer"></div></div>'+
         '<div id="rtNotice" role="status" hidden></div>'+
         '<div id="rtRows" hidden><div class="rt-heading"><h2>Daftar retur</h2><span id="rtCount" aria-live="polite"></span><small id="rtSync"></small></div><div id="rtList"></div>'+
         '<div id="rtEmpty" hidden></div><button type="button" id="rtNext" hidden></button></div>'+
-        '<div id="rtManual" hidden><label for="rtNumber">Tekan lama nomor untuk menyalin</label><div><input readonly id="rtNumber"><button type="button" aria-label="Tutup" data-close-number>'+icon('close',18)+'</button></div></div>'+
+        '<div id="rtManual" hidden><label for="rtNumber">Tekan lama untuk menyalin</label><div><textarea readonly id="rtNumber"></textarea><button type="button" aria-label="Tutup" data-close-number>'+icon('close',18)+'</button></div></div>'+
         '<div id="rtToast" role="status" hidden></div>';
       target.replaceChildren(ui);
       const search=sel('#rtSearch');search.value=term;
+      if(term||filter!=='semua'){sel('.rt-search').hidden=false;sel('#rtFilters').hidden=false;sel('[data-tools12]').setAttribute('aria-expanded','true')}
       search.addEventListener('input',()=>{term=search.value;limit=12;render()});
       sel('#rtMonth').addEventListener('change',e=>{
         stop();month=e.target.value;filter='semua';term='';search.value='';clearData();refresh();
@@ -7695,6 +8249,32 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       const d=b.dataset;
       if('reload'in d){refresh();return}
       if('closeNumber'in d){sel('#rtManual').hidden=true;sel('#rtNumber').value='';return}
+      if('wa'in d||'both'in d){
+        const text=share12(b);
+        if(!text)return;
+        if('wa'in d){
+          const a=document.createElement('a');
+          a.rel='noopener noreferrer';a.target='_blank';
+          a.href='https://wa.me/?text='+encodeURIComponent(text);
+          a.click();
+          return;
+        }
+        try{
+          await navigator.clipboard.writeText(text);
+          if(active()&&ui.contains(b))statusMessage('Dokumen disalin');
+        }catch{
+          if(!active()||!ui.contains(b))return;
+          sel('#rtManual').hidden=false;const t=sel('#rtNumber');t.value=text;t.focus();t.select();
+        }
+        return;
+      }
+      if('tools12'in d){
+        const hidden=sel('#rtFilters').hidden;
+        sel('#rtFilters').hidden=!hidden;
+        sel('.rt-search').hidden=!hidden;
+        b.setAttribute('aria-expanded',String(hidden));
+        return;
+      }
       if('copy'in d){
         const n=d.number;
         if(!n)return;
@@ -7803,13 +8383,18 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     if(!q('#storeHead')){
       work.insertAdjacentHTML('afterbegin',`
         <header id="storeHead">
-          <div class="decor">${lines()}</div>
           <div class="bar">
+            <div id="navWrap12">
+              <button type="button" aria-label="Menu operasional" aria-expanded="false" aria-controls="navPanel12" id="navButton12">${icon('menu',24)}</button>
+              <div id="navPanel12" hidden>
+                <button type="button" data-go="form-retur">${icon('box',18)}Input Retur</button>
+                <button type="button" data-go="tracking-retur">${icon('route',18)}Tracking Retur</button>
+                <small>EMOS 12 · Site <span></span></small>
+              </div>
+            </div>
             <span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span>
             <div id="storeAccount">
-              <button type="button" id="storeSwitch" aria-expanded="false" aria-controls="storeLogout">
-                ${icon('site',16)}<span></span>${icon('chevron',13)}
-              </button>
+              <button type="button" id="storeSwitch" aria-expanded="false" aria-controls="storeLogout"><span>EG</span></button>
             </div>
           </div>
           <h1>Retur / EA</h1><p id="storeName"></p>
@@ -7836,6 +8421,13 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         if(e.key==='Escape'&&!exit.hidden){e.preventDefault();show(false);button.focus({preventScroll:true})}
       });
       root.addEventListener('focusin',e=>{if(!exit.hidden&&!account.contains(e.target))show(false)});
+      const nav=q('#navWrap12'),opener=q('#navButton12'),panel12=q('#navPanel12');
+      const menu12=open=>{panel12.hidden=!open;opener.setAttribute('aria-expanded',String(open))};
+      opener.onclick=()=>menu12(panel12.hidden);
+      panel12.addEventListener('click',()=>menu12(false));
+      nav.addEventListener('keydown',e=>{if(e.key==='Escape'){menu12(false);opener.focus()}});
+      document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(nav))menu12(false)},true);
+      root.addEventListener('focusin',e=>{if(!nav.contains(e.target))menu12(false)});
       const controls=[...tabs.querySelectorAll('button')];
       for(const tab of controls){
         const panel=root.getElementById(tab.getAttribute('aria-controls'));
@@ -7849,9 +8441,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         if(next){next.focus({preventScroll:true});next.click()}
       });
     }
-    q('#storeSwitch span').textContent='Site '+site.kode_site;
+    q('#navPanel12 small span').textContent=site.kode_site;
     q('#storeSwitch').setAttribute('aria-label','Site '+site.kode_site+', menu akun dan keluar');
-    q('#storeName').textContent=site.nama_site;
+    q('#storeName').textContent='Site '+site.kode_site+' · '+String(site.nama_site||'').replace(/^EIGER\s+Store\s+/i,'');
   }
   function markStoreTab(){
     for(const tab of root.querySelectorAll('#storeTabs button')){
@@ -8717,53 +9309,75 @@ function renderDashboardReturIn(records) {
   // ==========================================
   // RETUR OUT - ITEM
   // ==========================================
-  const binStatusMarkup = `
-    <section class="sku-bin-status" aria-label="Bin Status">
-      <strong>Bin Status</strong>
-      <span class="sku-bin-values" role="status" aria-live="polite">Masukkan SKU</span>
-    </section>`;
-  function addArtikelRow() {
-    const container = byId("artikelListContainer");
-    if (!container) return;
-
-    const row = document.createElement("div");
-    row.className =
-      "artikel-row grid grid-cols-12 gap-3 items-center bg-slate-50 p-3 rounded-xl border border-slate-200";
-
-    row.innerHTML = `
-      <div class="col-span-3">
-        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">No. SKU</label>
-        <input type="text" name="sku[]" oninput="lookupArticleRow(this)"
-          placeholder="Masukkan SKU" required
-          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
-      </div>
-      <div class="col-span-4">
-        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nama artikel</label>
-        <input type="text" name="skuName[]" readonly placeholder="Otomatis..."
-          class="w-full px-3 py-2 rounded-lg bg-slate-200/70 border border-slate-300 text-slate-600 text-xs font-medium">
-      </div>
-      <div class="col-span-2">
-        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty</label>
-        <input type="number" name="qty[]" min="1" value="1"
-          oninput="calculateRowTotal(this)" required
-          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white">
-      </div>
-      <div class="col-span-2">
-        <input type="hidden" name="hargaSatuan[]" value="0">
-        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Subtotal</label>
-        <input type="text" name="subtotalFormatted[]" readonly value="Rp 0"
-          class="w-full px-3 py-2 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-xs">
-      </div>
-      <div class="col-span-1 flex items-end justify-center pt-4">
-        <button type="button" aria-label="Hapus artikel" onclick="removeArtikelRow(this)"
-          class="text-red-500 hover:text-red-700 font-bold text-xs p-1">✕</button>
-      </div>
-    `;
-
-    row.insertAdjacentHTML("beforeend", binStatusMarkup);
-    container.appendChild(row);
+  const fmt12=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+  
+  function stock12(row,data,text=''){
+    const t=row.querySelector('.sync12 span'),cells=row.querySelectorAll('[data-stat]');
+    const bins=data?.bins,s=data?.stok;
+    const valid=s&&['total','available','allocated','process'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0);
+    const when=new Date(data?.waktu);
+    const sum=bins?.reduce((n,b)=>n+b.available,0);
+    const stamp=Number.isFinite(when.getTime())?'Dicek '+fmt12.format(when)+' WIB':'';
+    t.textContent=text||(data?.legacy?'Rincian stok perlu SQL 12.':!bins?.length?'Tidak ada bin retur untuk SKU ini.':
+      !valid||sum!==s.available?'Periksa rincian stok di Meruya.':stamp||'Stok bin retur Meruya');
+    for(const el of cells){
+      const k=el.dataset.stat;
+      const value=k==='available'&&bins?.length?sum:valid&&bins?.length?s[k]:null;
+      el.textContent=value==null?'—':value.toLocaleString('id-ID');
+    }
+    row.querySelector('[data-fresh]').disabled=!row.querySelector('[name="sku[]"]').value.trim();
   }
-
+  function addArtikelRow() {
+    const container=byId('artikelListContainer');
+    if(!container)return;
+    const row=document.createElement('div');
+    row.className='artikel-row';
+    row.innerHTML=`<section class="detail12">
+  <div class="rowHead12"><h2 class="mf-section-title">Detail artikel</h2>
+    <button type="button" data-remove aria-label="Hapus artikel" onclick="removeArtikelRow(this)">×</button>
+  </div>
+  <label class="skuLabel12"><span>No. SKU</span>
+    <input type="text" name="sku[]" oninput="lookupArticleRow(this)" placeholder="Ketik atau pindai SKU" autocomplete="off" inputmode="numeric" required>
+  </label>
+  <button type="button" data-scan title="Pindai barcode" aria-label="Pindai barcode SKU"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M6 8v8m3-8v8m3-8v8m4-8v8m2-8v8"/></svg></button>
+  <input name="skuName[]" type="hidden"><input name="hargaSatuan[]" type="hidden">
+  <output class="art12" aria-live="polite"></output>
+  <div class="qtyLine12">
+    <div><b>Jumlah</b><input type="hidden" name="subtotalFormatted[]"><span class="value12"></span></div>
+    <div class="step12">
+      <button type="button" data-step="-1" aria-label="Kurangi jumlah">−</button>
+      <input type="number" inputmode="numeric" aria-label="Jumlah artikel" name="qty[]" min="1" step="1" value="1" oninput="calculateRowTotal(this)" required>
+      <button type="button" data-step="1" aria-label="Tambah jumlah">+</button>
+    </div>
+  </div>
+</section>
+<section class="stock12 sku-bin-status" aria-label="Stok Meruya">
+  <div class="rowHead12"><h2 class="mf-section-title">Stok Meruya</h2>
+    <button type="button" data-fresh aria-label="Perbarui stok Meruya" title="Perbarui stok Meruya"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8.4 8.4 0 0 0-14.2-4L3 9m0-5v5h5m-4 5a8.4 8.4 0 0 0 14.2 4l2.8-3m0 5v-5h-5"/></svg></button>
+  </div>
+  <div class="sync12"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2"/></svg><span>Masukkan SKU untuk memeriksa stok.</span></div>
+  <div class="boxes12" aria-live="polite">
+    <div>Total<b data-stat="total">—</b></div><div>Tersedia<b data-stat="available">—</b></div>
+    <div>Dialokasikan<b data-stat="allocated">—</b></div><div>Dalam proses<b data-stat="process">—</b></div>
+  </div>
+  <div class="lineBins12"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 4.6-7 12-7 12S5 14.6 5 10a7 7 0 1 1 14 0Zm-4.7 0a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0"/></svg><span class="sku-bin-values" role="status" aria-live="polite"></span></div>
+</section>
+`;
+    const sku=row.querySelector('[name="sku[]"]'),qty=row.querySelector('[name="qty[]"]');
+    row.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
+      const cur=Number(qty.value),n=Number.isSafeInteger(cur)&&cur>0?cur:0;
+      const target=Math.max(1,n+Number(button.dataset.step));
+      if(Number.isSafeInteger(target)){qty.value=target;qty.dispatchEvent(new Event('input',{bubbles:true}))}
+    });
+    row.querySelector('[data-step="-1"]').disabled=true;
+    row.querySelector('[data-fresh]').onclick=()=>{
+      const k=sku.value.trim().replace(/^0+(?=\d)/,'');
+      if(!k){sku.focus();return}
+      container.querySelectorAll('[name="sku[]"]').forEach(x=>{if(x.value.trim().replace(/^0+(?=\d)/,'')===k)lookupArticleRow(x)});
+    };
+    container.appendChild(row);
+    stock12(row,null,'Masukkan SKU untuk memeriksa stok.');
+  }
   function removeArtikelRow(btn) {
     const container = byId("artikelListContainer");
     if (!container) return;
@@ -8820,7 +9434,7 @@ function renderDashboardReturIn(records) {
       }
       const qty=Number(row.querySelector('[name="qty[]"]')?.value);
       if(!Number.isSafeInteger(qty)||qty<=0){label('Isi jumlah pcs yang valid.','bin-kurang');continue;}
-      label('Tersedia '+total+' pcs');
+      if(loaded&&total!==binData.get(row).reduce((s,b)=>s+b.available,0))label('Sisa setelah baris sebelumnya '+total+' pcs');
       let remaining=qty;
       const priority=b=>Number((total>1)===(b.zone==='WAREHOUSE'));
       const sorted=pool.slice().sort((a,b)=>priority(b)-priority(a)||b.left-a.left||
@@ -8829,7 +9443,7 @@ function renderDashboardReturIn(records) {
         if(!remaining) break;
         if(bin.left<=0) continue;
         const take=Math.min(bin.left,remaining);
-        label([bin.zone,bin.bin+' × '+take,bin.status||'Status belum diisi'].join(' · '),'bin-ok');
+        label([bin.bin,bin.zone+(pool.length>1?' × '+take:''),bin.status&&bin.status.toLowerCase()!=='active'?bin.status:''].filter(Boolean).join(' · '),'bin-ok');
         bin.left-=take;remaining-=take;
       }
       if(remaining)label('Kurang '+remaining+' pcs. Periksa qty.','bin-kurang');
@@ -8851,7 +9465,11 @@ function renderDashboardReturIn(records) {
     name.placeholder = sku ? 'Mencari artikel…' : 'Otomatis terisi…';
     price.value = '0';
     binData.delete(row);
-    if (bins) bins.textContent = sku ? 'Mencari bin…' : 'Masukkan SKU';
+    if (bins) bins.textContent='';
+    const desc=row.querySelector('.art12');
+    const title=(text,ok=false)=>{desc.textContent=text;desc.classList.toggle('hint12',!ok)};
+    title(sku?'Mencari artikel…':'');
+    stock12(row,null,sku?'Memeriksa stok…':'Masukkan SKU untuk memeriksa stok.');
     refreshTotal();
     if (!sku) return;
 
@@ -8863,23 +9481,31 @@ function renderDashboardReturIn(records) {
         if (!isCurrent()) return;
         if (result?.success) {
           name.value = result.skuName;
+          title(result.skuName,true);
           price.value = result.harga;
         } else {
-          name.placeholder = 'SKU tidak ditemukan di master artikel';
+          title('SKU tidak ditemukan di master artikel.');
         }
         refreshTotal();
       }, error => {
-        if (isCurrent()) name.placeholder = error.message || 'Artikel gagal dimuat';
+        if (isCurrent()) title(error.message || 'Artikel gagal dimuat');
       });
       if (!bins) return;
       runServer('getBinStatus', [sku], result => {
         if(!isCurrent())return;
-        binData.set(row,result);
+        const same=x=>x.value.trim().replace(/^0+(?=\d)/,'')===sku.replace(/^0+(?=\d)/,'');
+        for(const x of byId('artikelListContainer').querySelectorAll('[name="sku[]"]')){
+          const peer=x.closest('.artikel-row');
+          if(!same(x)||(peer!==row&&!binData.has(peer)))continue;
+          binData.set(peer,result.bins);
+          stock12(peer,result);
+        }
         refreshBinPlans();
       }, error => {
         if (!isCurrent()) return;
         const retry = document.createElement('button');
         retry.type = 'button';
+        stock12(row,null,'Stok belum bisa dimuat.');
         retry.className = 'retry-bin';
         retry.textContent = 'Coba lagi';
         retry.onclick = () => lookupArticleRow(input);
@@ -8902,6 +9528,8 @@ function renderDashboardReturIn(records) {
 
     const subtotalElem = row.querySelector('[name="subtotalFormatted[]"]');
     if (subtotalElem) subtotalElem.value = formatRupiah(subtotal);
+    row.querySelector('.value12').textContent=row.querySelector('[name="skuName[]"]').value?formatRupiah(subtotal):'';
+    row.querySelector('[data-step="-1"]').disabled=qty<=1;
     refreshBinPlans();
 
     updateGrandTotal();
