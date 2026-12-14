@@ -3805,7 +3805,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
             </div>
 
             <!-- BARIS 3: KEBUTUHAN, KETERANGAN, REQ BY NAME, EKSPEDISI -->
-            <div class="mf-section mf-fields">
+            <div id="ec9Details" class="mf-section mf-fields mf-pair">
               <h2 class="mf-section-title">Detail retur</h2><div>
                 <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returKebutuhan">Kebutuhan</label>
                 <select id="returKebutuhan" onchange="handleKeteranganChange()" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
@@ -3828,14 +3828,17 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
                 </select>
                 <input type="text" id="returKeteranganManual" value="" placeholder="Masukkan Keterangan..." class="hidden w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
               </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returReqByName">Req By Name</label>
-                <input type="text" id="returReqByName" placeholder="Masukkan Nama..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
+              <div id="ec9Name">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returReqByName">Nama peminta</label>
+                <input type="text" id="returReqByName" placeholder="Masukkan nama" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
               </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returEkspedisi">Ekspedisi</label>
+              <div id="ec9Field">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" id="ec9Label" for="returEkspedisi">Ekspedisi</label>
                 <select id="returEkspedisi" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white" required></select>
+                <button type="button" id="ec9Pick" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="ec9Label ec9Value" hidden></button>
+                <p id="ec9Error" role="alert" hidden>Pilih ekspedisi untuk menyimpan retur.</p>
               </div>
+              <p id="ec9Pickup" role="status" hidden>EA Pickup tidak memerlukan ekspedisi.</p>
             </div>
 
             <div class="mf-actions">
@@ -4456,6 +4459,194 @@ button:disabled{opacity:.55}dialog .actions button{overflow-wrap:normal}
 <button type="button" id="more" class="btn" hidden>Tampilkan lagi</button>
 <dialog id="editor" aria-labelledby="editTitle"></dialog>
 </template>
+<style>
+html.ec9-show,html.ec9-show body{overflow:hidden!important}
+#meruyaDesk #formRetur #ec9Details{grid-template-columns:repeat(2,minmax(0,1fr))}
+#meruyaDesk #formRetur #ec9Details :is(#returKebutuhan,#returKeterangan){appearance:none;padding-right:34px!important;background:#fff url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23526889' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center!important;text-overflow:ellipsis}
+#meruyaDesk #formRetur #ec9Details select:invalid{color:#5e708a!important}
+#meruyaDesk #ec9Details #ec9Field,#meruyaDesk #ec9Details #ec9Name,#meruyaDesk #ec9Details #ec9Pickup{grid-column:1/-1}
+#meruyaDesk #formRetur #ec9Details [hidden]{display:none!important}
+#meruyaDesk #formRetur #ec9Pickup{display:flex;align-items:center;gap:9px;padding:12px 14px;color:#184187;background:#eff5ff;font-size:.87rem;line-height:1.5;border-radius:11px}
+#meruyaDesk #ec9Pickup svg{flex:none}
+#meruyaDesk #ec9Field{position:relative}
+#meruyaDesk #formRetur #ec9Field.ec9-active #returEkspedisi{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important;pointer-events:none;clip-path:inset(50%)}
+#meruyaDesk #formRetur #ec9Pick{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:12px;width:100%;min-height:58px;padding:8px 13px!important;text-transform:none!important;letter-spacing:normal!important;border:1px solid #c8d4e6!important;background:white!important;color:#14233c!important;border-radius:11px!important;font:600 15px/1.3 Inter,system-ui,sans-serif!important}
+#meruyaDesk #ec9Pick .ec9-mark{width:72px;height:38px}
+#meruyaDesk #ec9Pick .ec9-mark svg.word{width:66px;height:34px}
+#meruyaDesk #ec9Pick .ec9-mark+#ec9Value{border-left:1px solid #d8e0eb;padding:2px 0 2px 13px}
+#meruyaDesk #ec9Pick .ec9-empty{color:#5e708a;font-weight:450}
+#meruyaDesk #ec9Pick svg:last-child{flex:none}
+#meruyaDesk #ec9Pick>svg{display:block;color:#526889;flex:none}
+#meruyaDesk #ec9Pick>svg:last-child{margin-left:auto}
+#meruyaDesk #formRetur #ec9Pick:is(:hover,:focus-visible){border-color:#7799d7!important;background:#f6f9ff!important}
+#meruyaDesk #formRetur #ec9Pick[aria-invalid=true]{border-color:#b92534!important}
+#meruyaDesk #ec9Field #ec9Error{margin:6px 0 0;font-size:13px;color:#ac2130}
+#meruyaReceipt #receiptFacts .ec9-chip{justify-content:flex-end}
+@media(max-width:490px){#meruyaDesk #formRetur #ec9Details{grid-template-columns:1fr}}
+@media(max-width:370px){#meruyaDesk #formRetur #ec9Pick{gap:8px;padding-inline:9px!important}#meruyaDesk #ec9Pick .ec9-mark+#ec9Value{padding-left:9px}}
+
+.ec9-mark{display:inline-flex;flex:none;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;color:#37547b;border-radius:6px;background:#fff}
+.ec9-mark.local{background:#f0f4fa}
+.ec9-mark svg{display:block;flex:none}
+.ec9-chip{display:inline-flex;max-width:100%;align-items:center;vertical-align:middle;gap:7px;flex-wrap:wrap;line-height:1.3;font-weight:600}
+.ec9-chip .ec9-mark{width:51px;height:29px;border:1px solid #e5eaf4}
+.ec9-chip .ec9-mark svg.word{width:46px;height:25px}
+.ec9-chip .ec9-mark.local svg{width:18px;height:18px}
+.ec9-chip .ec9-name{white-space:nowrap}
+</style>
+<script>
+// EMOS 09. Gunakan nilai asli pada select untuk validasi dan penyimpanan.
+window.EmosCourier=(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const glyphs={chev:'m6 9 6 6 6-6',check:'M5 12.5l4.5 4.5L19 7',close:'M6 6l12 12M6 18 18 6',truck:'M2 5h12v12H8m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0',box:'M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5'};
+const icon=(name,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[name]+'"/></svg>';
+const logo=(v,content)=>'<svg aria-hidden="true" viewBox="0 0 '+v+'" class="word" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">'+content+'</svg>';
+// Simbol ilustratif untuk pilihan ekspedisi. Kode yang ada di EMOS tetap dipakai.
+const marks={
+'JNE':logo('160 84','<g transform="skewX(-12) translate(14 0)" fill="#172f6d"><path d="M26 13h22v34q0 14-18 14H3V49h18q5 0 5-5ZM54 13h22l15 29V13h17v48H86L71 32v29H54ZM114 13h42v11h-24v7h21v10h-21v8h24v12h-42Z"/></g><path d="M1 41 Q53 -4 153 4 Q58 9 1 41" fill="#e72d42"/><text x="82" y="79" text-anchor="middle" font-size="16.8" font-style="italic" font-weight="900" letter-spacing="4" fill="#172f6d">EXPRESS</text>'),
+'GOSEND':logo('176 52','<circle cx="23" cy="25" r="22" fill="#00aa4f"/><path d="m10 20 13-8 13 8v12l-13 7-13-7ZM10 20l13 7 13-7M23 27v12M17 16l13 7" fill="none" stroke="#fff" stroke-width="3.1" stroke-linejoin="round"/><text x="49" y="36" fill="#111" font-size="35.5" font-weight="900" letter-spacing="-1.7">gosend</text>'),
+'ANTERAJA':logo('170 68','<path fill="none" stroke="#e92383" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="m86 11-14 15c-12 12-25-5-12-13 10-6 19 13 25 16"/><path d="m83 30 22-23h-12m12 0v13" fill="none" stroke="#ffa000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="83" y="59" font-size="36" fill="#e91a79" font-weight="700" text-anchor="middle" letter-spacing="-1.6">anter<tspan fill="#ed8c09">aja</tspan></text>'),
+'GRAB':logo('178 74','<defs><path id="markGrab" d="M48 22C36 2 8 13 8 37c0 24 26 31 42 17V38H32m30 23V42q0-17 17-17m38 36V43c0-24-34-24-34 0 0 16 18 24 27 12m20-43v31c0 25 34 25 34 0 0-15-16-24-28-12"/></defs><g stroke-linecap="round" fill="none"><use href="#markGrab" stroke="#00ad58" stroke-width="10"/><use href="#markGrab" stroke="#fff" stroke-width="2.3"/></g>'),
+'J&T':logo('164 76','<g fill="#e30b22" transform="skewX(-10) translate(10 0)"><text x="73" y="49" font-weight="900" font-size="64" letter-spacing="-5" text-anchor="middle">J&amp;T</text><text x="78" y="70" font-weight="700" font-size="19" letter-spacing="3" text-anchor="middle">EXPRESS</text></g>'),
+'INTERNAL':icon('truck',23),'LAINNYA':icon('box',22)
+};
+const couriers=[['JNE','JNE'],['GOSEND','GoSend'],['ANTERAJA','Anteraja'],['GRAB','Grab'],['J&T','J&T Express'],['INTERNAL','Internal'],['LAINNYA','Lainnya']];
+const names=Object.fromEntries(couriers);
+let mc=0;const mark=k=>'<span aria-hidden="true" class="ec9-mark'+(['INTERNAL','LAINNYA'].includes(k)?' local':'')+'">'+marks[k].replaceAll('markGrab','markGrab'+(++mc))+'</span>';
+
+function badge(value){
+ const text=String(value??'').trim(),key=text.toUpperCase();
+ const span=document.createElement('span');
+ if(!Object.hasOwn(names,key)){
+   span.textContent=!text||text==='-'?'—':text;
+   return span.innerHTML;
+ }
+ span.className='ec9-name';
+ span.textContent=names[key];
+ return '<span class="ec9-chip">'+mark(key)+span.outerHTML+'</span>';
+}
+const select=$('returEkspedisi'),field=$('ec9Field'),note=$('ec9Pickup'),pick=$('ec9Pick'),error=$('ec9Error');
+let dialog,choices;
+function clearError(){
+ error.hidden=true;
+ pick.removeAttribute('aria-invalid');
+ pick.removeAttribute('aria-describedby');
+}
+function sync(){
+ const pickup=$('returKebutuhan').value==='EA PICKUP';
+ field.hidden=pickup;
+ note.hidden=!pickup;
+ if(!dialog)return;
+ if(pickup&&dialog.open)dialog.close();
+ pick.disabled=select.disabled;
+ const key=select.value,known=Object.hasOwn(names,key);
+ pick.innerHTML=(known?mark(key):icon('truck',21))+'<span id="ec9Value"'+(key?'':' class="ec9-empty"')+'></span>'+icon('chev',18);
+ $('ec9Value').textContent=known?names[key]:key||'Pilih ekspedisi';
+ for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===key));
+ if(key||pickup)clearError();
+}
+function init(){
+ note.insertAdjacentHTML('afterbegin',icon('box',19));
+ if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal||!Element.prototype.attachShadow){sync();return}
+ const host=document.createElement('div');
+ host.id='ec9Modal';
+ document.body.append(host);
+ const root=host.attachShadow({mode:'open'});
+ root.innerHTML=`<style>:host{ --blue:#073098; --text:#13203a;--sub:#53657e;--line:#d7e0ee;--pale:#f1f6ff;--panel:#f5f8fd;
+font:15px/1.4 Inter,system-ui,sans-serif;color:var(--text)}
+*{box-sizing:border-box}
+body,h1,h2,p,ul{margin:0}button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #89abfb;outline-offset:2px}
+dialog{color:var(--text);background:white;border:0;width:min(510px,100%);max-width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding:0;box-shadow:0 -10px 40px #071e4a16;max-height:94vh;max-height:94dvh;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(4,23,53,.43);backdrop-filter:blur(1.5px)}
+.dhead{position:sticky;z-index:3;top:0;background:white;padding:16px 18px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e3eaf4}
+.dhead h2{font-size:19px;letter-spacing:-.04em;line-height:1.28}
+.close{width:36px;height:36px;border-radius:50%;background:#f0f4fa;color:#405473;display:grid;place-items:center}
+.couriers{padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}
+.couriers button{min-height:58px;display:flex;align-items:center;gap:16px;padding:7px 14px 7px 9px;text-align:left;border:1px solid #e2e9f3;border-radius:12px;font-weight:600;font-size:14.5px;letter-spacing:-.013em;width:100%;background:#fff}
+@media(hover:hover){.couriers button:hover{background:#f6f9ff}}
+@media(pointer:coarse){.couriers button[aria-pressed=true]:focus-visible{outline:none}}
+.couriers button[aria-pressed=true]{border-color:#214da7;background:#f0f5ff;box-shadow:inset 0 0 0 .5px #214da7;color:var(--blue)}
+.ec9-mark{display:flex;align-items:center;justify-content:center;flex:none;width:72px;min-height:40px;background:#fff;border:1px solid #edf1f7;border-radius:8px;overflow:hidden;color:#3c5474}
+.ec9-mark svg.word{width:66px;height:34px}
+.ec9-mark.local{background:#f1f5fa;border:1px solid #eaf0f7}
+.tick{height:21px;width:21px;border-radius:50%;border:1.5px solid #c8d3e3;display:grid;place-items:center;margin-left:auto;color:transparent;flex:none}
+[aria-pressed=true] .tick{background:var(--blue);border-color:var(--blue);color:white}
+
+svg{display:block;flex:none}
+dialog{overflow:auto}
+@media(min-width:590px){dialog{margin:auto;border-radius:22px;border:1px solid var(--line)}}
+@media(max-width:370px){.couriers button{gap:10px;padding-right:11px}}
+@media(max-height:670px){.couriers{gap:4px;padding-top:8px}.couriers button{min-height:51px;padding-block:4px}.dhead{padding-block:10px}}
+</style><dialog id="choice" aria-labelledby="courierTitle"><div class="dhead"><h2 id="courierTitle">Pilih ekspedisi</h2><button class="close" type="button" aria-label="Tutup pilihan"></button></div>
+<div id="list" class="couriers"></div></dialog>
+`;
+ dialog=root.querySelector('dialog');
+ choices=root.querySelector('#list');
+ const close=root.querySelector('.close');
+ close.innerHTML=icon('close',19);
+ close.onclick=()=>dialog.close();
+ for(const [key,label] of couriers){
+   const b=document.createElement('button');
+   b.type='button';b.value=key;
+   b.innerHTML=mark(key);
+   b.append(label);
+   b.insertAdjacentHTML('beforeend','<span class="tick">'+icon('check',15)+'</span>');
+   b.addEventListener('click',()=>{
+     if(select.disabled||!Array.from(select.options).some(o=>o.value===key&&!o.disabled))return;
+     select.value=key;
+     select.dispatchEvent(new Event('input',{bubbles:true}));
+     select.dispatchEvent(new Event('change',{bubbles:true}));
+     dialog.close();
+   });
+   choices.append(b);
+ }
+ select.addEventListener('change',sync);
+ select.addEventListener('invalid',e=>{
+   e.preventDefault();
+   error.hidden=false;
+   pick.setAttribute('aria-invalid','true');
+   pick.setAttribute('aria-describedby','ec9Error');
+   if(select.form.querySelector(':invalid')===select)pick.focus();
+ });
+ select.form.addEventListener('reset',()=>queueMicrotask(()=>{
+   clearError();handleKeteranganChange();
+ }));
+ pick.onclick=()=>{
+   if(dialog.open||select.disabled)return;
+   sync();
+   const current=choices.querySelector('[aria-pressed=true]');
+   dialog.showModal();
+   document.documentElement.classList.add('ec9-show');
+   pick.setAttribute('aria-expanded','true');
+   dialog.scrollTop=0;
+   const target=current||choices.firstElementChild;
+   target.focus({preventScroll:true});
+   if(current)target.scrollIntoView({block:'center'});
+ };
+ let backdrop=false;
+ dialog.addEventListener('pointerdown',e=>{backdrop=e.target===dialog});
+ dialog.addEventListener('click',e=>{if(backdrop&&e.target===dialog)dialog.close();backdrop=false});
+ dialog.addEventListener('close',()=>{
+   if(dialog.open)return;
+   document.documentElement.classList.remove('ec9-show');
+   pick.setAttribute('aria-expanded','false');
+   if(!field.hidden)pick.focus({preventScroll:true});
+ });
+ sync();
+ field.classList.add('ec9-active');
+ select.tabIndex=-1;
+ select.setAttribute('aria-hidden','true');
+ $('ec9Label').htmlFor=pick.id;
+ pick.hidden=false;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+else init();
+return Object.freeze({badge,sync});
+})();
+</script>
 <template id="meruyaSkin"><style> :host{
   display:block;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   --ink:#121d34;--muted:#556983;--brand:var(--mpi-blue);--edge:#dfe6f1;
@@ -5412,6 +5603,22 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
  #storeTabs{position:relative;top:auto}
  #storeHead .bar{margin-bottom:10px}
 }
+
+.ec9-mark{display:inline-flex;flex:none;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;color:#37547b;border-radius:6px;background:#fff}
+.ec9-mark.local{background:#f0f4fa}
+.ec9-mark svg{display:block;flex:none}
+.ec9-chip{display:inline-flex;max-width:100%;align-items:center;vertical-align:middle;gap:7px;flex-wrap:wrap;line-height:1.3;font-weight:600}
+.ec9-chip .ec9-mark{width:51px;height:29px;border:1px solid #e5eaf4}
+.ec9-chip .ec9-mark svg.word{width:46px;height:25px}
+.ec9-chip .ec9-mark.local svg{width:18px;height:18px}
+.ec9-chip .ec9-name{white-space:nowrap}
+
+#rt .rt-carrier{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:8px 0 12px;color:#556782;font-size:13px}
+#rt .rt-carrier .ec9-chip{color:#1b3456}
+.mx-data .ec9-chip{gap:5px}
+.mx-data .ec9-chip .ec9-mark{width:43px;height:27px}
+.mx-data .ec9-chip .ec9-mark svg.word{width:39px;height:23px}
+.ec9-edit{display:flex;margin:6px 0 0;font-size:13px}
 </style></template><script>(() => {
   const host = document.querySelector('#meruyaDesk');
   const root = host.attachShadow({mode:'open'});
@@ -5731,7 +5938,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     if(!parts)return '';
     return 'CO-'+parts[1].replace(/^0/,'')+parts[2];
   }
-  const historyColumns = [[["No", "number"], ["TANGGAL", "tanggal"], ["KODE SITE", "kodeSite"], ["SITE NAME", "namaSite"], ["BRANCH", "branch"], ["REGIONAL", "regional"], ["NO. STO", "noSto"], ["NO SKU", "noSku"], ["Article Description", "skuName"], ["QTY", "qty"], ["TOTAL HARGA", "totalPrice"], ["NO. MANIFEST", "noManifest"], ["KEBUTUHAN", "kebutuhan"], ["KETERANGAN", "keterangan"], ["REQ BY NAME", "reqByName"], ["EKSPEDISI", "ekspedisi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Site/Toko", "namaSite"], ["No STO", "noSto"], ["Inbound", "inbound"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Produk", "value"], ["Keperluan", "keperluan"], ["PIC", "pic"]], [["No", "number"], ["Tanggal", "tanggal"], ["Customer", "namaCust"], ["No HP / Cust", "noCust"], ["Kode site", "kodeSite"], ["Toko penyedia", "namaSite"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Satuan", "harga"], ["Total Harga", "totalHarga"], ["No. STO", "noSto"], ["Inbound", "inbound"], ["PIC", "pic"], ["Status", "status"], ["No. Transaksi", "noTransaksi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Kode site", "kodeSite"], ["Site / toko", "namaSite"], ["No. STO", "noSto"], ["No. DN", "noDn"], ["Inbound", "noInbound"], ["Total qty", "qty"], ["Kondisi koli", "kondisiKoli"], ["Kesesuaian", "kesesuaian"], ["Putaway", "putaway"], ["Ekspedisi", "ekspedisi"], ["PIC", "yangBertugas"], ["Keterangan", "keterangan"]]];
+  const historyColumns = [[["No", "number"], ["TANGGAL", "tanggal"], ["KODE SITE", "kodeSite"], ["SITE NAME", "namaSite"], ["BRANCH", "branch"], ["REGIONAL", "regional"], ["NO. STO", "noSto"], ["NO SKU", "noSku"], ["Article Description", "skuName"], ["QTY", "qty"], ["TOTAL HARGA", "totalPrice"], ["NO. MANIFEST", "noManifest"], ["KEBUTUHAN", "kebutuhan"], ["KETERANGAN", "keterangan"], ["NAMA PEMINTA", "reqByName"], ["EKSPEDISI", "ekspedisi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Site/Toko", "namaSite"], ["No STO", "noSto"], ["Inbound", "inbound"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Produk", "value"], ["Keperluan", "keperluan"], ["PIC", "pic"]], [["No", "number"], ["Tanggal", "tanggal"], ["Customer", "namaCust"], ["No HP / Cust", "noCust"], ["Kode site", "kodeSite"], ["Toko penyedia", "namaSite"], ["SKU", "noSku"], ["Artikel", "skuName"], ["Qty", "qty"], ["Harga Satuan", "harga"], ["Total Harga", "totalHarga"], ["No. STO", "noSto"], ["Inbound", "inbound"], ["PIC", "pic"], ["Status", "status"], ["No. Transaksi", "noTransaksi"]], [["No", "number"], ["Tanggal", "tanggal"], ["Kode site", "kodeSite"], ["Site / toko", "namaSite"], ["No. STO", "noSto"], ["No. DN", "noDn"], ["Inbound", "noInbound"], ["Total qty", "qty"], ["Kondisi koli", "kondisiKoli"], ["Kesesuaian", "kesesuaian"], ["Putaway", "putaway"], ["Ekspedisi", "ekspedisi"], ["PIC", "yangBertugas"], ["Keterangan", "keterangan"]]];
   historyColumns[0].splice(9,0,['Zona · Bin × Qty · Bin Status','rincianBin'],['Tahap stok','statusStok']);
   // Identitas dokumen tetap request_id. Nomor baru mengikuti kiriman dari Supabase.
   const legacyTransfer=r=>r.k<2?(r.k===0?'OUT-':'IN-')+String(r.source.requestId||r.source.rowNumber).slice(0,8).toUpperCase():'';
@@ -5801,6 +6008,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     const rupiah=['harga','totalHarga','totalPrice','value'];
     const lines=rows.slice(0,limit).map((r,i)=>'<tr><td>'+ops.manage(r)+'</td><td>'+ops.badge(r)+'</td>'+columns.map(([,key])=>{
       const value=key==='number'?i+1:displayValue(r,key);
+      if(tab===0&&key==='ekspedisi')return '<td>'+window.EmosCourier.badge(value)+'</td>';
       if(key==='orderCode'||key==='transferCode')return '<td style="white-space:nowrap">'+escape(value)+'</td>';
       if(tab===3&&(key==='foto'||key==='video')){
         if(!value) return '<td>—</td>';
@@ -6557,7 +6765,7 @@ function review(){
           button('kontak','Edit pelanggan',id(r)):'')+
         button('edit','Edit',id(r),r.k===2?'':'mx-primary')+button('batal','Batalkan baris',id(r),'mx-danger')+
         (list.length>1&&list.every(editable)?button('semua-batal','Batalkan semua yang terbuka ('+list.length+')',id(r),'mx-danger'):'')+'</div>';
-      return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+((k==='Pesanan'||k==='No. transfer')?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>'+
+      return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+((k==='Pesanan'||k==='No. transfer')?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+(k==='Ekspedisi'&&r.k===0?window.EmosCourier.badge(v):escape(v))+'</dd></div>').join('')+'</dl>'+
         (r.k<2&&current(r)&&!cancelled(r)?'<div class="mx-actions">'+button('open-doc',a.dokumenPeriksa?'Koreksi nomor':'Transfer Management',id(r),'mx-primary')+'</div>':'')+
         (isTrial(r)?'<div id="mxTrialCheck" role="status">Memeriksa bukti pengembalian stok…</div>':tools)+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
     }
@@ -6627,7 +6835,15 @@ function review(){
       if(action==='detail'){log(entry);if(isTrial(r))checkTrial(entry)}
       if(action==='edit'&&r.k===0){
         const form=q('#mxForm'),carrier=form.elements.ekspedisi,need=form.elements.kebutuhan;
-        const sync=()=>{carrier.disabled=need.value==='EA PICKUP'};
+        const preview=document.createElement('span');
+        preview.className='ec9-edit';
+        carrier.after(preview);
+        const sync=()=>{
+          carrier.disabled=need.value==='EA PICKUP';
+          preview.innerHTML=carrier.disabled||!carrier.value?'':window.EmosCourier.badge(carrier.value);
+          preview.hidden=!preview.innerHTML;
+        };
+        carrier.addEventListener('change',sync);
         sync();need.addEventListener('change',sync);
       }
     }
@@ -7124,11 +7340,12 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         if(!Object.hasOwn(phases,tahap)||!(Number(qty)>0))throw Error('Status artikel belum valid.');
         const sto=['manifest','lengkap'].includes(tahap)?row.sto:null;
         const manifest=tahap==='lengkap'?row.manifest:null;
-        const k=JSON.stringify([tahap,sto,manifest]);
-        if(!byDoc.has(k))byDoc.set(k,{tahap,sto,manifest,items:[]});
+        const ekspedisi=tahap==='batal'?'':String(row.ekspedisi||'').trim();
+        const k=JSON.stringify([tahap,sto,manifest,ekspedisi]);
+        if(!byDoc.has(k))byDoc.set(k,{tahap,sto,manifest,ekspedisi,items:[]});
         byDoc.get(k).items.push({sku,nama,qty:Number(qty)});
         if(tahap==='batal')removed+=Number(qty);else pieces+=Number(qty);
-        words.push(sku,nama,sto,manifest,phases[tahap]);
+        words.push(sku,nama,sto,manifest,ekspedisi,phases[tahap]);
       }
       // Pisahkan pasangan dokumen per artikel bila satu transfer punya beberapa tahap.
       const order=['koreksi','sto','manifest','lengkap','batal'];
@@ -7148,7 +7365,8 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       const block=p.tahap==='batal'?'<p class="rt-note">'+icon('close',15)+'Retur dibatalkan. Nomor dokumen tidak ditampilkan.</p>':
         p.tahap==='koreksi'?'<p class="rt-note correction">'+icon('alert',16)+'Nomor dokumen perlu diperiksa oleh tim 2310.</p>':
         '<div class="rt-docs">'+doc(p,'sto')+doc(p,'manifest')+'</div>';
-      return '<div class="rt-part">'+(multiple?badge(p.tahap):'')+'<ul>'+items+'</ul>'+more+block+'</div>';
+      const carrier=p.ekspedisi?'<div class="rt-carrier">Ekspedisi '+window.EmosCourier.badge(p.ekspedisi)+'</div>':'';
+      return '<div class="rt-part">'+(multiple?badge(p.tahap):'')+'<ul>'+items+'</ul>'+more+carrier+block+'</div>';
     }
     function card(g){
       const when=dateText(g.tanggal,{day:'numeric',month:'short',year:'numeric'});
@@ -8111,6 +8329,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     select.innerHTML =
       '<option value="" selected disabled>Pilih Ekspedisi...</option>' +
       list.map(e => `<option value="${safeText(e)}">${safeText(e)}</option>`).join("");
+    window.EmosCourier.sync();
   }
 
   // ==========================================
@@ -8744,6 +8963,7 @@ function renderDashboardReturIn(records) {
         ekspedisi.required = true;
       }
     }
+    window.EmosCourier.sync();
   }
 
   // Setiap konfirmasi menampilkan data dari kiriman yang sudah diterima server.
@@ -8771,7 +8991,8 @@ function renderDashboardReturIn(records) {
       for(const [attr,v] of Object.entries({viewBox:'0 0 24 24',width:17,height:17,fill:'none',stroke:'currentColor','stroke-width':1.75,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(attr,v);
       svg.append(path);
       term.append(svg,label);
-      detail.textContent=String(value);
+      if(current.tab===0&&label==='Ekspedisi')detail.innerHTML=window.EmosCourier.badge(value);
+      else detail.textContent=String(value);
       line.append(term,detail);
       return line;
     }
@@ -8842,7 +9063,7 @@ function renderDashboardReturIn(records) {
       ['doc','No. STO',payload.noSto],
       ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
       ['box','Jumlah barang',receiptNumber(total)+' pcs'],
-      (!payload.noSto || payload.noSto==='-') && ['truck','Ekspedisi',payload.ekspedisi]
+      (tab===0 || !payload.noSto || payload.noSto==='-') && ['truck','Ekspedisi',payload.ekspedisi]
     ],tab);
   }
   function showUpdateReceipt(type,tab,result,selected,fields){
@@ -9161,7 +9382,7 @@ function renderDashboardReturIn(records) {
       noManifest: byId("returNoManifest")?.value.trim() || "-",
       items: items,
       kebutuhan: byId("returKebutuhan")?.value || "-",
-      keterangan: (byId("returKeteranganManual")?.value || byId("returKeterangan")?.value || "-").trim(),
+      keterangan: ((byId("returKeteranganManual").disabled ? byId("returKeterangan").value : byId("returKeteranganManual").value) || "-").trim(),
       reqByName: byId("returReqByName")?.value.trim() || "",
       ekspedisi: byId("returEkspedisi")?.value || "-"
     };
