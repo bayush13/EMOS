@@ -2994,6 +2994,24 @@ window.Meruya = (() => {
       if(lastBinRequest===request)box.textContent='Retur tersimpan. Minta tim Meruya memeriksa bin di Riwayat. Jangan kirim ulang.';
     }
   }
+  // EMOS 11. Konfirmasi dan percobaan ulang memakai UUID yang sama.
+  async function sendOut10(request,data){
+    let proof=null;
+    for(;;){
+      const response=await client.rpc('emos_simpan_out_10b',{p_request:request,p_data:data,p_konfirmasi:proof});
+      if(['PGRST202','42883'].includes(response.error?.code)||response.status===404)
+        throw Error('Pasang 11-Peringatan-Retur.sql.txt di Supabase EMOS, lalu muat ulang halaman. Periksa Riwayat sebelum mencoba lagi.');
+      if(response.error||!response.data?.serupa)return response;
+      const {serupa,konfirmasi}=response.data;
+      if(typeof konfirmasi!=='string'||!konfirmasi)throw Error('Pemeriksaan retur tidak lengkap. Coba kembali.');
+      const result=await window.emosConfirmOut10(serupa,proof!==null,data.items);
+      if(result.action!=='continue'){
+        if(result.action==='view')window.meruyaPanel.openExistingOut(result.row.nomor,result.row.tanggal);
+        return null;
+      }
+      proof=konfirmasi;
+    }
+  }
   async function save(kind,payload){
     const {foto,video,...data}=payload;
     const siteCode = String(data.kodeSite ?? data.site ?? '').trim();
@@ -3064,13 +3082,20 @@ window.Meruya = (() => {
         data[name]=path;staged.push(path);
       }
       const transfer=kind==='retur'||kind==='returIn';
-      const result=transfer
+      const result=kind==='retur'
+        ? await sendOut10(request,data)
+        : transfer
         ? await client.rpc('meruya_simpan_transfer',{p_request:request,p_jenis:kind,p_data:data})
         : kind==='customer'
         ? await client.rpc('meruya_simpan_order_co',{p_request:request,p_data:data})
         : withDn
         ? await client.rpc('meruya_simpan_dn',{p_request:request,p_data:data})
         : await client.rpc('meruya_simpan',{p_request:request,p_jenis:kind,p_data:data});
+      if(kind==='retur'&&result===null){
+        pending.delete(signature);
+        try{sessionStorage.removeItem(retryKey)}catch{}
+        return {dibatalkan:true};
+      }
       if(result.error){
         // A SQL rejection rolls back every line. An uncertain network response may have committed.
         if(result.status>=400 && result.status<500 && staged.length)await storage.remove(staged);
@@ -3784,6 +3809,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
               <p id="infoBinSite" hidden>Saat retur disimpan, stok Meruya dialokasikan untuk toko kamu.</p>
               <div id="hasilBinRetur" role="status" aria-live="polite"></div>
               <div id="artikelListContainer" class="space-y-3"></div>
+              <p id="out10Info" hidden></p>
 
               <div class="mf-total">
                 <span class="text-xs font-bold text-slate-600 uppercase">Total nilai barang</span>
@@ -4647,6 +4673,186 @@ else init();
 return Object.freeze({badge,sync});
 })();
 </script>
+<!-- EMOS 11 | Dialog terpisah agar tombolnya tidak ikut mengirim form retur. -->
+<style>
+#meruyaDesk #formRetur #out10Info{font-size:13px;color:#294a79;line-height:1.45;background:#f1f6ff;border-radius:10px;padding:10px 12px;margin:12px 0 0;overflow-wrap:anywhere}
+#meruyaDesk #formRetur #out10Info[hidden]{display:none!important}
+html:has(#dup10[open]),html:has(#dup10[open]) body{overflow:hidden!important}
+#dup10:not([open]),#dup10 [hidden]{display:none!important}
+#dup10{position:fixed;inset:0;margin:auto auto 0;width:min(100%,478px);max-width:100%;padding:0;border:0;border-radius:23px 23px 0 0;max-height:95vh;max-height:95dvh;overflow:auto;overscroll-behavior:contain;background:white;color:#10203a;font:14px/1.43 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 -12px 40px #071f521b;text-align:left;color-scheme:light}
+#dup10::backdrop{background:rgba(8,25,58,.46);backdrop-filter:blur(1px)}
+#dup10 *{box-sizing:border-box}
+#dup10 .inner10{padding:11px 18px calc(17px + env(safe-area-inset-bottom,0px))}
+#dup10 .handle10{width:49px;height:5px;background:#c9d2df;border-radius:6px;margin:auto auto 13px}
+#dup10 button{border:0;padding:0;cursor:pointer;font:inherit;background:transparent;color:inherit;text-transform:none;letter-spacing:normal;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#dup10 button:focus-visible{outline:3px solid #759def;outline-offset:2px}
+#dup10 #dup10Close{position:absolute;right:9px;top:9px;display:grid;place-items:center;color:#596a82;width:42px;height:42px;border-radius:50%}
+#dup10 .alert10{display:grid;place-items:center;border-radius:50%;width:55px;height:55px;margin:0 auto 13px;background:#fff2d3;color:#ac6502}
+#dup10 h2{font-size:clamp(17px,5vw,21px);font-weight:750;text-align:center;line-height:1.24;letter-spacing:-.035em;margin:0;color:#101e39}
+#dup10 p{margin:8px 0 16px;text-align:center;color:#4c5f78;font-size:14px;line-height:1.5}
+#dup10 #dup10List{display:grid;gap:8px;overflow:auto;max-height:36vh;max-height:max(150px,36dvh);overscroll-behavior:contain;padding:3px;margin:-3px}
+#dup10 .card10{width:100%;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;border:1px solid #d8e0ec;border-radius:13px;padding:13px 14px;text-align:left;color:#15233b}
+#dup10 .card10 strong{font-size:clamp(15px,4.7vw,20px);font-weight:750;line-height:1.26;color:#0a379c;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#dup10 .card10 .name10{color:#41536c;font-size:14px}
+#dup10 .card10 .sku10{color:#586b84;font-size:12px}
+#dup10 .card10 .line10{margin-top:4px;display:flex;align-items:center;gap:7px;justify-content:space-between;flex-wrap:wrap}
+#dup10 .line10 b{font-size:16px;font-weight:700}
+#dup10 .line10 span{padding:4px 9px;border-radius:9px;background:#fff2d8;color:#864f00;font-size:12px;font-weight:650}
+#dup10 .line10 span.fix10{background:#fff0ed;color:#a62f24}
+#dup10 button.card10[aria-pressed=true]{border-color:#1544ab;background:#f2f6ff;box-shadow:inset 0 0 0 .5px #1544ab}
+#dup10 .actions10{display:grid;gap:10px;margin-top:17px}
+#dup10 .actions10 button{border:1.5px solid #073098;background:white;color:#073098;font-size:15px;font-weight:650;border-radius:11px;min-height:46px;padding:10px 13px}
+#dup10 .actions10 #dup10View{background:#073098;color:white}
+#dup10 button:active{filter:brightness(.94)}
+@media(min-width:590px){#dup10{margin:auto;border-radius:21px}#dup10 .inner10{padding:20px 23px 23px}#dup10 .handle10{display:none}}
+@media(max-height:610px){#dup10 .alert10{width:40px;height:40px;margin-bottom:5px}#dup10 .handle10{margin-bottom:5px}#dup10 p{margin:5px auto 9px}#dup10 .actions10{margin-top:10px;gap:7px}}
+@media(max-width:350px){#dup10 .inner10{padding-inline:13px}#dup10 .card10{padding:11px}}
+#dup10{--tint:#fff0db;--ink:#924705}
+#dup10[data-age=today],#dup10 .card10[data-age=today]{--tint:#ffebeb;--ink:#ad2622}
+#dup10[data-age=recent],#dup10 .card10[data-age=recent]{--tint:#fff0db;--ink:#924705}
+#dup10[data-age=old],#dup10 .card10[data-age=old]{--tint:#fff6c7;--ink:#765b00}
+#dup10 .alert10{background:var(--tint);color:var(--ink);width:48px;height:48px;margin-bottom:10px}
+#dup10 #dup10Desc{font-size:13px;margin:6px 0 12px}
+#dup10 #dup10List{grid-template-columns:minmax(0,1fr);max-height:clamp(190px,28dvh,300px)}
+#dup10 #dup10List:has(.card10:only-child){max-height:none}
+#dup10 .card10{gap:3px;padding:11px 13px}
+#dup10 .meta11{display:flex;gap:6px 9px;align-items:center;flex-wrap:wrap;color:#536780;font-size:12px;margin:2px 0 3px}
+#dup10 .age11{font-weight:700;background:var(--tint);color:var(--ink);padding:2px 8px;border-radius:7px}
+#dup10 .meta11 b{color:#283c59;font-weight:650}
+#dup10 .name10{font-weight:600}
+#dup10 .line10{font-variant-numeric:tabular-nums}
+#dup10 #sum11{font-size:13px;line-height:1.4;border-radius:12px;margin-top:12px;background:#f0f5ff;color:#344d71;padding:11px 14px;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+#dup10 #sum11>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;overflow-wrap:anywhere}
+#dup10 #sum11 b{white-space:nowrap}
+#dup10 #sum11 #scope11{color:#425d84;font-weight:650;font-size:12px}
+#dup10 #sum11 .total11{padding-top:7px;margin-top:3px;border-top:1px solid #d2dff5;color:#093990;font-size:14px;font-weight:700}
+#dup10 #note11{font-size:13px;color:#435876;text-align:left;margin:10px 2px 0;line-height:1.45}
+#dup10 #note11 b{font-weight:700;color:#163c79}
+#dup10 .actions10{margin-top:13px;gap:8px}
+@media(max-height:700px){#dup10 .alert10{width:36px;height:36px;margin-bottom:5px}#dup10 .alert10 svg{width:24px}#dup10 .handle10{margin-bottom:6px}#dup10 .inner10{padding-top:9px}#dup10 .actions10 button{min-height:44px;padding:8px 10px}}
+</style>
+<dialog id="dup10" aria-labelledby="dup10Title" aria-describedby="dup10Desc">
+ <div class="inner10">
+  <div class="handle10"></div>
+  <button id="dup10Close" type="button" aria-label="Tutup dan kembali ke formulir"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  <div class="alert10"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.27 4a2 2 0 0 1 3.46 0l8.05 14a2 2 0 0 1-1.73 3H3.95a2 2 0 0 1-1.73-3zM12 9v4m0 3.5v.25"/></svg></div>
+  <h2 id="dup10Title" tabindex="-1" autofocus>Permintaan serupa ditemukan</h2>
+  <p id="dup10Desc"></p>
+  <div id="dup10List"></div>
+  <div id="sum11" aria-live="polite" aria-atomic="true">
+   <div id="scope11" hidden></div>
+   <div><span>Permintaan aktif</span><b id="active11"></b></div>
+   <div><span>Permintaan baru</span><b id="new11"></b></div>
+   <div class="total11"><span>Total jika dilanjutkan</span><b id="total11"></b></div>
+  </div>
+  <p id="note11"></p>
+  <div class="actions10">
+    <button type="button" id="dup10View">Lihat permintaan</button>
+    <button type="button" id="dup10Continue">Tetap lanjutkan</button>
+  </div>
+ </div>
+</dialog>
+<script>
+window.emosConfirmOut10=(()=>{
+  const el=id=>document.getElementById(id),box=el('dup10'),list=el('dup10List');
+  const phases={sto:'Menunggu STO',manifest:'Menunggu manifest',koreksi:'Perlu koreksi'};
+  const date=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
+  let chosen=null,backdrop=false;
+  function item(parent,tag,style,value){
+    const n=document.createElement(tag);
+    if(style)n.className=style;
+    if(value!=null)n.textContent=value;
+    parent.append(n);
+    return n;
+  }
+  el('dup10Close').onclick=()=>box.close('back');
+  el('dup10View').onclick=()=>box.close('view');
+  el('dup10Continue').onclick=()=>box.close('continue');
+  box.addEventListener('pointerdown',e=>backdrop=e.target===box);
+  box.addEventListener('click',e=>{if(backdrop&&e.target===box)box.close('back');backdrop=false});
+  const names={today:'Potensi permintaan ganda',recent:'Permintaan masih diproses',old:'Permintaan belum selesai'};
+  const dayWIB=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'});
+  const key=value=>String(value??'').trim().replace(/^0+(?=\d+$)/,'');
+  const pcs=value=>value.toLocaleString('id-ID')+' pcs';
+  const band=age=>age===0?'today':age<=3?'recent':'old';
+  const when=age=>age===0?'Hari ini':age===1?'Kemarin':age+' hari lalu';
+  function days(r){
+    if(Number.isInteger(r.usia))return Math.max(0,r.usia);
+    // Kompatibel dengan respons 10B yang belum menyertakan usia.
+    return Math.max(0,Math.round((Date.parse(dayWIB.format(new Date()))-Date.parse(r.tanggal))/86400000));
+  }
+  function totals(rows,field){
+    const out=new Map();
+    for(const r of rows){
+      const sku=key(r[field]);
+      out.set(sku,(out.get(sku)||0)+Number(r.qty));
+    }
+    return out;
+  }
+  return (rows,changed,items)=>{
+    if(box.open||!Array.isArray(rows)||!rows.length||!Array.isArray(items)||!items.length||
+      items.some(r=>!r||!key(r.noSku)||!Number.isSafeInteger(Number(r.qty))||Number(r.qty)<=0)||
+      rows.some(r=>!r||!/^OUT-.+/.test(r.nomor)||!/^\d{4}-\d\d-\d\d$/.test(r.tanggal)||
+        !Number.isFinite(Date.parse(r.tanggal))||!Object.hasOwn(phases,r.tahap)||
+        !Number.isSafeInteger(Number(r.qty))||Number(r.qty)<=0))
+      throw Error('Daftar permintaan belum sesuai. Muat ulang EMOS untuk memeriksa kembali.');
+    // Hanya untuk tampilan. Draf asli tetap dikirim dengan UUID dan qty sendiri.
+    const active=totals(rows,'sku'),draft=totals(items,'noSku');
+    if(rows.some(r=>!draft.has(key(r.sku))))throw Error('SKU permintaan berbeda dari formulir. Muat ulang dan periksa kembali.');
+    const multi=rows.length>1;
+    const size=[...draft.values()].reduce((sum,n)=>sum+n,0);
+    el('dup10Desc').textContent=(changed?'Daftar berubah. Periksa kembali. ':'')+
+      (multi?rows.length+' kecocokan di site ini. Pilih satu untuk melihat detailnya.':'Masih ada permintaan aktif untuk SKU ini di site Anda.');
+    function select(r,card){
+      chosen=r;
+      if(multi)for(const part of list.children)part.setAttribute('aria-pressed',String(part===card));
+      box.dataset.age=card.dataset.age;
+      el('dup10Title').textContent=names[card.dataset.age];
+      const sku=key(r.sku),before=active.get(sku),extra=draft.get(sku);
+      const scope=el('scope11');
+      scope.hidden=!multi&&draft.size===1;
+      scope.textContent='Ringkasan SKU '+r.sku;
+      el('active11').textContent=pcs(before);
+      el('new11').textContent=pcs(extra);
+      el('total11').textContent=pcs(before+extra);
+      const note=el('note11');
+      note.replaceChildren();
+      item(note,'b','',draft.size===1?'OUT baru berisi '+pcs(extra)+'. ':'OUT baru berisi '+draft.size+' SKU ('+pcs(size)+'). ');
+      note.append('STO dan manifest diisi terpisah untuk setiap OUT.');
+    }
+    list.replaceChildren();
+    for(const r of rows){
+      const card=item(list,multi?'button':'div','card10'),age=days(r);
+      card.dataset.age=band(age);
+      if(multi){
+        card.type='button';
+        card.onclick=()=>select(r,card);
+      }
+      item(card,'strong','',r.nomor);
+      const meta=item(card,'span','meta11');
+      item(meta,'span','age11',when(age));
+      item(meta,'span','',date.format(new Date(r.tanggal+'T00:00:00+07:00')));
+      const who=item(meta,'span','','Peminta ');
+      item(who,'b','',String(r.peminta||'').trim()||'Belum tersedia');
+      item(card,'span','name10',r.nama||'Artikel');
+      item(card,'span','sku10','SKU '+r.sku);
+      const line=item(card,'span','line10');
+      item(line,'b','',pcs(Number(r.qty)));
+      item(line,'span',r.tahap==='koreksi'?'fix10':'',phases[r.tahap]);
+    }
+    select(rows[0],list.firstElementChild);
+    box.returnValue='';
+    box.showModal();
+    box.scrollTop=0;list.scrollTop=0;
+    return new Promise(resolve=>box.addEventListener('close',()=>{
+      const result={action:box.returnValue,row:chosen};
+      chosen=null;list.replaceChildren();
+      resolve(result);
+    },{once:true}));
+  };
+})();
+</script>
+
 <template id="meruyaSkin"><style> :host{
   display:block;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   --ink:#121d34;--muted:#556983;--brand:var(--mpi-blue);--edge:#dfe6f1;
@@ -5452,7 +5658,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 #rtList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:16px;align-items:start}
 #rt .rt-card{overflow:hidden;min-width:0;overflow-wrap:anywhere}
 #rt .rt-card header{padding:16px 17px 13px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px 9px}
-#rt .rt-card h3{font-weight:730;font-size:16px;color:#113a87;letter-spacing:-.027em;line-height:1.4}
+#rt .rt-card h3{overflow-wrap:anywhere;font-weight:730;font-size:16px;color:#113a87;letter-spacing:-.027em;line-height:1.4}
 #rt .rt-card header p{color:var(--grey);font-size:12.5px;margin-top:3px}
 #rt .rt-badge{font-weight:680;font-size:12px;letter-spacing:-.015em;border-radius:7px;width:fit-content;gap:5px;padding:5px 9px;color:var(--grey);background:#edf1f7;white-space:nowrap}
 #rt .rt-badge i{height:6px;width:6px;border-radius:100%;background:currentColor}
@@ -5670,7 +5876,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
     'form-datang':{panel:'formDatangBarang',category:3},
   };
   const siteTracking=['tracking-retur','route','Tracking Retur / EA'];
-  let currentCode='',receiptFilter='';
+  let currentCode='',receiptFilter='',outMonth10='';
   const pages=Object.fromEntries([...tabs,...formNav,siteTracking].map(([key,,text])=>[key,text]));
   const state={page:'dashboard',range:'7',heroCategory:0,latest:-1,latestLimit:5,recap:-1,day:today,rows:[],ready:false,error:false,menu:false};
   const q=sel=>root.querySelector(sel);
@@ -6314,12 +6520,16 @@ function review(){
  }
  if(correction&&!reason)return error('Isi alasan agar koreksi bisa ditelusuri.',el.reason);
  const chosen=rows.filter(x=>ids.includes(x.id));
+ if(mode==='out'&&(chosen.length!==ids.length||chosen.some(x=>x.request!==r.request||x.shipment!==r.shipment||x.site!==r.site||x.day!==r.day))){
+   return error('Pilih artikel dari satu nomor OUT untuk mengisi STO dan manifest.',el.sto||el.reason);
+ }
  const changes=[['sto','STO'],['second',other]].filter(([k])=>flag?k===ctx.bad:r[k]!==ctx[k]);
  const diff=changes.map(([k,n])=>'<div><small>No. '+n+'</small><span>'+esc(fallback(r[k]))+'</span>'+ico('arrow',16)+'<b>'+esc(flag?'Perlu koreksi':ctx[k])+'</b></div>').join('');
 
  const confirmOut=r.pending&&!flag&&!!ctx.second;
  const effect=r.pending&&!flag?(confirmOut?'Manifest mencatat '+total(chosen)+' pcs keluar. Stok EMOS tetap mengikuti data toko.':'STO tersimpan tanpa alokasi. Permintaan tetap terbuka untuk manifest.'):r.posted&&!flag?'Jumlah dokumen tetap '+total(chosen)+' pcs. Stok sudah diperbarui dari CSV dan tidak akan dipotong lagi.':mode==='out'&&!flag&&!r.second&&(!r.sto||ctx.second)?(ctx.second?'Manifest pertama menandai barang keluar dan mengurangi total stok sesuai jumlah terpilih.':'STO memindahkan alokasi ke In Process.'):'Perubahan ini tidak mengubah jumlah stok.';
  dialog.innerHTML=heading('Tinjau perubahan')+'<div class="body"><h3>'+esc(r.store)+' · '+total(chosen)+' pcs</h3>'+
+  (mode==='out'&&!flag?'<p class="tip">STO dan manifest hanya berlaku untuk <b>'+esc(r.shipment)+'</b>.</p>':'')+
   chosen.map(x=>'<div class="item"><span class="sku">'+esc(x.sku)+'</span><b>'+x.qty+' pcs</b></div>').join('')+
   '<div class="diff">'+diff+(reason?'<div><small>Alasan</small>'+esc(reason)+'</div>':'')+'</div><p class="tip">'+effect+'</p>'+
   (confirmOut?'<label class="pick"><input type="checkbox" id="confirmStore"><span>Saya sudah memeriksa di sistem toko bahwa '+total(chosen)+' pcs ini benar-benar keluar.</span></label>':'')+
@@ -7458,8 +7668,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     function leave(){
       stop();ui.remove();ui.replaceChildren();signature='';groups=[];last=0;term='';filter='semua';expanded.clear();
     }
-    function mount(target,code,number=''){
-      leave();site=String(code);month=nowPeriod=calendarDate.format(new Date()).slice(0,7);
+    function mount(target,code,number='',wantedMonth=''){
+      leave();site=String(code);nowPeriod=calendarDate.format(new Date()).slice(0,7);
+      month=wantedMonth||nowPeriod;
       term=number;limit=12;
       ui.innerHTML='<div class="rt-controls"><div class="rt-datebar"><label>'+icon('calendar',17)+'<select id="rtMonth" aria-label="Bulan transaksi"><option value="'+month+'">'+safe(monthLabel(month))+'</option></select>'+icon('chevron',14)+'</label>'+
         '<button type="button" data-reload id="rtReload">'+icon('refresh',16)+'Muat ulang</button></div>'+
@@ -7551,7 +7762,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     }
     if(isTrack){
       q('#status').replaceChildren();
-      tracker.mount(q('#view'),currentCode,receiptFilter);receiptFilter='';return;
+      tracker.mount(q('#view'),currentCode,receiptFilter,outMonth10);receiptFilter='';outMonth10='';return;
     }
     if(state.page==='data'&&!siteMode){
       q('#status').replaceChildren();
@@ -7803,7 +8014,16 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     historyState.filters[historyState.tab][name]=e.target.value;
     refreshHistoryTable();
   });
-  window.meruyaPanel={load,go,setupSiteNavigation,skuOrderCode,
+  function openExistingOut(number,day){
+    if(window.Meruya.siteMode){
+      outMonth10=day.slice(0,7);
+      go('tracking-retur',number);
+    }else{
+      historyState.filters[0]={text:number};
+      go('activity',0);
+    }
+  }
+  window.meruyaPanel={load,go,setupSiteNavigation,skuOrderCode,openExistingOut,
     home:()=>go('dashboard'),error:()=>{state.loading=false;state.error=true;draw()}};
   host.dataset.ready='true';
   scheduleMidnight();
@@ -8566,6 +8786,12 @@ function renderDashboardReturIn(records) {
     const pools = new Map();
     const rows = [...document.querySelectorAll('#artikelListContainer .artikel-row')];
     const key = row => (row.querySelector('[name="sku[]"]')?.value || '').trim().replace(/^0+(?=\d)/,'');
+    const note10=byId('out10Info');
+    if(note10){
+      const skus10=new Set(rows.map(key).filter(Boolean));
+      note10.hidden=skus10.size<2;
+      note10.textContent=note10.hidden?'':skus10.size+' SKU dalam satu kiriman. Nomor OUT mengikuti SKU pertama ('+skus10.values().next().value+').';
+    }
     for (const row of rows) {
       const data=binData.get(row);
       if(data && !pools.has(key(row))) pools.set(key(row),data.map(b=>({...b,left:Number(b.available)})));
@@ -9059,6 +9285,7 @@ function renderDashboardReturIn(records) {
     }
     showSuccessNotification(type+' · Site '+payload.kodeSite,[
       ['doc','No. transfer',nomorTransfer],
+      tab===0&&unique.size>1&&['box','Acuan nomor', 'SKU pertama · '+payload.items[0].noSku],
       !!payload.pendingNol&&['rows','Pending tanpa alokasi',receiptNumber(payload.pendingNol)+' baris · Stok tetap'],
       ['doc','No. STO',payload.noSto],
       ['rows','Jumlah SKU',receiptNumber(unique.size)+' SKU'],
@@ -9387,19 +9614,27 @@ function renderDashboardReturIn(records) {
       ekspedisi: byId("returEkspedisi")?.value || "-"
     };
 
+    const form10=byId('formRetur');
+    form10.inert=true;
+    form10.setAttribute('aria-busy','true');
+    const release10=()=>{
+      form10.inert=false;
+      form10.removeAttribute('aria-busy');
+      if(btn){btn.disabled=false;btn.innerText='Simpan retur';}
+    };
     runServer(
       "addRecord",
       [payload],
       function(res) {
+        release10();
+        if(res?.dibatalkan){
+          if(btn?.getClientRects().length)btn.focus({preventScroll:true});
+          return;
+        }
         if (res?.success) {
           showItemReceipt('Retur Out / EA',0,{...payload,pendingNol:res.pendingNol},[],res.nomorTransfer);
         } else {
           alert(res?.message || "Data Retur / EA gagal disimpan.");
-        }
-
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = "Simpan retur";
         }
 
         if (res?.success) {
@@ -9419,11 +9654,8 @@ function renderDashboardReturIn(records) {
         }
       },
       function(err) {
+        release10();
         alert("Gagal menyimpan Retur: " + (err?.message || err));
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = "Simpan retur";
-        }
       }
     );
   }
