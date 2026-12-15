@@ -5952,6 +5952,8 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 #mxTrialCheck{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#38516d;margin-top:12px}
 #mxTrialCheck button{min-height:43px}
 .mx-trial-note{font-size:13px;color:#425571;margin:12px 0}
+#mxForm .mx-check12a{display:flex;align-items:center;gap:10px;line-height:1.45;min-height:46px;font-size:14px;font-weight:600;margin:10px 0;color:#18365a;cursor:pointer}
+#mxForm .mx-check12a input[type=checkbox]{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;flex:none;accent-color:#0c3b93;margin:0;padding:0}
 #mxTrialWord{margin-top:6px;letter-spacing:.07em}
 #mxTrialWord:focus{outline:2px solid #163fa7;outline-offset:1px}
 .mx-confirm .mx-red:disabled{cursor:not-allowed;background:#eceff5;border-color:#dce2ed;color:#58677f;opacity:1}
@@ -7405,20 +7407,28 @@ function review(){
     const groupFor=r=>records().filter(x=>x.k===r.k&&orderKey(x)===orderKey(r)&&active(x));
     // Lihat Riwayat tetap bisa digunakan bila pemasangan SQL 07 belum selesai.
     const isTrial=r=>r.k===0&&current(r)&&cancelled(r)&&r.source.statusStok==='DIBATALKAN'&&
-      !!r.source.nomorTransfer&&!!r.source.emosBatalUji&&!r.source.emosKeluarToko&&!r.source.emosPendingNol;
+      !!r.source.nomorTransfer&&!r.source.emosKeluarToko&&!r.source.emosPendingNol&&
+      (!!r.source.emosBatalUji||(missing(r.source.noSto)&&missing(r.source.noManifest)&&!r.source.dokumenPeriksa));
     const trash='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1.2 14a1 1 0 0 0 1 1h9.6a1 1 0 0 0 1-1L19 6M10 10v7m4-7v7"/></svg>';
     async function checkTrial(entry){
       const r=entry.rows[0],slot=dialog.querySelector('#mxTrialCheck');
       if(!slot||!isTrial(r))return;
       try{
-        const v=await window.Meruya.call('hapusUji',[id(r),Number(r.source.matchKey),{aksi:'cek'}]);
+        const alokasi=!r.source.emosBatalUji;
+        const v=await window.Meruya.call('hapusUji',[id(r),Number(r.source.matchKey),alokasi?{aksi:'cek',jalur:'alokasi'}:{aksi:'cek'}]);
         if(session!==entry||!dialog.open)return;
+        if(alokasi&&v?.alokasi!==true){
+          slot.textContent='Pembatalan sudah tercatat. Riwayat tetap disimpan.';
+          return;
+        }
+        if(!alokasi&&v?.alokasi)throw Error('Jalur pembatalan berubah. Muat ulang Riwayat.');
         if(!v?.kunci||v.id!==id(r)||v.nomor!==transferCode(r)||v.sku!==String(r.ref)||
            Number(v.qty)!==r.qty||Number(v.baris)!==Number(r.source.baris))throw Error('Detail berubah. Muat ulang Riwayat.');
         entry.receipt=v;
-        slot.innerHTML='<span>Stok sudah dikembalikan.</span>'+button('purge',trash+' Hapus permanen',id(r),'mx-danger');
+        slot.innerHTML=(alokasi?'<span>Alokasi sudah dilepas. Hapus hanya jika ini transaksi percobaan.</span>':'<span>Stok sudah dikembalikan.</span>')+button('purge',trash+' Hapus permanen',id(r),'mx-danger');
       }catch(e){
-        if(session===entry&&dialog.open)slot.textContent=e.message||'Pemeriksaan belum berhasil. Buka kembali Detail.';
+        if(session===entry&&dialog.open)slot.textContent=(!r.source.emosBatalUji&&/EMOS 06/.test(e.message||''))?
+          'Pembatalan sudah tercatat. SQL 12A belum aktif.':e.message||'Pemeriksaan belum berhasil. Buka kembali Detail.';
       }
     }
     function confirmTrial(key){
@@ -7430,26 +7440,31 @@ function review(){
         '<button type="button" class="mx-btn" data-mx="close" aria-label="Tutup">'+icon('close',19)+'</button></div>'+
         '<form id="mxForm" autocomplete="off"><div class="mx-focus"><div class="mx-item">'+article(r)+'<small>'+shortSite(r)+'</small></div><div class="mx-info">'+qty(r)+badge(r)+'</div></div>'+
         '<dl class="mx-data"><div class="mx-order-number"><dt>Nomor transfer · Baris '+Number(v.baris)+'</dt><dd>'+escape(v.nomor)+'</dd></div>'+
-        '<div><dt>No. STO</dt><dd>'+printable(r.source.noSto)+'</dd></div><div><dt>No. manifest</dt><dd>'+printable(r.source.noManifest)+'</dd></div></dl>'+
-        '<p class="mx-hint warn" id="mxTrialWarning">Baris ini akan dihapus dari transaksi dan Riwayat EMOS. Tindakan ini tidak bisa diurungkan.</p>'+
-        '<p class="mx-trial-note"><b>Stok tetap sama.</b> Stok sudah dikembalikan saat pembatalan. Baris lain tetap ada. Catatan audit internal tetap disimpan.</p>'+
+        (v.alokasi?'<div><dt>Tanggal</dt><dd>'+escape(date(r))+'</dd></div><div><dt>Tahap stok</dt><dd>Alokasi dilepas</dd></div>':
+          '<div><dt>No. STO</dt><dd>'+printable(r.source.noSto)+'</dd></div><div><dt>No. manifest</dt><dd>'+printable(r.source.noManifest)+'</dd></div>')+'</dl>'+
+        '<p class="mx-hint warn" id="mxTrialWarning">Retur ini akan dihapus permanen dari transaksi, Riwayat, dan Tracking. Tindakan ini tidak bisa diurungkan.</p>'+
+        '<p class="mx-trial-note"><b>Stok tetap sama.</b> Retur lain dan catatan audit internal tetap disimpan.</p>'+
+        (v.alokasi?'<label class="mx-check12a"><input type="checkbox" name="uji" required><span>Saya memastikan retur ini hanya percobaan.</span></label>':'')+
         '<label for="mxTrialWord">Ketik HAPUS untuk konfirmasi</label>'+
         '<input id="mxTrialWord" name="ketik" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="mxTrialWarning" required>'+
         '<p role="alert" id="mxError"></p><div class="mx-confirm">'+button('detail','Kembali',key)+
         '<button class="mx-btn mx-red" type="submit" disabled>'+trash+' Hapus permanen</button></div></form>';
       const input=dialog.querySelector('#mxTrialWord'),send=dialog.querySelector('[type=submit]');
-      input.addEventListener('input',()=>{if(!busy)send.disabled=input.value.trim().toUpperCase()!=='HAPUS'});
+      const ack=dialog.querySelector('[name="uji"]');
+      const sync=()=>{if(!busy)send.disabled=input.value.trim().toUpperCase()!=='HAPUS'||(!!v.alokasi&&!ack?.checked)};
+      input.addEventListener('input',sync);ack?.addEventListener('change',sync);
       dialog.scrollTop=0;
       dialog.querySelector('[data-mx="close"]').focus({preventScroll:true});
     }
     async function deleteTrial(entry,form){
       const r=entry.rows[0],v=entry.receipt,ketik=form.elements.ketik.value.trim().toUpperCase();
       if(entry!==session||busy||!isTrial(r)||v.id!==id(r)||ketik!=='HAPUS'||entry.sent||window.Meruya.siteMode)return;
+      if(v.alokasi&&!form.elements.uji?.checked)return;
       const error=form.querySelector('#mxError'),submit=form.querySelector('button[type=submit]');
       if(byIdRow(v.id)!==r){error.textContent='Data berubah. Buka kembali Detail.';return}
       busy=true;entry.sent=true;dialog.inert=true;submit.disabled=true;submit.textContent='Menghapus…';
       try{
-        const result=await window.Meruya.call('hapusUji',[v.id,Number(r.source.matchKey),{aksi:'hapus',nomor:v.nomor,kunci:v.kunci,ketik}]);
+        const result=await window.Meruya.call('hapusUji',[v.id,Number(r.source.matchKey),{aksi:'hapus',nomor:v.nomor,kunci:v.kunci,ketik,...(v.alokasi?{jalur:'alokasi',uji:true}:{})}]);
         if(result?.status!=='DIHAPUS'||result.id!==v.id||result.nomor!==v.nomor)throw Error('Hasil belum terkonfirmasi.');
       }catch(e){
         busy=false;dialog.inert=false;submit.textContent='Perlu diperiksa';form.elements.ketik.disabled=true;
@@ -7491,7 +7506,7 @@ function review(){
         (list.length>1&&list.every(editable)?button('semua-batal','Batalkan semua yang terbuka ('+list.length+')',id(r),'mx-danger'):'')+'</div>';
       return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+((k==='Pesanan'||k==='No. transfer')?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+(k==='Ekspedisi'&&r.k===0?window.EmosCourier.badge(v):escape(v))+'</dd></div>').join('')+'</dl>'+
         (r.k<2&&current(r)&&!cancelled(r)?'<div class="mx-actions">'+button('open-doc',a.dokumenPeriksa?'Koreksi nomor':'Transfer Management',id(r),'mx-primary')+'</div>':'')+
-        (isTrial(r)?'<div id="mxTrialCheck" role="status">Memeriksa bukti pengembalian stok…</div>':tools)+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
+        (isTrial(r)?'<div id="mxTrialCheck" role="status">Memeriksa riwayat pembatalan…</div>':tools)+'<div class="mx-log"><b>Riwayat perubahan</b><div id="mxLog">Memuat…</div><div>Dicatat · '+(when(a.dibuat)||escape(date(r)))+'</div></div>';
     }
     function editFields(entry){
       const {rows,action}=entry,r=rows[0],a=r.source;
