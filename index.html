@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="13D">
+  <meta name="emos-display" content="13D.1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -6406,7 +6406,7 @@ window.EmosProducts=(()=>{
   'use strict';
   const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const photoBase='https://d1yutv2xslo29o.cloudfront.net/product/variant/';
-  const officialColor={"DGR":"DARK GREY","OLI":"OLIVE","BLK":"BLACK","NAVY":"NAVY","NOC":"NO COLOUR","GRE":"GREEN","BLU":"BLUE","GRY":"GREY","DBR":"DARK BROWN","BRW":"BROWN","SIL":"SILVER","YEL":"YELLOW","LIM":"LIME","RED":"RED","ORA":"ORANGE","DBL":"DARK BLUE","MUS":"MUSTARD","DAO":"DARK OLIVE","KHK":"KHAKI","CRE":"CREAM","DOL":"DEEP OLIVE","TER":"TERRACOTTA","PUR":"PURPLE","TUR":"TURQUOIS","MAR":"MAROON","FBL":"FULL BLACK","MGY":"MISTY GREY","PNK":"PINK","BLN":"BLUE NIGHTS","TOS":"TOSCA","MON":"MOONLESS NIGHT","LGY":"LIGHT GREY","TAN":"TAN","LGE":"LIGHT GREEN","OWH":"OFF WHITE","MAG":"MAGENTA","MIN":"MINT","JBL":"JET BLACK","TEA":"TEAL","DGN":"DARK GREEN","LBR":"LIGHT BROWN","WHT":"WHITE","BGE":"BOTTLE GREEN","BLD":"BLACK DOFF","LBL":"LIGHT BLUE","LIL":"LILAC","BEI":"BEIGE","DSB":"DUSTY BLUE","CAM":"CAMEL","BLQ":"BLUE QUARTZ","DTG":"DUSTY GREEN","FUC":"FUCHSIA","MAD":"MAROON DOFF","SVC":"SHAVED CHOCOLATE","DTE":"DEEP TEAL","DPI":"DUSTY PINK","DNA":"DARK NAVY","SGE":"SAGE","PYL":"PALE YELLOW","BSD":"BLACK SOLID","GBR":"GOLDEN BROWN","DEB":"DENIM BLUE","DEN":"DENIM NAVY","SBL":"SKY BLUE","CLY":"CLAY","ALM":"ALMOND MILK","PEC":"PEACH","TAU":"TAUPE","DPU":"DARK PURPLE","BUR":"BURGUNDY","DDE":"DARK DENIM","VIO":"VIOLET","ARM":"ARMY","MAU":"MAUVE","CLB":"CLASSIC BLUE","BRZ":"BRONZE","BWR":"BRIGHT WHITE","TRA":"TRANSPARENT","GRN":"GREEN","BRN":"BROWN","KHA":"KHAKI","YLW":"YELLOW","ORG":"ORANGE"};
+  const officialColor={"FLO":"FLAME ORANGE","DGR":"DARK GREY","OLI":"OLIVE","BLK":"BLACK","NAVY":"NAVY","NOC":"NO COLOUR","GRE":"GREEN","BLU":"BLUE","GRY":"GREY","DBR":"DARK BROWN","BRW":"BROWN","SIL":"SILVER","YEL":"YELLOW","LIM":"LIME","RED":"RED","ORA":"ORANGE","DBL":"DARK BLUE","MUS":"MUSTARD","DAO":"DARK OLIVE","KHK":"KHAKI","CRE":"CREAM","DOL":"DEEP OLIVE","TER":"TERRACOTTA","PUR":"PURPLE","TUR":"TURQUOIS","MAR":"MAROON","FBL":"FULL BLACK","MGY":"MISTY GREY","PNK":"PINK","BLN":"BLUE NIGHTS","TOS":"TOSCA","MON":"MOONLESS NIGHT","LGY":"LIGHT GREY","TAN":"TAN","LGE":"LIGHT GREEN","OWH":"OFF WHITE","MAG":"MAGENTA","MIN":"MINT","JBL":"JET BLACK","TEA":"TEAL","DGN":"DARK GREEN","LBR":"LIGHT BROWN","WHT":"WHITE","BGE":"BOTTLE GREEN","BLD":"BLACK DOFF","LBL":"LIGHT BLUE","LIL":"LILAC","BEI":"BEIGE","DSB":"DUSTY BLUE","CAM":"CAMEL","BLQ":"BLUE QUARTZ","DTG":"DUSTY GREEN","FUC":"FUCHSIA","MAD":"MAROON DOFF","SVC":"SHAVED CHOCOLATE","DTE":"DEEP TEAL","DPI":"DUSTY PINK","DNA":"DARK NAVY","SGE":"SAGE","PYL":"PALE YELLOW","BSD":"BLACK SOLID","GBR":"GOLDEN BROWN","DEB":"DENIM BLUE","DEN":"DENIM NAVY","SBL":"SKY BLUE","CLY":"CLAY","ALM":"ALMOND MILK","PEC":"PEACH","TAU":"TAUPE","DPU":"DARK PURPLE","BUR":"BURGUNDY","DDE":"DARK DENIM","VIO":"VIOLET","ARM":"ARMY","MAU":"MAUVE","CLB":"CLASSIC BLUE","BRZ":"BRONZE","BWR":"BRIGHT WHITE","TRA":"TRANSPARENT","GRN":"GREEN","BRN":"BROWN","KHA":"KHAKI","YLW":"YELLOW","ORG":"ORANGE"};
   let publicCatalog=null;
   function catalog(){
     if(publicCatalog===null){
@@ -8013,7 +8013,7 @@ function displayPage13(fetchRows){
  const fmt=n=>n==null?'—':n.toLocaleString('id-ID');
  const icons={reload:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',csv:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',arrow:'m6 9 6 6 6-6',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0'};
  const svg=k=>'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
- const colors=new Map(Object.entries({GRE:'#398454',YEL:'#efc333',BRW:'#925832',KHK:'#bca87e',DGR:'#4c5559',OWH:'#f7f4ea',ORA:'#e78631',OLI:'#757647',GRY:'#90979e',NAVY:'#1a315b',BLK:'#1a202b',WHT:'#fff',RED:'#ba2b40',BLU:'#3971c7',BRN:'#885837',GRN:'#308254',KHA:'#c4b185',ORG:'#eb8223',YLW:'#f3c64d',PNK:'#e695b2',PUR:'#8966ba',BEI:'#e4cfab'}));
+ const colors=new Map(Object.entries({FLO:'#ff602e',GRE:'#398454',YEL:'#efc333',BRW:'#925832',KHK:'#bca87e',DGR:'#4c5559',OWH:'#f7f4ea',ORA:'#e78631',OLI:'#757647',GRY:'#90979e',NAVY:'#1a315b',BLK:'#1a202b',WHT:'#fff',RED:'#ba2b40',BLU:'#3971c7',BRN:'#885837',GRN:'#308254',KHA:'#c4b185',ORG:'#eb8223',YLW:'#f3c64d',PNK:'#e695b2',PUR:'#8966ba',BEI:'#e4cfab'}));
  const labels={missing:'Belum display',shown:'Sudah display',review:'Perlu cek'};
  let active=false,seq=0,data=null,tab='missing',page=0,items=[],n=0;
  const limit=16;
