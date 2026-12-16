@@ -1,0 +1,297 @@
+name: EMOS - Foto produk
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/foto-emos.yml'
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+    inputs:
+      produk:
+        description: 'Opsional. Tautan produk EIGER untuk dicek langsung. Kosongkan untuk antrean harian.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+concurrency:
+  group: foto-emos-14j
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'bayush13/EMOS'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Baca katalog awal dan hasil terakhir
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q -b emos-foto cache
+          cd cache
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:index.html > ../base.html
+          git ls-remote --heads origin refs/heads/emos-foto > ../branch.txt
+          if test -s ../branch.txt; then
+            git fetch -q --no-tags --depth=1 origin refs/heads/emos-foto
+            git reset --soft FETCH_HEAD
+            git read-tree HEAD
+            git show HEAD:katalog.json > katalog.json
+            git show HEAD:giliran.json > giliran.json
+          fi
+      - name: Cocokkan produk publik per SKU dan warna
+        shell: bash
+        env:
+          PRODUCT: ${{ inputs.produk }}
+        run: |
+          python3 - <<'PY'
+          """EMOS 14J. Read public product pages only. No store data or API keys."""
+          import os, re, time, json, html, gzip, hashlib, datetime, urllib.request as net
+          from urllib.parse import urlsplit, quote_plus, quote
+          from urllib.error import HTTPError, URLError
+          from urllib.robotparser import RobotFileParser
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          ORIGIN='https://www.eigeradventure.com'
+          CDN='https://d1yutv2xslo29o.cloudfront.net/product/variant/'
+          AGENT='EMOSPhotoCatalog'
+          SLUG=r'[a-zA-Z0-9_-]{1,180}'
+          COLOR=r"[A-Z0-9][A-Z0-9 _./&'+()-]{0,60}"
+          MAX_CALLS=132
+          calls=0
+          last=0
+          rules=None
+          class Stop(Exception): pass
+          class NoRedirect(net.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          reader=net.build_opener(NoRedirect())
+          def get(path):
+              global calls,last
+              if not path.startswith(('/d/','/sitemap-pdp-','/robots.txt')) or '..' in path: raise ValueError('jalur')
+              if path!='/robots.txt' and (not rules or not rules.can_fetch(AGENT,ORIGIN+path)): raise ValueError('robots')
+              if calls>=MAX_CALLS: raise Stop('Batas akses tercapai')
+              time.sleep(max(0,1.3-(time.monotonic()-last)))
+              last=time.monotonic()
+              calls+=1
+              req=net.Request(ORIGIN+path,headers={'User-Agent':AGENT+'/14J (+https://github.com/bayush13/EMOS)','Accept-Encoding':'gzip'})
+              try:
+                  with reader.open(req,timeout=14) as response:
+                      stream=gzip.GzipFile(fileobj=response) if response.headers.get('Content-Encoding')=='gzip' else response
+                      raw=stream.read(3400001)
+                      if len(raw)>3400000: raise ValueError('halaman terlalu besar')
+                      return raw.decode('utf-8')
+              except HTTPError as e:
+                  if e.code in (401,403,429): raise Stop('Akses EIGER dibatasi, coba lain waktu.') from None
+                  raise
+
+          def slugs(text,pattern):
+              if '<!DOCTYPE' in text.upper(): raise ValueError('format sitemap')
+              out=[]
+              for loc in ET.fromstring(text).iter():
+                  if loc.tag.split('}')[-1]!='loc': continue
+                  m=re.fullmatch(re.escape(ORIGIN)+pattern,(loc.text or '').strip())
+                  if m:out.append(m[1])
+              return list(dict.fromkeys(out))
+
+          def target_slug(text):
+              if not text:return ''
+              if re.fullmatch(SLUG,text):return text
+              u=urlsplit(text)
+              m=re.fullmatch(r'/(?:id/)?d/('+SLUG+r')/?',u.path)
+              if u.scheme!='https' or u.netloc!='www.eigeradventure.com' or not m:
+                  raise SystemExit('Gunakan tautan produk resmi https://www.eigeradventure.com/d/... atau kosongkan.')
+              return m[1]
+
+          def image_path(attrs):
+              for k in ('imageWeb','image'):
+                  link=attrs.get(k) or ''
+                  if not link.startswith(CDN):continue
+                  path=link[len(CDN):]
+                  if not re.fullmatch(r'(?:media/(?:web/)?|photo/)[a-zA-Z0-9_ .-]{1,200}\.(?:jpg|jpeg|webp|png)',path,re.I) or '..' in path:continue
+                  if path.startswith('media/web/'):
+                      filename=path.split('/')[-1]
+                      return [filename,int(attrs.get('imageWebSmall')==CDN+'media/web/small/'+filename)]
+                  return [path,0]
+              return None
+
+          def image_ok(path):
+              global calls,last
+              if calls>=MAX_CALLS:return False
+              url=CDN+quote(path if '/' in path else 'media/web/'+path,safe='/')
+              time.sleep(max(0,1.3-(time.monotonic()-last)))
+              calls+=1
+              last=time.monotonic()
+              try:
+                  with reader.open(net.Request(url,headers={'User-Agent':AGENT+'/14J (+https://github.com/bayush13/EMOS)'}),timeout=12) as res:
+                      raw=res.read(16)
+                      return res.headers.get_content_type().startswith('image/') and (raw.startswith((bytes.fromhex('ffd8ff'),bytes.fromhex('89504e470d0a1a0a'))) or (raw[:4]==b'RIFF' and raw[8:12]==b'WEBP'))
+              except HTTPError as e:
+                  if e.code==429:raise Stop('Batas CDN, coba lain waktu.') from None
+                  return False
+              except OSError:return False
+
+          def parse(page,slug):
+              found=re.search(r'<script\b[^>]*\bid=["\x27]__NEXT_DATA__["\x27][^>]*>(.*?)</script>',page,re.S|re.I)
+              if not found: raise ValueError('struktur produk berubah')
+              q=json.loads(found[1])['props']['pageProps']['dehydratedState']['queries']
+              base=['product','slug',slug]
+              data=[(x['queryKey'][3:],x['state']['data']['data']) for x in q if x.get('queryKey',[])[:3]==base and isinstance(x.get('state',{}).get('data'),dict) and 'data' in x['state']['data']]
+              prod=next((v for k,v in data if not k and v and v.get('type')=='products'),None)
+              if not prod or prod['attributes'].get('slug')!=slug:raise ValueError('produk')
+              code=str(prod['attributes']['productSku'])
+              if not re.fullmatch('[0-9]{9}',code):raise ValueError('kode')
+              photos={}
+              for keys,imgs in data:
+                  if keys[:3]!=['variants-images','colorId',''] or not isinstance(imgs,list):continue
+                  for img in imgs:
+                      if img.get('type')!='product-variant-images':continue
+                      a=img['attributes']
+                      if str(a.get('productId'))!=str(prod.get('id')):continue
+                      col=a.get('color') or {}
+                      key=str(col.get('id',''))
+                      name=str(col.get('name','')).strip().upper()
+                      path=image_path(a)
+                      if path and re.fullmatch(COLOR,name) and key.isdigit() and key not in photos:photos[key]=(name,path)
+              paths=[p[0] for n,p in photos.values()]
+              names=[n for n,p in photos.values()]
+              photos={k:(n,p) for k,(n,p) in photos.items() if paths.count(p[0])==1 and names.count(n)==1 and p[0].rsplit('/',1)[-1].split('.')[0]!=code}
+              if not photos:raise ValueError('tidak ada foto publik')
+              variants={}
+              for keys,items in data:
+                  if len(keys)<3 or keys[:2]!=['variants','colorId'] or not isinstance(items,list):continue
+                  cid=str(keys[2])
+                  if cid not in photos:continue
+                  name,path=photos[cid]
+                  ids={str(x['attributes']['sku'])[9:] for x in items if x.get('type')=='product-variants' and re.fullmatch(code+r'[0-9]{3}',str(x.get('attributes',{}).get('sku','')))}
+                  if ids:variants[name]=[''.join(sorted(ids)),*path]
+              return code,dict(photos.values()),variants
+
+          def groups(ids):return set(re.findall('[0-9]{3}',ids))
+          def merge(old,variants):
+              colors=dict(old)
+              for name,(ids,path,mini) in variants.items():
+                  keys=groups(ids)
+                  others=set().union(*(groups(v[0]) for k,v in {**colors,**variants}.items() if k!=name))
+                  if not keys or keys & others:continue
+                  if name in colors:keys.update(groups(colors[name][0]))
+                  colors[name]=[''.join(sorted(keys)),path,mini]
+              return colors
+
+          def load(name,default):
+              file=Path('cache')/name
+              return json.loads(file.read_text()) if file.exists() else default
+          def save(name,obj):
+              (Path('cache')/name).write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':'),sort_keys=True)+'\n')
+
+          def run():
+              global rules
+              target=target_slug(os.environ.get('PRODUCT','').strip())
+              text=Path('base.html').read_text()
+              catalog=json.loads(re.search(r'id="eigerVariantPhotos13C">([^<]+)</script>',text)[1])
+              if not catalog:raise SystemExit('Katalog awal EMOS tidak ditemukan.')
+              manifest=load('katalog.json',{'schema':'emos-foto-1','updates':{}})
+              if manifest.get('schema')!='emos-foto-1':raise SystemExit('Cabang emos-foto sudah terpakai.')
+              updates=manifest['updates']
+              checks=load('giliran.json',{})
+              all_items={**catalog,**updates}
+              known={v[0] for v in all_items.values() if re.fullmatch(SLUG,v[0])}
+              rules=RobotFileParser()
+              rules.parse(get('/robots.txt').splitlines())
+              if not rules.can_fetch(AGENT,ORIGIN+'/d/'):raise Stop('Akses produk tidak diizinkan.')
+              skipped=changed=ok=colors_changed=0
+              todo=[]
+              fresh=0
+              partial=False
+              issues=(ValueError,KeyError,IndexError,AttributeError,TypeError,OSError,URLError,ET.ParseError)
+              if target:todo=[target]
+              else:
+                  pages=slugs(get('/sitemap-pdp-index.xml'),r'(/sitemap-pdp-[0-9]{1,4}\.xml)')
+                  if not pages:raise SystemExit('Sitemap produk tidak ditemukan.')
+                  active=set()
+                  partial=len(pages)>48
+                  for path in pages[:48]:
+                      try:
+                          listed=slugs(get(path),r'/d/('+SLUG+r')/?')
+                          if not listed:partial=True
+                          active.update(listed)
+                      except issues:partial=True
+                  if not active:raise SystemExit('Daftar produk EIGER kosong. Katalog lama dipertahankan.')
+                  def order(pool):return sorted(pool,key=lambda x:(checks.get(x,0),hashlib.sha256(x.encode()).hexdigest()))
+                  new=order({x for x in active-known if time.time()-checks.get(x,0)>72*3600})
+                  fresh=len(new)
+                  todo=new[:18]+order(active & known)[:32]+order(known-active)[:6]
+              stamp=int(time.time())
+              missing=0
+              for slug in todo:
+                  if calls>=MAX_CALLS:partial=True;break
+                  try:
+                      code,images,variants=parse(get('/d/'+slug),slug)
+                      old=all_items.get(code,[slug,{}])[1]
+                      for name,path in images.items():
+                          if name in variants:continue
+                          if calls>=MAX_CALLS:partial=True;break
+                          try:
+                              detail=get('/d/'+slug+'?color='+quote_plus(name.lower()))
+                              check,_,colors=parse(detail,slug)
+                              if code==check and name in colors:variants[name]=colors[name]
+                              else:missing+=1
+                          except issues:missing+=1
+                      if not variants:raise ValueError('SKU tidak cocok')
+                      for name,info in list(variants.items()):
+                          path=info[1]
+                          same=old.get(name,[None,None])[1]==path
+                          duplicate=any(v[1]==path and k!=name for k,v in {**old,**variants}.items())
+                          if duplicate or (not same and not image_ok(path)):
+                              del variants[name]
+                              missing+=1
+                      if not variants:raise ValueError('foto belum terverifikasi')
+                      result=merge(old,variants)
+                      if not result:raise ValueError('warna ganda')
+                      if len({v[1] for v in result.values()})!=len(result):raise ValueError('foto sama untuk beberapa warna')
+                      if result!=old or (code in all_items and all_items[code][0]!=slug):
+                          updates[code]=[slug,result]
+                          all_items[code]=updates[code]
+                          changed+=1
+                          colors_changed+=sum(v!=old.get(k) for k,v in result.items())
+                      ok+=1
+                      if target:print('Artikel terverifikasi',code,'warna terverifikasi',', '.join(sorted(variants)))
+                  except issues:
+                      skipped+=1
+                      if target:raise SystemExit('Tautan belum bisa dicocokkan dengan SKU dan foto EIGER. Data lama tetap digunakan.') from None
+                  checks[slug]=stamp
+              if not ok:raise SystemExit('Tidak ada produk yang bisa diverifikasi. Katalog lama tetap digunakan.')
+              partial=partial or bool(skipped or missing)
+              now=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+              report=dict(at=now,checked=ok,changed=changed,colors=colors_changed,skipped=skipped,unverified=missing,partial=partial,mode='produk' if target else 'harian')
+              if not target:manifest['daily']=report
+              manifest['last']=report
+              save('katalog.json',manifest)
+              save('giliran.json',checks)
+              summary=f'**EMOS 14J** · {ok} produk cocok · {changed} artikel diperbarui · {colors_changed} warna diperbarui · {skipped} produk dilewati · {missing} warna belum terverifikasi.'
+              if not target:summary+=f' Ditemukan {fresh} tautan di luar katalog. Pemeriksaan dilakukan bertahap.'
+              print(summary)
+              if partial:print('::warning::Sebagian data belum terverifikasi. Foto lama dipertahankan.')
+              if os.environ.get('GITHUB_STEP_SUMMARY'):
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(summary,file=f)
+
+          if __name__=='__main__':
+              try:run()
+              except Stop as e:raise SystemExit(str(e))
+          PY
+      - name: Perbarui hanya cabang emos-foto
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd cache
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- katalog.json giliran.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm "Perbarui katalog foto EMOS"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/emos-foto

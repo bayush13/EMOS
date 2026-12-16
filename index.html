@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14E.1">
+  <meta name="emos-display" content="14J">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -7089,9 +7089,86 @@ window.EmosProducts=(()=>{
     }
     return publicCatalog;
   }
-  function lookupPhoto(row,exact=''){
+  // EMOS 14J. Read-only public deltas. Never post SKUs, sessions or store information.
+  const photoFeed='https://raw.githubusercontent.com/bayush13/EMOS/emos-foto/katalog.json';
+  const storageKey='emos.foto.14j.v1', listeners=new Set(), mounted=new Set();
+  let extra=Object.create(null),meta=null,phase='base',request=null,checked=0,version=0;
+  const readStatus=()=>({phase,meta,total:Object.keys(catalog()).length+Object.keys(extra).filter(k=>!Object.hasOwn(catalog(),k)).length});
+  function emit(changes){
+    if(changes){
+      version++;
+      for(const el of mounted)if(el.isConnected&&changes.has((el.getAttribute('sku')||'').trim().replace(/^0+(?=\d{12}$)/,'').slice(0,9)))el.paint14J();
+    }
+    for(const fn of listeners)try{fn(changes)}catch{}
+  }
+  function parseFeed(text){
+    if(typeof text!=='string'||text.length>3500000)throw Error('size');
+    const p=JSON.parse(text),m=p?.last;
+    if(p?.schema!=='emos-foto-1'||!m||!Number.isFinite(Date.parse(m.at))||!['harian','produk'].includes(m.mode)||
+      !['checked','changed','colors','skipped','unverified'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<10000)||!m.checked||
+      typeof m.partial!=='boolean'||!p.updates||typeof p.updates!=='object'||Array.isArray(p.updates))throw Error('format');
+    const fresh=Object.create(null);
+    for(const [code,pair] of Object.entries(p.updates)){
+      if(!/^[0-9]{9}$/.test(code)||!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=='string'||!/^[a-zA-Z0-9_-]{1,180}$/.test(pair[0])||
+        !pair[1]||typeof pair[1]!=='object'||Array.isArray(pair[1])||!Object.keys(pair[1]).length)throw Error('article');
+      const colors=Object.create(null),seen=new Map(),old=catalog()[code]?.[1]||{};
+      for(const [name,v] of Object.entries(old))for(const id of v[0].match(/\d{3}/g)||[])seen.set(id,name);
+      for(const [name,v] of Object.entries(pair[1])){
+        if(!/^[A-Z0-9][A-Z0-9 _.\/&'+()-]{0,60}$/.test(name)||!Array.isArray(v)||v.length!==3||
+           typeof v[0]!=='string'||!/^(?:\d{3}){1,1000}$/.test(v[0])||typeof v[1]!=='string'||v[1].includes('..')||
+           !/^(?:media\/(?:web\/)?|photo\/)?[a-zA-Z0-9_ .-]{1,200}\.(?:webp|jpe?g|png)$/i.test(v[1])||
+           ![0,1].includes(v[2])||(v[2]&&v[1].includes('/')))throw Error('photo');
+        const ids=new Set(old[name]?.[0]?.match(/\d{3}/g)||[]);
+        for(const id of v[0].match(/\d{3}/g)){
+          if(seen.has(id)&&seen.get(id)!==name)throw Error('conflict');
+          seen.set(id,name);ids.add(id);
+        }
+        colors[name]=[[...ids].sort().join(''),v[1],v[2]];
+      }
+      const values=Object.values(colors);
+      if(new Set(values.map(v=>v[1])).size!==values.length)throw Error('duplicate image');
+      fresh[code]=[pair[0],{...old,...colors}];
+    }
+    return {fresh,m};
+  }
+  function accept(text,cached){
+    const {fresh,m}=parseFeed(text);
+    if(meta&&Date.parse(m.at)<Date.parse(meta.at))throw Error('stale');
+    const updated=new Set([...Object.keys(fresh),...Object.keys(extra)].filter(k=>JSON.stringify(extra[k])!==JSON.stringify(fresh[k])));
+    extra=fresh;meta=m;phase=cached?'cached':'ok';
+    if(!cached){try{localStorage.setItem(storageKey,text)}catch{}}
+    emit(updated.size?updated:null);
+  }
+  function syncPhotos(force=false){
+    if(request)return request;
+    if(!force&&Date.now()-checked<1800000)return Promise.resolve();
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+    phase='loading';emit();
+    request=(async()=>{
+      try{
+        const res=await fetch(photoFeed+(force?'?v='+Date.now():''),{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:ctl.signal});
+        if(res.status===404){phase='missing';return}
+        if(!res.ok||Number(res.headers.get('content-length'))>3500000)throw Error('network');
+        const text=await res.text();
+        if(ctl.signal.aborted)throw Error('timeout');
+        accept(text,false);checked=Date.now();
+      }catch{phase='error'}
+      finally{clearTimeout(timer);request=null;emit()}
+    })();
+    return request;
+  }
+  const feed=Object.freeze({sync:syncPhotos,status:readStatus,on(fn){listeners.add(fn);return ()=>listeners.delete(fn)}});
+  try{const saved=localStorage.getItem(storageKey);if(saved)accept(saved,true)}catch{}
+  const findCode=code=>extra[code]||catalog()[code];
+  function fallback14J(img,p){
+    const link=p.previous;
+    if(!link||img.getAttribute('src')===link)return false;
+    img.src=link;
+    return true;
+  }
+  function lookupPhoto(row,exact='',baseOnly=false){
     if(!row?.bins?.length||!row.color||(!exact&&!Object.hasOwn(officialColor,row.color)))return null;
-    const entry=catalog()[row.code];
+    const entry=baseOnly?catalog()[row.code]:findCode(row.code);
     if(!entry)return null;
     const [slug,colors]=entry;
     const fullColor=exact||officialColor[row.color];
@@ -7108,7 +7185,8 @@ window.EmosProducts=(()=>{
     const image=photoBase+(path.includes('/')?path:'media/web/'+path);
     const src=hasSmall?photoBase+'media/web/small/'+path:image;
     const official=/^[a-zA-Z0-9_-]+$/.test(slug)?'https://www.eigeradventure.com/d/'+slug+'?color='+encodeURIComponent(fullColor.toLowerCase()).replace(/%20/g,'+'):'';
-    return {image,src,official,fullColor,description:row.name+' · '+fullColor,code:row.code,name:row.name,color:row.color};
+    const previous=!baseOnly&&extra[row.code]?lookupPhoto(row,exact,true)?.image:null;
+    return {image,src,previous:previous&&previous!==image?previous:null,official,fullColor,description:row.name+' · '+fullColor,code:row.code,name:row.name,color:row.color};
   }
 
   const aliases={NVY:'NAVY',NAV:'NAVY',OLIV:'OLI',OLIVE:'OLI',GREY:'GRY',GRAY:'GRY'};
@@ -7117,7 +7195,7 @@ window.EmosProducts=(()=>{
     const raw=String(label??'').replace(/\s+/g,' ').trim();
     const fields=raw.split(',').map(s=>s.trim());
     let code=sku.slice(0,9),name=raw||'Artikel',size='',color='',fullColor='',photo=null;
-    const variant=/^\d{12}$/.test(sku)?catalog()[code]:null;
+    const variant=/^\d{12}$/.test(sku)?findCode(code):null;
     const choices=variant?Object.keys(variant[1]).filter(col=>(variant[1][col][0].match(/\d{3}/g)||[]).includes(sku.slice(9))):[];
     const exact=choices.length===1?choices[0]:'';
     // If a color is present in the master it must agree with the exact SKU.
@@ -7202,7 +7280,8 @@ window.EmosProducts=(()=>{
       (p.official?'<a href="'+escape(p.official)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Lihat di EIGER Adventure <span aria-hidden="true">↗</span></a>':'')+'</section></div>';
     const img=lightbox.querySelector('img');
     img.onerror=()=>{
-      if(img.getAttribute('src')!==p.src){img.src=p.src;return}
+      if(img.getAttribute('src')===p.image&&p.src!==p.image){img.src=p.src;return}
+      if(fallback14J(img,p))return;
       img.hidden=true;img.nextElementSibling.hidden=false;
     };
     img.src=p.image;
@@ -7211,8 +7290,13 @@ window.EmosProducts=(()=>{
   }
   class Product extends HTMLElement {
     connectedCallback(){
-      if(this.shadowRoot)return;
-      const root=this.attachShadow({mode:'open'});
+      mounted.add(this);
+      if(!this.shadowRoot||this._photoVersion!==version)this.paint14J();
+    }
+    disconnectedCallback(){mounted.delete(this)}
+    paint14J(){
+      this._photoVersion=version;
+      const root=this.shadowRoot||this.attachShadow({mode:'open'});
       const x=product(this.getAttribute('sku'),this.getAttribute('label'));
       const card=this.getAttribute('mode')==='card', quiet=this.getAttribute('mode')==='quiet';
       const p=x.photo;
@@ -7225,7 +7309,8 @@ window.EmosProducts=(()=>{
       if(!p)return;
       const picture=root.querySelector('.pic'),image=root.querySelector('img');
       image.onerror=()=>{
-        if(image.getAttribute('src')!==p.image){image.src=p.image;return}
+        if(image.getAttribute('src')===p.src&&p.src!==p.image){image.src=p.image;return}
+        if(fallback14J(image,p))return;
         picture.outerHTML=blank;
         if(card)root.querySelector('.missing').hidden=false;
       };
@@ -7243,7 +7328,7 @@ window.EmosProducts=(()=>{
     cell.classList.toggle('hasProduct13',!!label);
     if(label)cell.insertAdjacentHTML('beforeend',tag(sku,label,'card'));
   }
-  return Object.freeze({tag,incoming,officialColor,lookupPhoto,product});
+  return Object.freeze({tag,incoming,officialColor,lookupPhoto,product,feed});
 })();
 
 </script>
@@ -9537,6 +9622,12 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
    }).join('')+'</div>';
  }
   const {officialColor,lookupPhoto}=window.EmosProducts;
+  window.EmosProducts.feed.on(changes=>{
+    if(!changes||!active||!data)return;
+    failed.clear();
+    const opened=[...doc.querySelectorAll('.cards details')].map(el=>el.open);
+    render();doc.querySelectorAll('.cards details').forEach((el,i)=>{if(opened[i])el.open=true});
+  });
   let pictures=[];
   const failed=new Set();
   const viewer=document.createElement('dialog');
@@ -9554,7 +9645,8 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
     '<div class="photoInfo"><h3>'+esc(p.name)+'</h3><p>'+esc(p.color)+' · '+esc(p.fullColor)+'</p><small>Artikel '+esc(p.code)+'</small>'+link+'</div></div>';
     const img=viewer.querySelector('img');
     img.onerror=()=>{
-      if(img.getAttribute('src')!==p.src){img.src=p.src;return}
+      if(img.getAttribute('src')===p.image&&p.src!==p.image){img.src=p.src;return}
+      if(p.previous&&img.getAttribute('src')!==p.previous){img.src=p.previous;return}
       img.hidden=true;img.nextElementSibling.hidden=false;
     };
     img.src=p.image;viewer.showModal()
@@ -9571,7 +9663,8 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
     if(!button||!button.isConnected)return;
     const p=pictures[Number(button.dataset.photo)];
     if(!p)return;
-    if(img.getAttribute('src')!==p.image){img.src=p.image;return}
+    if(img.getAttribute('src')===p.src&&p.src!==p.image){img.src=p.image;return}
+    if(p.previous&&img.getAttribute('src')!==p.previous){img.src=p.previous;return}
     failed.add(p.image);
     const wrap=button.closest('.photoLine');
     button.remove();wrap.querySelector('.noPhoto').hidden=false;
@@ -10128,6 +10221,33 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
 @container(max-width:340px){.symbol{display:none}.switch button{justify-content:center}.plain,.primary{font-size:13px;gap:5px;padding:9px 7px}.stats{grid-template-columns:1fr 1fr}.stats>div{padding:7px 3px}.actions{gap:5px;flex-wrap:wrap}.help ol{columns:1}.upload .between{gap:0}.switch small{text-align:center}.panel{padding-inline:12px}.log h2{font-size:15px}.log .bare svg{display:none}}
 
 @container(max-width:480px){.rows{max-height:clamp(180px,25dvh,275px)}.review>.notice{padding:8px 10px}.review>.notice,.sub{margin-top:10px}.apply{margin-top:10px}.file{margin:6px 0 12px}.review .actions{margin-top:7px}}
+.panel.j14{padding:0;margin-bottom:14px;border-radius:15px;overflow:hidden}
+.j14 summary{display:flex;gap:11px;align-items:center;cursor:pointer;padding:14px 16px;list-style:none}
+.j14 summary::-webkit-details-marker{display:none}
+.j14 summary>i{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:11px;background:#edf4ff;color:#103f9e}
+.j14 summary>span{flex:1}.j14 summary small{font-weight:500}
+.j14 summary strong{display:block;font-size:16px;line-height:1.3}
+.j14 summary small{margin-top:2px}
+.j14 summary>svg{color:var(--grey);transform:rotate(90deg)}
+.j14[open] summary>svg{transform:rotate(270deg)}
+.j14 .jBadge{font-size:12px;color:#5e420b;background:#fff2d6;border-radius:8px;padding:5px 8px}
+.j14 .jBadge[data-phase="ok"]{color:#056348;background:#e4f7ef}
+.j14 .jBadge[data-phase="loading"]{background:#edf4ff;color:#113c9a}
+.j14 .jBody{padding:0 16px 16px}
+.j14 .jStats{display:flex;gap:5px;border-block:1px solid var(--line);padding:13px 0;margin-bottom:11px}
+.j14 .jStats span{flex:1;text-align:center;color:var(--grey);font-size:12px}
+.j14 .jStats span+span{border-left:1px solid var(--line)}
+.j14 .jStats b{display:block;color:var(--blue);font-size:22px;line-height:1.25;margin-bottom:3px}
+.j14 .jBtns,.j14 .jFind{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
+.j14 .jBtns{margin:12px 0 10px}
+.j14 .jBtns>*{flex:auto;text-align:center;display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px;min-height:44px;border:1px solid #cddaf1;border-radius:10px;text-decoration:none;color:var(--blue);font-weight:650;padding:8px}
+.j14 .jBtns button{color:#fff;background:var(--blue)}
+.j14 .jFind{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.j14 .jFind input{display:block;min-width:0;min-height:43px;flex:1 1 130px;padding:7px 11px;font:inherit;font-size:16px;border:1px solid #cedaec;border-radius:10px;color:var(--navy);background:white}
+.j14 .jFind button{min-width:85px;background:#eaf2ff;color:var(--blue)}
+.j14 .jResult:not(:empty){display:flex;gap:12px;align-items:center;font-size:14px;margin-top:11px;overflow-wrap:anywhere}
+.j14 a:focus-visible,.j14 input:focus-visible{outline:3px solid #649cfa;outline-offset:1px}
+@container(max-width:420px){.j14 summary{padding:12px;gap:8px}.j14 .jBody{padding:0 12px 13px}.j14 .jBtns>*{font-size:13px}.j14 .jStats span{font-size:11.5px}.j14 .jBadge{font-size:11px}}
 </style><div class="content"></div><dialog aria-labelledby="dmTitle"></dialog>`;
     const view=shadow.querySelector('.content'),modal=shadow.querySelector('dialog');
     const $=s=>shadow.querySelector(s),rpc=(a,p)=>window.Meruya.dataManagement(a,p);
@@ -10212,11 +10332,62 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         <div class="apply"><small>Batas pemeriksaan · ${date(r.batas)}</small><div class="actions">${button('recheck','Cek ulang','refresh','plain',busy||unknown)}${button('confirm','Terapkan Update','tick','primary',busy||!r.ubah&&!r.tambah&&!r.barisKeluar)}</div></div>
       </section>`;
     }
+    // Foto produk dijalankan di luar formulir, tiket CSV, dan riwayat unggahan.
+    let jWasManual=false;
+    const jFeed=window.EmosProducts.feed;
+    const jActions='https://github.com/bayush13/EMOS/actions/workflows/foto-emos.yml';
+    function jPanel(){
+      return '<details class="j14 panel"><summary><i><svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></i>'+
+        '<span><strong>Foto produk</strong><small id="jTime"></small></span><b class="jBadge" id="jBadge"></b>'+ic('next',17)+'</summary>'+
+        '<div class="jBody"><div class="jStats"><span><b id="jTotal"></b>Artikel di katalog</span><span><b id="jCheck"></b>Artikel dicek</span><span><b id="jChange"></b>Diperbarui</span></div>'+
+        '<small id="jInfo" role="status"></small><div class="jBtns"><button type="button" id="jSync">'+ic('refresh',16)+'Sinkronkan sekarang</button>'+
+        '<a target="_blank" rel="noopener noreferrer" href="'+jActions+'">GitHub Actions ↗</a></div>'+
+        '<small>Sinkronkan untuk mengambil hasil terbaru. Untuk mengecek langsung dari EIGER, buka GitHub Actions dan pilih Run workflow.</small>'+
+        '<div class="jFind"><input type="text" maxlength="12" inputmode="numeric" autocomplete="off" aria-label="SKU produk 12 digit" id="jSku" placeholder="Masukkan 12 digit SKU"><button type="button" id="jTest">Cek SKU</button></div>'+
+        '<div id="jResult" class="jResult" role="status"></div></div></details>';
+    }
+    function jTest(){
+      const result=$('#jResult'),sku=$('#jSku').value.trim();
+      if(!/^[0-9]{12}$/.test(sku)){result.textContent='Masukkan SKU lengkap 12 digit.';return}
+      const p=window.EmosProducts.product(sku,'');
+      if(!p.photo){result.textContent=sku+' belum punya foto yang cocok di katalog EMOS.';return}
+      result.innerHTML=window.EmosProducts.tag(sku,p.photo.code,'line')+'<div><b>'+escape(sku)+'</b><small>'+escape(p.fullColor)+' · Foto di katalog</small></div>';
+    }
+    function jStatus(){
+      if(!$('#jBadge'))return;
+      const {phase,meta:m,total}=jFeed.status();
+      const pending=phase==='loading',late=m&&Date.now()-Date.parse(m.at)>48*3600000;
+      const label={loading:'Memuat',ok:late?'Perlu cek':m?.partial?'Sebagian':'Terhubung',missing:'Menunggu',cached:'Tersimpan',error:'Perlu cek',base:'Bawaan'};
+      $('#jBadge').textContent=label[phase];
+      $('#jBadge').dataset.phase=phase==='ok'&&(late||m.partial)?'warn':phase;
+      $('#jTime').textContent=m?new Date(m.at).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB':'Katalog bawaan EMOS';
+      $('#jTotal').textContent=num(total);$('#jCheck').textContent=m?num(m.checked):'–';$('#jChange').textContent=m?num(m.changed):'–';
+      $('#jInfo').textContent=pending?'Mengambil hasil terbaru dari GitHub…':
+        phase==='missing'?'Hasil belum tersedia. Cek pemasangan dan proses di GitHub Actions.':
+        phase==='error'?'Pembaruan belum bisa dibaca. Katalog terakhir tetap dipakai.':
+        late?'Hasil terakhir lebih dari 48 jam lalu. Periksa jadwal di GitHub Actions.':
+        m?(m.mode==='produk'?'Pemeriksaan satu produk. ':'Pemeriksaan bertahap. ')+num(m.colors)+' warna diperbarui.'+
+        (m.partial?' Sebagian data belum cocok atau belum selesai diperiksa. Foto lama dipertahankan.':''):'Katalog dapat diperbarui tanpa mengubah data stok.';
+      $('#jSync').disabled=pending;
+      if(phase==='ok'&&jWasManual){
+        $('#jInfo').textContent='Hasil terbaru sudah dimuat. '+$('#jInfo').textContent;
+      }
+    }
+    jFeed.on(changes=>{jStatus();if(changes&&$('#jResult')?.textContent)jTest()});
+    function jBind(){
+      if(!$('#jSync'))return;
+      jStatus();
+      $('#jSync').onclick=()=>{jWasManual=true;jFeed.sync(true)};
+      $('#jTest').onclick=jTest;
+      $('#jSku').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jTest()}};
+      $('#jSku').oninput=()=>$('#jResult').replaceChildren();
+    }
     function drawDM(){
-      view.innerHTML=`${tabs()}<div id="notices">${error?alertBox(error,true):''}${access()}
+      view.innerHTML=`${tabs()}${!busy&&!report&&!window.Meruya.siteMode&&currentCode==="2310"?jPanel():""}<div id="notices">${error?alertBox(error,true):''}${access()}
         <div id="work" ${busy?'':'hidden'}><div class="worktext"><i></i><span id="notice">${escape(notice)}</span></div><progress max="100" aria-label="Progres unggahan"></progress></div></div>
         <div class="layout"><div>${report?preview():uploader()}</div>
         <div>${history()}</div></div>`;
+      jBind();
       if(error)$('#notices').scrollIntoView({block:'nearest'});
     }
     function progress(msg,pc){
@@ -10443,7 +10614,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     return {
       mount(target){
         if(host.parentNode===target)return;
-        target.replaceChildren(host);info=null;refresh();
+        target.replaceChildren(host);info=null;refresh();window.EmosProducts.feed.sync();
       },
       leave(){
         if(busy)return false;
@@ -10880,10 +11051,16 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     }
   }
   const siteRoute = 'form-retur';
+  function checkPhotoFeed14J(){
+    if(currentCode&&!document.hidden&&document.body.dataset.desk==='on')window.EmosProducts.feed.sync();
+  }
+  document.addEventListener('visibilitychange',checkPhotoFeed14J);
+  setInterval(checkPhotoFeed14J,3600000);
   async function setupSiteNavigation(site, dashboardAllowed) {
     displayPage.leave();
     inventory14.leave();
     currentCode=String(site.kode_site);
+    window.EmosProducts.feed.sync();
     root.querySelectorAll('.account').forEach(account => {
       const name=String(site.nama_site||'');
       const store=account.querySelector('b');
