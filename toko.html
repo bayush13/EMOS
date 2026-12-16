@@ -299,7 +299,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 */
 
 </style>
-</head>
+<style>
+.categories.mcNav{display:block;max-width:100%;min-width:0}
+.mcNav h2{margin-bottom:12px}
+.categories.mcNav>div{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center}
+.categories.mcNav button{flex:none;min-height:40px;border:1px solid #dbe6f7;font-weight:600;border-radius:12px;padding:8px 14px;white-space:nowrap;color:#1c355b;background:#fff}
+.categories.mcNav button.on{color:white;background:var(--blue);border-color:var(--blue)}
+.categories.mcNav .mcSubs{margin-top:10px;padding-top:2px;gap:7px}
+.categories.mcNav .mcSubs button{border-radius:22px;font-weight:500;font-size:.88rem;min-height:37px;padding:7px 12px;color:#395371;background:#f4f7fc;border-color:transparent}
+.categories.mcNav .mcSubs button.on{background:#e7f0ff;border-color:#9abefa;color:#0749ad;font-weight:700}
+.mcNav button:focus-visible{outline:2px solid #1364da;outline-offset:-3px}
+.pdMeta .pdPath{font-size:.89rem;color:#1052aa;font-weight:650;margin:6px 0 2px;letter-spacing:0;overflow-wrap:anywhere}
+@media(max-width:850px){
+ .categories.mcNav>div{overflow:auto;flex-wrap:nowrap;scrollbar-width:none;scroll-padding-inline:12px;gap:6px}
+ .categories.mcNav button{padding:8px 13px}
+ .categories.mcNav .mcSubs button{padding:7px 12px}
+ .categories.mcNav .mcSubs{margin-top:6px}
+}
+
+</style></head>
 <body>
 <div id="root"><main style="padding:12vh 24px;text-align:center" role="status"><strong style="font-size:1.3rem;color:#0648c9">Meruya Outdoor</strong><p class="hint">Menyiapkan etalase…</p></main></div>
 <dialog id="pop"></dialog><div id="notice" role="status"></div>
@@ -461,7 +479,7 @@ const sw=(label,on,action,extra='')=>`<button type="button" class="switch" role=
 function input(label,name,value='',attr=''){return `<label>${label}<input name="${name}" value="${enc(value)}" ${attr}></label>`}
 function opt(values,val){return values.map(v=>`<option ${v===val?'selected':''}>${enc(v)}</option>`).join('')}
 const initial={banners:[{name:'Koleksi Hiking',title:'Siap Mendaki?',type:'hike',dest:'Semua',on:true},{name:'Pilihan Sepatu',title:'Langkah baru',dest:'Sepatu',type:'shoe',on:false}],hidden:[3],featured:[0,4,2,1],latest:true,limit:4,sort:'Artikel terbaru',name:'Meruya Outdoor',tel:'',start:'09:00',end:'21:45',cutoff:'21:30',updated:''};
-let page='etalase',query='',filter='Semua',screen='',pos=0,noticeT;
+let page='etalase',query='',filter='Semua',jenis14h='Semua',screen='',pos=0,noticeT;
 let item=4,cidx=0,sidx=3,qty=1,photo=0;
 const cur=()=>catalog[item];
 const now=()=>{let j=new Date(Date.now()+7*3600000).toISOString();return {date:j.slice(0,10),time:j.slice(11,16)}};
@@ -479,7 +497,7 @@ function small(i,sub,c=0){return `<div class="mini">${productPic(i,c)}<div><b>${
 const same=(a,b)=>a.i===b.i&&a.c===b.c&&a.s===b.s;
 const inventory=i=>catalog[i].stk.reduce((a,r,c)=>a+r.reduce((sum,num,s)=>sum+available({i,c,s}),0),0);
 const total=arr=>arr.reduce((a,x)=>a+catalog[x.i].price*x.qty,0);
-const variant=x=>catalog[x.i].colors[x.c]+' · '+(catalog[x.i].cat==='Sepatu'?'EU ':'')+catalog[x.i].sizes[x.s];
+const variant=x=>catalog[x.i].colors[x.c]+' · '+(euSize(catalog[x.i])?'EU ':'')+catalog[x.i].sizes[x.s];
 const badge=(s,cls='')=>`<span class="tag ${cls}">${enc(s)}</span>`;
 const onBanner=()=>draft.banners.filter(x=>x.on);
 function banner(b,admin=false){return `<div class="hero ${b.type}">${b.type==='upload'?`<img src="${enc(b.src)}" alt="">`:b.type==='shoe'?`<img src="${meruyaFoto(source(0,6))}" alt="">`:'<div class="scene"></div>'}<div class="caption"><span>${enc(b.name)}</span><strong>${enc(b.title)}</strong>${btn('Jelajahi Koleksi',admin?'previewBanner':'collection','','cta')}</div></div>`}
@@ -1286,7 +1304,7 @@ const productDetails=(()=>{
  function related(o){
    const seen=new Set([o.id]),hits=[];
    for(let i=0;i<catalog.length&&hits.length<8;i++){
-     const z=catalog[i];if(seen.has(z.id)||z.cat!==o.cat||draft.hidden.includes(i)||!inventory(i))continue;
+     const z=catalog[i];if(seen.has(z.id)||z.cat!==o.cat||(o.subcat&&o.subcat!==z.subcat)||draft.hidden.includes(i)||!inventory(i))continue;
      seen.add(z.id);
      const c=Math.max(0,z.colors.findIndex((v,c)=>available({i,c,s:firstSize(i,c)})>0));
      hits.push(`<button data-act="detail:${i}">${picture(i,c)}<strong>${z.name}</strong><small>${money(z.price)}</small></button>`);
@@ -1314,9 +1332,10 @@ const productDetails=(()=>{
      ${photos.length>1?`<div class="film">${photos.map((v,i)=>`<button aria-label="Foto ${i+1}" data-act="photo:${i}" class="${photo===i?'chosen':''}">${picture(item,cidx,i,sidx)}</button>`).join('')}</div>`:''}
      </section><section class="pdMeta">
      <div class="pdKicker">${online()?'MERUYA OUTDOOR':'SIMULASI'} <span>·</span> ARTIKEL ${enc(o.id)}</div>
+     <div class="pdPath">${enc(mcPath(o))}</div>
      <h2>${o.name}</h2><p class="price">${money(o.price)}</p>
      <b>Warna</b><div class="choices">${o.colors.map((x,i)=>btn(x,'color:'+i,'',i===cidx?'selected':'',`aria-pressed="${i===cidx}"`)).join('')}</div>
-     <b>${o.sizes.every(x=>/^\d+([.,]\d+)?\s*L$/i.test(x))?'Kapasitas':o.cat==='Sepatu'?'Ukuran (EU)':'Ukuran'}</b>
+     <b>${o.sizes.every(x=>/^\d+([.,]\d+)?\s*L$/i.test(x))?'Kapasitas':euSize(o)?'Ukuran (EU)':'Ukuran'}</b>
      <div class="choices">${o.sizes.map((x,i)=>btn(x,'size:'+i,'',i===sidx?'selected':'',`aria-pressed="${i===sidx}" ${available({...target,s:i})?'':'disabled'}`)).join('')}</div>
      <div class="between"><div><span class="stat ${selected>2?'green':selected?'amber':''}">${selected?'Stok '+selected:'Stok habis'}</span>${sku?`<small class="pdSku">SKU ${enc(sku)}</small>`:''}</div>
      <span class="step">${ib('Kurangi','qty:-1','less',qty<=1?'disabled':'')}${qty}${ib('Tambah','qty:1','add',qty>=room?'disabled':'')}</span></div>
@@ -1390,7 +1409,7 @@ function gallery(){return Array.from({length:productDetails.current()?.photos?.l
 'use strict';
 const heading=(name,action='')=>`<div class="between"><h2>${name}</h2>${action}</div>`;
 function normalize(t){return t.replace(/[\s()+-]/g,'').replace(/^0/,'62')}
-function navigate(s){screen=['mine','cart','faves'].includes(s)?s:'shop';query='';filter='Semua';pos=0;render();window.scrollTo(0,0)}
+function navigate(s){screen=['mine','cart','faves'].includes(s)?s:'shop';query='';filter='Semua';jenis14h='Semua';pos=0;render();window.scrollTo(0,0)}
 function render(){expire();document.title=draft.name+' • Toko';showStore()}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
@@ -1410,8 +1429,42 @@ const productList=(arr)=>arr.map(i=>{
  let c=catalog[i],n=inventory(i),fav=db.likes.includes(i);
  return `<article class="card"><button class="product" data-act="detail:${i}">${productPic(i)}<small>Artikel ${c.id}</small><strong>${c.name}</strong><b>${money(c.price)}</b><span class="stat ${n>2?'green':n?'amber':''}">${n?'Stok '+n:'Stok habis'}</span></button><button class="fav ${fav?'liked':''}" aria-label="Favorit ${c.name}" aria-pressed="${fav}" data-act="like:${i}">${icon('heart')}</button></article>`
 }).join('')||'<p class="empty">Belum ada produk untuk pilihan ini.</p>';
+// Kunci filter selalu memakai nilai asli Inventory. Terjemahan hanya untuk tampilan.
+const mcNames14h=new Map(Object.entries({
+ FOOTWEAR:'Alas Kaki',BAGS:'Tas',APPAREL:'Pakaian',HEADWEAR:'Penutup Kepala',EQUIPMENT:'Perlengkapan',ACCESSORIES:'Aksesori',STATIONERY:'Alat Tulis & Voucher',
+ BACKPACK:'Ransel',CASES:'Tempat Penyimpanan',DUFFLE:'Tas Duffle','HAND BAG':'Tas Tangan',LUGGAGE:'Koper','MOTORCYCLE BAG':'Tas Motor',POUCH:'Pouch','SHOULDER BAG':'Tas Bahu','SPECIAL PURPOSE BAG':'Tas Khusus','WAIST BAG':'Tas Pinggang',
+ BANDANA:'Bandana',BEANIES:'Kupluk',CAPS:'Topi Cap',HATS:'Topi Bertepi',HIJAB:'Hijab',
+ BASELAYER:'Lapisan Dasar',GOWN:'Gaun',JACKET:'Jaket',PANTS:'Celana Panjang',RAINWEAR:'Jas Hujan',SHIRT:'Kemeja',SHORTS:'Celana Pendek',SWEATER:'Sweater',TOP:'Atasan',VEST:'Rompi',
+ BANDS:'Band',BELTS:'Ikat Pinggang','CHAIN ACCESSORIES':'Aksesori Rantai','GADGET ACCESSORIES':'Aksesori Gawai','GRAPHIC ACCESSORIES':'Aksesori Grafis',JEWELRY:'Perhiasan',SUNGLASSES:'Kacamata Hitam','TRAVEL ACCESSORIES':'Aksesori Perjalanan',WALLET:'Dompet',WATCHES:'Jam Tangan',
+ 'BAG COVER':'Pelindung Tas',CHAIR:'Kursi',GLOVES:'Sarung Tangan','LIGHTING EQUIPMENT':'Penerangan',POLE:'Tongkat Trekking','RIDING EQUIPMENT':'Perlengkapan Berkendara','SLEEPING BAG':'Kantong Tidur',TABLE:'Meja','TENT ACCESSORIES':'Aksesori Tenda',TENTS:'Tenda',TOWEL:'Handuk','WATER STORAGE':'Wadah Air',
+ BOOTS:'Sepatu Bot',GAITER:'Gaiter',SANDAL:'Sandal',SHOELACE:'Tali Sepatu',SHOES:'Sepatu',SOCK:'Kaus Kaki',VOUCHER:'Voucher'
+}));
+const mcLabel=k=>mcNames14h.get(k)||String(k||'');
+const mcPath=o=>[o.cat,o.subcat].filter(Boolean).map(mcLabel).join(' / ');
+const euSize=o=>(o.cat==='Sepatu'||(o.cat==='FOOTWEAR'&&['SANDAL','SHOES','BOOTS'].includes(o.subcat)))&&o.sizes.every(x=>/^\d{2}([.,]\d+)?$/.test(x));
+function categoryMenu(){
+ const visible=catalog.filter((o,i)=>!draft.hidden.includes(i)&&(screen!=='faves'||db.likes.includes(i)));
+ const choices=(values,action,current)=>{
+   const sorted=[...new Set(values.filter(Boolean))].sort((a,b)=>mcLabel(a).localeCompare(mcLabel(b),'id'));
+   return ['Semua',...sorted].map(k=>btn(k==='Semua'&&action==='sub'?'Semua jenis':mcLabel(k),action+':'+encodeURIComponent(k),'',current===k?'on':'',`aria-pressed="${current===k}"`)).join('');
+ };
+ const subs=filter==='Semua'?[]:visible.filter(o=>o.cat===filter&&o.subcat).map(o=>o.subcat);
+ return `<div class="categories mcNav"><h2>${screen==='faves'?'Favorit':'Katalog'}</h2>
+ <div role="group" aria-label="Kategori">${choices(visible.map(o=>o.cat),'cat',filter)}</div>
+ ${subs.length?`<div role="group" class="mcSubs" aria-label="Subkategori ${enc(mcLabel(filter))}">${choices(subs,'sub',jenis14h)}</div>`:''}</div>`;
+}
+function keepCategoryVisible(){
+ for(const group of document.querySelectorAll('.mcNav [role=group]')){
+   const b=group.querySelector('.on');
+   if(b&&group.scrollWidth>group.clientWidth){
+     const anchor=b.getBoundingClientRect(),bounds=group.getBoundingClientRect();
+     group.scrollLeft+=anchor.left-bounds.left+(anchor.width-bounds.width)/2;
+   }
+ }
+}
+
 function shopGrid(){
- let ids=catalog.map((o,i)=>i).filter(i=>!draft.hidden.includes(i)&&(screen!=='faves'||db.likes.includes(i))&&(filter==='Semua'||catalog[i].cat===filter)&&[catalog[i].name,catalog[i].id,...catalog[i].colors,...(catalog[i].skus||[]).flat()].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
+ let ids=catalog.map((o,i)=>i).filter(i=>!draft.hidden.includes(i)&&(screen!=='faves'||db.likes.includes(i))&&(filter==='Semua'||catalog[i].cat===filter)&&(jenis14h==='Semua'||catalog[i].subcat===jenis14h)&&[catalog[i].name,catalog[i].id,catalog[i].cat,catalog[i].subcat,mcPath(catalog[i]),...catalog[i].colors,...(catalog[i].skus||[]).flat()].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
  const full=screen==='shop'&&filter==='Semua'&&!query.trim();
  const latest=ids.slice().sort((a,b)=>draft.sort==='Nama A–Z'?catalog[a].name.localeCompare(catalog[b].name):draft.sort==='Stok terbanyak'?inventory(b)-inventory(a):b-a).slice(0,+draft.limit);
  const featured=full?draft.featured.filter(i=>ids.includes(i)):[];
@@ -1421,14 +1474,14 @@ function shopGrid(){
 function showStore(){
  const c=draft;let slides=onBanner();if(pos>=slides.length)pos=0;
  let content=screen==='mine'?orderPanel(false):screen==='cart'?cartView():`<section class="browse">${screen==='shop'&&slides.length?`<div class="showcase">${banner(slides[pos])}${slides.length>1?`<div class="dots">${slides.map((b,i)=>btn('','slide:'+i,'',i===pos?'lit':'',`aria-label="Banner ${i+1}"`)).join('')}</div>`:''}</div>`:''}
- <div class="categories"><h2>${screen==='faves'?'Favorit':'Katalog'}</h2><div>${['Semua',...new Set(catalog.filter((v,i)=>!draft.hidden.includes(i)).map(x=>x.cat))].map(x=>btn(x,'cat:'+x,'',filter===x?'on':'')).join('')}</div></div>
+ ${categoryMenu()}
  <div id="shopGrid">${shopGrid()}</div></section>`;
  root.innerHTML=`<div class="shop">${hoursBar()}
  <header class="retail"><button class="retailbrand" data-act="go:shop"><svg width="48" height="34" viewBox="0 0 60 40"><path fill="#ff6800" d="m0 36 19-26 5 6L36 1l24 35-25-19-11 12-5-6z"/></svg><b>${enc(c.name)}</b></button>
- <div class="search">${icon('search')}<input aria-label="Cari produk" data-search="shop" value="${enc(query)}" placeholder="Cari nama, warna, atau kode artikel"></div>
+ <div class="search">${icon('search')}<input aria-label="Cari produk" data-search="shop" value="${enc(query)}" placeholder="Cari produk, kategori, atau SKU"></div>
  <nav>${[['shop','Toko','store'],['faves','Favorit','heart'],['mine','Pesanan','box'],['cart','Keranjang','bag']].map(([id,n,ic])=>`<button data-act="go:${id}" class="${screen===id?'selected':''}">${icon(ic,23)}<span>${n}${id==='cart'&&db.cart.length?' ('+db.cart.reduce((a,l)=>a+l.qty,0)+')':''}</span></button>`).join('')}</nav></header>
  <div class="storemain">${content}<p class="hint">Ambil di toko · Pastikan barang telah dikonfirmasi oleh tim Meruya sebelum membayar.</p></div></div>`;
- runClockSlide();productDetails.watchCards();
+ runClockSlide();keepCategoryVisible();productDetails.watchCards();
  if(screen==='cart'||screen==='mine')$('.retail .search').hidden=true;
 }
 function itemrow(l,j,edit=false){
@@ -1480,8 +1533,12 @@ function storeAction(a,v,z,el){
  if(a==='go')navigate(v);
 
  if(a==='slide'){pos=i;render()}
- if(a==='collection'){filter=onBanner()[pos]?.dest||'Semua';query='';screen='shop';render();$('.categories').scrollIntoView({behavior:'smooth'})}
- if(a==='cat'){filter=v;render()}
+ if(a==='collection'){jenis14h='Semua';filter=onBanner()[pos]?.dest||'Semua';query='';screen='shop';render();$('.categories').scrollIntoView({behavior:'smooth'})}
+ if(a==='cat'||a==='sub'){
+   const key=decodeURIComponent(v);
+   if(a==='cat'){filter=key;jenis14h='Semua'}else jenis14h=key;
+   render();$('.mcNav [aria-pressed="true"][data-act^="'+a+':"]')?.focus({preventScroll:true})
+ }
  if(a==='like'){db.likes=db.likes.includes(i)?db.likes.filter(x=>x!==i):[...db.likes,i];save();const top=scrollY;render();scrollTo(0,top)}
  if(a==='detail')productDetails.choose(i);
  if(a==='photo'||a==='prev'||a==='next'){photo=a==='photo'?i:(photo+(a==='next'?1:-1)+gallery().length)%gallery().length;detail()}
@@ -1521,16 +1578,16 @@ function buildCatalog(rows){
  for(const v of rows){
   const id=/^\d{12}$/.test(v.sku)?v.sku.slice(0,9):v.sku;
   const title=v.name.split(',').length>=3?v.name.split(',').slice(0,-2).join(',').trim():v.name;
-  const k=JSON.stringify([id,title,v.cat,v.price]);if(!groups.has(k))groups.set(k,[]);
+  const k=JSON.stringify([id,title,v.mc3||v.cat,v.mc4||"",v.price]);if(!groups.has(k))groups.set(k,[]);
   groups.get(k).push(v);
  }
  catalog=[];
  for(const [key,items] of groups){
-  let [id,title,cat,price]=JSON.parse(key);
+  let [id,title,cat,subcat,price]=JSON.parse(key);
   const colors=[...new Set(items.map(v=>v.color))],sizes=[...new Set(items.map(v=>v.size))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
   const map=fn=>colors.map(col=>sizes.map(sz=>fn(items.find(v=>v.color===col&&v.size===sz))));
   if(new Set(items.map(x=>JSON.stringify([x.color,x.size]))).size!==items.length)throw Error('Ada varian ganda. Hubungi tim toko.');
-  catalog.push({id,cat,price,colors,sizes,name:enc(title),master:map(r=>r?.name||''),desc:'Konfirmasikan ketersediaan dan kondisi fisik kepada tim sebelum membayar.',stk:map(r=>r?.stock||0),skus:map(r=>r?.sku||''),images:colors.map(col=>items.find(r=>r.color===col&&r.image)?.image||'')});
+  catalog.push({id,cat,subcat,price,colors,sizes,name:enc(title),master:map(r=>r?.name||''),desc:'Konfirmasikan ketersediaan dan kondisi fisik kepada tim sebelum membayar.',stk:map(r=>r?.stock||0),skus:map(r=>r?.sku||''),images:colors.map(col=>items.find(r=>r.color===col&&r.image)?.image||'')});
  }
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('img.photo')){const box=document.createElement('span');box.className='photo placeholder';box.innerHTML=icon('box',44);e.target.replaceWith(box)}},true);

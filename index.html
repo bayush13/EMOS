@@ -10754,8 +10754,12 @@ function onlineShop14F(host) {
  .grow{flex:1 1 150px}button:disabled{opacity:.5;cursor:wait}.tag{color:#0743a7;background:#edf4ff;font-size:.87rem;padding:6px 10px;border-radius:8px;font-weight:bold}form{display:grid;gap:12px;margin-top:15px}label{font-weight:700}.ck{font-weight:400;flex-wrap:nowrap;align-items:center}.ck input{flex:none;width:20px;height:20px;accent-color:#064bc3;margin:0}
  summary{cursor:pointer}nav,.line{margin:12px 0}.line{border-top:1px solid #e4ebf4;padding-top:12px}.line:last-child{margin-bottom:0}img{width:58px;height:58px;object-fit:contain;border-radius:9px}#alert:not(:empty){padding:12px;margin:10px 0;border-radius:10px;background:#fff3dd;color:#723600}.hint{background:#f0f6ff;border-radius:10px;padding:12px;color:#234471}.cols{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}summary .bar{display:inline-flex;width:95%}
  @media(max-width:600px){section,details,header{padding:13px}.bar{gap:8px}nav button,button{font-size:.88rem;padding:9px 10px}summary .bar{width:90%}.flex{gap:7px}}
+  .mcAuto{background:#f1f6ff;border:1px solid #dce9ff;border-radius:12px;padding:13px}.mcStack{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
+ .mcStack label{font-weight:500;color:#536986;font-size:.86rem}.mcStack input{background:none;color:#053fa1;border:0;font-size:1rem;font-weight:750;margin:0;padding:1px 0;border-radius:0;text-overflow:ellipsis}
+ .mcAuto small{margin-top:10px;padding-top:8px;border-top:1px solid #d5e3fd;font-size:.8rem}.mcPath{color:#064ab3;font-size:.82rem;font-weight:700;margin:3px 0}.mcPath span{padding:0 3px}
+ .mcWarn{margin-top:10px;color:#874309;background:#fff5e6}.line .mcWarn{border-radius:6px;padding:5px 8px}.line small{overflow-wrap:anywhere}#result{scroll-margin:120px 0 24px}
  </style>
- <header class="bar"><div><small>MERUYA · SITE 2310</small><h2>Online Shop</h2></div><div class="flex"><a href="./toko.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;color:white;font-weight:700;border:1px solid #ffffff90;border-radius:10px;text-decoration:none;padding:10px 13px">Buka toko</a>${btn('Muat ulang','reload')}</div></header>
+ <header class="bar"><div><small>MERUYA · SITE 2310 · 14H</small><h2>Online Shop</h2></div><div class="flex"><a href="./toko.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;color:white;font-weight:700;border:1px solid #ffffff90;border-radius:10px;text-decoration:none;padding:10px 13px">Buka toko</a>${btn('Muat ulang','reload')}</div></header>
  <div role="status" id="alert"></div><nav class="flex"></nav><article></article>`;
  const alert=t=>{$('#alert').textContent=t};
  const controls=o=>{
@@ -10783,9 +10787,9 @@ function onlineShop14F(host) {
    (orders.map(order).join('')||'<section>Belum ada pesanan di bagian ini.</section>');
   }else if(tab==='items'){
    $('article').innerHTML=`<section><h2>Hubungkan SKU ke etalase</h2>
-   <form data-cmd="lookup">${input('Kode SKU dari Master Artikel','sku','','maxlength="19" placeholder="Masukkan SKU lengkap"')}<button>Periksa harga dan stok</button></form><div id="result"></div></section>
-   <section><div class="bar"><h2>Produk toko</h2>${btn('Sinkronkan harga & stok','sync')}</div><p class="hint" style="margin-top:12px">Etalase membaca harga dan stok terbaru saat dimuat. Sinkronkan untuk memeriksa ulang nama dan data SKU. Penahanan online hanya berlaku di etalase.</p>
-   ${list.map(p=>`<div class="line">${p.photo?`<img src="${safe(p.photo)}" alt="" referrerpolicy="no-referrer">`:''}<div class="grow"><b>${safe(p.title)}</b><small>${safe(p.sku)} · ${safe(p.shade)} · ${safe(p.size)} · ${rupiah(p.price)}</small><small>Terakhir disinkronkan ${safe(new Date(p.refreshed).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))} WIB</small></div><span class="tag">${p.review?'Cek master':p.listed?'Stok '+p.available:'Tersembunyi'}</span>${p.listed?btn('Sembunyikan','hide',p.sku):btn('Tinjau ulang','review',p.sku)}</div>`).join('')||'<p>Belum ada SKU yang terhubung.</p>'}</section>`;
+   <form data-cmd="lookup">${input('Kode SKU dari Master Artikel','sku','','maxlength="19" placeholder="Masukkan SKU lengkap"')}<button>Periksa SKU</button></form><div id="result"></div></section>
+   <section><div class="bar"><h2>Produk toko</h2>${btn('Sinkronkan produk','sync')}</div><p class="hint" style="margin-top:12px">Harga mengikuti Master Artikel. Stok dan kategori mengikuti Inventory 2310. Sinkronisasi hanya memeriksa produk yang ditampilkan.</p>
+   ${list.map(p=>`<div class="line">${p.photo?`<img src="${safe(p.photo)}" alt="" referrerpolicy="no-referrer">`:''}<div class="grow"><b>${safe(p.title)}</b><small>${safe(p.sku)} · ${safe(p.shade)} · ${safe(p.size)} · ${rupiah(p.price)}</small>${showCategory(p)}<small>Terakhir disinkronkan ${safe(new Date(p.refreshed).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))} WIB</small></div><span class="tag">${p.review?(p.issue?'Cek Inventory':'Cek master'):p.listed?'Stok '+p.available:'Tersembunyi'}</span>${p.listed?btn('Sembunyikan','hide',p.sku):btn('Tinjau ulang','review',p.sku)}</div>`).join('')||'<p>Belum ada SKU yang terhubung.</p>'}</section>`;
   }else{
    $('article').innerHTML=`<section><h2>Operasional</h2><form data-cmd="settings">${input('Nama toko','title',s.title,'maxlength="42"')+input('WhatsApp tim toko','phone',s.phone,'type="tel" placeholder="08…"')}
    <div class="cols">${input('Buka','opens',s.opens.slice(0,5),'type="time"')+input('Tutup','closes',s.closes.slice(0,5),'type="time"')+input('Batas bayar di toko','cutoff',s.cutoff.slice(0,5),'type="time"')}</div>
@@ -10794,16 +10798,41 @@ function onlineShop14F(host) {
    <section><h2>Koneksi etalase</h2><p style="margin:10px 0">Etalase pelanggan menggunakan koneksi publik EMOS secara otomatis. Letakkan kedua halaman di folder yang sama dengan config.js.</p>${btn('Unduh konfigurasi.js','config')}</section>`;
   }
  }
+ const issueText=p=>({
+  kosong:'MC LV 3 atau MC LV 4 kosong pada salah satu bin.',
+  konflik:'Kategori atau subkategori berbeda antarbin untuk SKU ini.',
+  format:'Nama MC LV 3 atau MC LV 4 perlu diperiksa.',
+  tidak_ada:'SKU belum ada di area stok Inventory 2310.'
+ })[p.issue]||'Data kategori belum lengkap.';
+ const showCategory=p=>state.version!=='14H'?'<small>Pasang SQL 14H untuk melihat kategori.</small>':
+    p.issue||!p.mc3||!p.mc4?`<small class="mcWarn">${safe(issueText(p))}</small>`:
+    `<small class="mcPath">${safe(p.mc3)} <span aria-hidden="true">›</span> ${safe(p.mc4)}</small>`;
  async function lookup(sku){
-  const [item,bin]=await Promise.all([window.Meruya.call('getArtikelData',[sku]),window.Meruya.call('getBinStatus',[sku])]);
-  if(!item?.success||item.sku!==sku||!Number.isSafeInteger(item.harga)||item.harga<1||!Number.isInteger(bin?.stok?.available)||bin.stok.available<0)throw Error('Harga atau stok belum valid untuk SKU ini.');
-  const x=window.EmosProducts.product(sku,item.skuName);
-  $('#result').innerHTML=`<form data-cmd="publish" data-key="${safe(sku)}">
-  <div class="bar">${x.photo?`<img src="${safe(x.photo.image)}" referrerpolicy="no-referrer" alt="">`:''}<div class="grow"><b>${safe(item.skuName)}</b><small>${safe(sku)} · ${rupiah(item.harga)} · Tersedia ${bin.stok.available}</small></div></div>
-  <label>Kategori<select name="category" required><option value="">Pilih kategori</option>${['Tas','Sepatu','Pakaian','Aksesori','Perlengkapan'].map(s=>'<option>'+s+'</option>').join('')}</select></label>
-  ${input('Warna','shade',x.fullColor||x.color,'maxlength="40"')+input('Ukuran','size',x.size,'maxlength="24"')}
+  const box=$('#result'), field=$('[data-cmd="lookup"] [name="sku"]');
+  box.replaceChildren();field.value=sku;
+  if(state.version!=='14H')throw Error('Pasang SQL kategori 14H di proyek EMOS, lalu tekan Muat ulang.');
+  if(!/^[A-Z0-9]{4,19}$/.test(sku))throw Error('Masukkan kode SKU lengkap.');
+  const item=await api('inspect',{sku});
+  if(!box.isConnected||field.value.trim().toUpperCase()!==sku)return;
+  if(item?.version!=='14H'||item.sku!==sku)throw Error('Hasil pemeriksaan SKU tidak sesuai. Muat ulang dan periksa lagi.');
+  if(item.issue||!item.mc3||!item.mc4){
+   box.innerHTML=`<div class="hint mcWarn" role="alert"><b>Periksa Inventory 2310 · ${safe(sku)}</b><p>${safe(issueText(item))} Setelah data diperbaiki, periksa SKU lagi.</p></div>`;
+   box.scrollIntoView?.({block:'nearest'});return
+  }
+  if(!item.title||!Number.isSafeInteger(item.price)||item.price<1||!Number.isInteger(item.qty)||item.qty<0)throw Error('Harga atau stok belum valid untuk SKU ini.');
+  const x=window.EmosProducts.product(sku,item.title);
+  box.innerHTML=`<form data-cmd="publish" data-key="${safe(sku)}">
+  <div class="bar">${x.photo?`<img src="${safe(x.photo.image)}" referrerpolicy="no-referrer" alt="">`:''}<div class="grow"><b>${safe(item.title)}</b><small>${safe(sku)} · ${rupiah(item.price)} · Tersedia ${item.qty}</small></div></div>
+  <div class="mcAuto"><div class="mcStack">
+   ${input('Kategori · MC LV 3','mc3',item.mc3,'readonly')+input('Subkategori · MC LV 4','mc4',item.mc4,'readonly')}
+  </div><small>Terisi otomatis dari Inventory 2310.</small></div>
+  <div class="cols">${input('Warna','shade',x.fullColor||x.color,'maxlength="40"')+input('Ukuran','size',x.size,'maxlength="24"')}</div>
   <input type="hidden" name="photo" value="${safe(x.photo?.image||'')}"><button>Tampilkan di toko</button></form>`;
+  box.scrollIntoView?.({block:'nearest'});
  }
+ root.addEventListener('input',ev=>{
+  if(ev.target.matches('[data-cmd="lookup"] [name="sku"]')){$('#result').replaceChildren();alert('')}
+ });
  async function run(cmd,data={}){
   if(busy)return;busy=true;
   alert('Memeriksa data…');
@@ -10811,6 +10840,7 @@ function onlineShop14F(host) {
    if(cmd==='lookup'){await lookup(data.sku.trim().toUpperCase());alert('');return}
    state=await api(cmd,data);renderShop();alert(cmd==='list'?'':'Perubahan tersimpan.');
   }catch(e){
+   if(cmd==='publish'&&$('#result'))$('#result').replaceChildren();
    alert(e.message);
    if(!state)$('article').innerHTML='<section><h3>Aktivasi petugas</h3><p>Periksa pemasangan SQL 14F dan gunakan perangkat operator yang sudah terdaftar di Dashboard 2310.</p><p class="hint" style="margin-top:12px">ID sesi petugas · '+safe(window.Meruya.onlineUid)+'</p></section>';
   }finally{busy=false}
@@ -10834,7 +10864,10 @@ function onlineShop14F(host) {
  root.addEventListener('submit',e=>{
   e.preventDefault();if(busy)return;
   const f=e.target,d=Object.fromEntries(new FormData(f)),cmd=f.dataset.cmd;
-  if(cmd==='publish')d.sku=f.dataset.key;else if(f.dataset.key)d.id=f.dataset.key;
+  if(cmd==='publish'){
+   if($('[data-cmd="lookup"] [name="sku"]').value.trim().toUpperCase()!==f.dataset.key){$('#result').replaceChildren();alert('Kode berubah. Periksa ulang SKU.');return}
+   d.sku=f.dataset.key;
+  }else if(f.dataset.key)d.id=f.dataset.key;
   for(const c of f.querySelectorAll('input[type="checkbox"]'))d[c.name]=c.checked;
   if(cmd==='settings')d.phone=d.phone.replace(/[\s()+-]/g,'').replace(/^0/,'62');
   if(cmd==='cancel'&&!confirm('Batalkan pesanan ini dan lepaskan penahanan online?'))return;
