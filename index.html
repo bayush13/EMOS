@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14F">
+  <meta name="emos-display" content="14E.1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -2873,7 +2873,7 @@ window.Meruya = (() => {
   const zone = {timeZone:'Asia/Jakarta'};
   const day = date => new Intl.DateTimeFormat('sv-SE',zone).format(date);
   const dashboardSite = '2310';
-  let client, user, activeSite = null, publicStoreConfig=null;
+  let client, user, activeSite = null;
   let dashboardAllowed = false;
   const siteMethods = new Set(['getSiteData','getArtikelData','getBinStatus','addRecord','trackingSite']);
   const pending = new Map();
@@ -3419,7 +3419,6 @@ window.Meruya = (() => {
   function configure(config){
     if(!window.supabase?.createClient)throw new Error('Pustaka Supabase gagal dimuat. Periksa koneksi internet dan muat ulang halaman.');
     client=window.supabase.createClient(config.url,config.publishableKey);
-    publicStoreConfig={url:config.url,key:config.publishableKey};
     sessionSignalKey='meruya:sesi:'+config.url;
     window.addEventListener('storage',event=>{
       if(event.key===sessionSignalKey) location.reload();
@@ -3482,17 +3481,7 @@ window.Meruya = (() => {
     if(r.error?.code==='PGRST202'||r.error?.code==='42883')throw new Error('Pasang SQL 03 Data Management di proyek Supabase EMOS lalu muat ulang.');
     return unwrap(r);
   }
-  async function online14(action,payload={}){
-    if(!dashboardAllowed||!user||!client||activeSite?.kode_site!=='2310')throw new Error('Masuk ke Dashboard 2310 dahulu.');
-    const stock14i=['inventory14i','show14i','hide14i'].includes(action);
-    const reply=await client.rpc(stock14i?'mo14i_products':'mo14f_staff',{action,payload});
-    if(stock14i&&reply.error?.code==='PGRST202')throw new Error('Pasang SQL 14I di proyek RETUR IN OUT, lalu tekan Coba lagi.');
-    if(reply.error?.code==='PGRST202')throw new Error('Jalankan 01-Pasang-14F.sql pada proyek yang sesuai.');
-    if(reply.error?.code==='23505')throw new Error('Referensi pembayaran atau data ini sudah terpakai.');
-    return unwrap(reply);
-  }
-  return {init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,online14,
-  get onlineUid(){return dashboardAllowed?user:''},get onlineConfig(){return dashboardAllowed?publicStoreConfig:null},get siteMode(){return !dashboardAllowed;}};
+  return {init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,get siteMode(){return !dashboardAllowed;}};
 })();
 </script>
 <style>
@@ -7307,7 +7296,7 @@ window.EmosProducts=(()=>{
   ];
   const formNav=[['form-retur','box','Input Retur / EA'],['form-returIn','incoming','Input Retur In'],['form-customer','cart','Input Customer Order'],['form-datang','truck','Input Datang Barang']];
   const tabs=[['dashboard','home','Dashboard'],['pending','clock','Monitoring Pending'],['tracking','cart','Tracking Order'],
-    ...(production?[['dokumen','transfer','Transfer Management'],['data','database','Data Management'],['inventory','stock14','Inventory Management'],['display','hanger','Display Management'],['shop14','cart','Online Shop']]:[]),
+    ...(production?[['dokumen','transfer','Transfer Management'],['data','database','Data Management'],['inventory','stock14','Inventory Management'],['display','hanger','Display Management']]:[]),
     ['activity','history','Riwayat']];
   const count=new Intl.NumberFormat('id-ID');
   const dates=new Intl.DateTimeFormat('id-ID',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -7345,7 +7334,6 @@ window.EmosProducts=(()=>{
   const menuContent=nav('dashboard','home')+nav('pending','clock')+
     navGroup('Input transaksi',nav('form-retur','outgoing','Retur Out / EA')+nav('form-returIn','incoming','Retur In')+
       nav('form-customer','cart','Customer Order')+nav('form-datang','truck','Datang Barang'),true)+
-    navGroup('Online Shop',nav('shop14','cart','Pesanan & Etalase'))+
     navGroup('Pelacakan',nav('tracking','route')+nav('dokumen','transfer')+nav('activity','history','Riwayat Transaksi'))+
     navGroup('Stok &amp; data',nav('inventory','stock14')+nav('display','hanger')+nav('data','database'));
   const node=document.createElement('div');
@@ -10737,357 +10725,6 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     return {mount,leave};
   })();
 
-// EMOS 14F — Online Shop terpisah dari Customer Order, khusus dashboard Meruya.
-function onlineShop14F(host) {
- if(!window.Meruya||window.Meruya.siteMode||currentCode!=='2310'||host.querySelector('#online14F'))return;
- const el=document.createElement('div');el.id='online14F';host.replaceChildren(el);
- const root=el.attachShadow({mode:'open'}), $=s=>root.querySelector(s), safe=escape;
- const rupiah=n=>'Rp'+Number(n).toLocaleString('id-ID');
- let tab='orders',state=null,busy=false,filter='Aktif';
- const btn=(label,action,id='',c='secondary')=>`<button type="button" class="${c}" data-item="${safe(id)}" data-do="${action}">${safe(label)}</button>`;
- const input=(label,name,value='',attr='')=>`<label>${label}<input required name="${name}" value="${safe(value)}" ${attr}></label>`;
- const check=(name,label)=>`<label class="ck"><input type="checkbox" name="${name}" required>${label}</label>`;
- const api=window.Meruya.online14;
- root.innerHTML=`<style>
- :host{display:block;font:15px/1.48 Inter,Arial,sans-serif;color:#0e2345;overflow-wrap:anywhere}*{box-sizing:border-box;min-width:0}h2,h3,p{margin:0}h2{font-size:1.25rem;letter-spacing:-.035em}h3{font-size:1rem}
- .bar,.flex,.ck,.line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.bar{justify-content:space-between}section,details,header{background:white;border:1px solid #d9e2f2;padding:18px;border-radius:16px;margin-bottom:14px;box-shadow:0 4px 15px #17498e08}header{background:linear-gradient(113deg,#042e8c,#075ad3);color:#fff;border:0}header small{color:#d9eeff}
- small{display:block;font-size:.88rem;color:#536986}button,input,select{font:inherit;border-radius:10px;padding:11px 13px}input,select{display:block;width:100%;border:1px solid #bdcde4;color:#152a4d;background:white;margin-top:4px;font-weight:400}
- button{cursor:pointer;font-weight:700;color:white;background:#064abc;border:1px solid transparent}button:hover{filter:brightness(.94)}.secondary{color:#08469e;background:#eaf2ff}.danger{background:#fff5f4;color:#a1211b;border-color:#efd0d0}
- .grow{flex:1 1 150px}button:disabled{opacity:.5;cursor:wait}.tag{color:#0743a7;background:#edf4ff;font-size:.87rem;padding:6px 10px;border-radius:8px;font-weight:bold}form{display:grid;gap:12px;margin-top:15px}label{font-weight:700}.ck{font-weight:400;flex-wrap:nowrap;align-items:center}.ck input{flex:none;width:20px;height:20px;accent-color:#064bc3;margin:0}
- summary{cursor:pointer}nav,.line{margin:12px 0}.line{border-top:1px solid #e4ebf4;padding-top:12px}.line:last-child{margin-bottom:0}img{width:58px;height:58px;object-fit:contain;border-radius:9px}#alert:not(:empty){padding:12px;margin:10px 0;border-radius:10px;background:#fff3dd;color:#723600}.hint{background:#f0f6ff;border-radius:10px;padding:12px;color:#234471}.cols{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}summary .bar{display:inline-flex;width:95%}
- @media(max-width:600px){section,details,header{padding:13px}.bar{gap:8px}nav button,button{font-size:.88rem;padding:9px 10px}summary .bar{width:90%}.flex{gap:7px}}
-  .mcAuto{background:#f1f6ff;border:1px solid #dce9ff;border-radius:12px;padding:13px}.mcStack{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
- .mcStack label{font-weight:500;color:#536986;font-size:.86rem}.mcStack input{background:none;color:#053fa1;border:0;font-size:1rem;font-weight:750;margin:0;padding:1px 0;border-radius:0;text-overflow:ellipsis}
- .mcAuto small{margin-top:10px;padding-top:8px;border-top:1px solid #d5e3fd;font-size:.8rem}.mcPath{color:#064ab3;font-size:.82rem;font-weight:700;margin:3px 0}.mcPath span{padding:0 3px}
- .mcWarn{margin-top:10px;color:#874309;background:#fff5e6}.line .mcWarn{border-radius:6px;padding:5px 8px}.line small{overflow-wrap:anywhere}#result{scroll-margin:120px 0 24px}
-  .stock14{overflow:visible;padding:clamp(13px,2vw,24px);font-variant-numeric:tabular-nums}
- .stock14 h2{font-size:1.22rem}.stock14 .bar{gap:5px}.sync14,.find14,.pickers14,.product14,.switch14,.wide14,.thumb14,.no14{display:flex;align-items:center}
- .stock14 button,.stock14 input,.stock14 select,#dialog14 button{touch-action:manipulation}
- .sync14{gap:5px;padding:8px 10px;font-size:.84rem}.store14{margin:8px 0 15px;font-size:.84rem}
- .tabs14{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#edf3fc;border-radius:13px;padding:4px}
- .tabs14 button{color:#395883;background:transparent;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;border-radius:10px;padding:9px 3px}
- .tabs14 span{font-size:.78rem;font-weight:600}.tabs14 b{font-size:.94rem}
- .tabs14 [aria-pressed=true]{background:#064ac1;color:#fff;box-shadow:0 3px 7px #064ac124}
- .find14{margin:14px 0 8px;position:relative}.find14 svg{position:absolute;left:13px;pointer-events:none;color:#5b7192}
- .find14 input{padding:10px 10px 10px 41px;margin:0;font-size:16px;line-height:1.4}
- .filters14{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center}
- .filters14 select{margin:0;font-size:.84rem;padding:9px 6px;text-overflow:ellipsis;min-height:41px}
- .text14{padding:6px;background:transparent;color:#074ab3;font-size:.84rem;min-height:36px}
- .text14:disabled{cursor:default}.stock14 :focus-visible,#dialog14 :focus-visible{outline:2px solid #0b64dd;outline-offset:2px}
- .result14{margin:14px 0 0;padding-bottom:10px;border-bottom:1px solid #e4eafa;font-size:.91rem}.result14 small{font-size:.8rem}
- #note14:not(:empty){border-radius:9px;padding:10px;background:#edf5ff;color:#074597;margin:10px 0;font-size:.87rem}
- .pickers14{padding:4px 0;justify-content:space-between;font-size:.86rem}.pickers14 label{gap:7px}
- .pickers14 .text14,.lower14 .text14{padding-right:0}
- .pickers14 .ck input,.item14 .pick14{display:block;cursor:pointer;width:18px;height:18px;padding:0;margin:0;accent-color:#074cbf}
- .item14 .pick14:disabled{opacity:.45;cursor:default}
- .wide14{font-size:.89rem;width:100%;justify-content:center;min-height:42px;margin:0 0 10px}
- .bulk14{padding:10px;background:#ecf4ff;border-radius:12px;margin-bottom:10px}
- .bulk14 small{margin-bottom:7px;color:#0843a2;font-weight:700}.bulk14 button{flex:1 1 120px;font-size:.82rem;padding:9px 6px}
- #rows14{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:10px 18px}
- .item14{display:grid;grid-template-columns:18px minmax(0,1fr) 58px;gap:6px 9px;border-top:1px solid #e0e8f5;padding:15px 0 2px;align-items:center;align-content:start}
- .item14:has(input:checked){background:#f3f8ff;box-shadow:-6px 0 #f3f8ff,6px 0 #f3f8ff}
- .product14{text-align:left;gap:9px;background:none;color:#10284b;font-size:.93rem;padding:0;border:0;font-weight:500}
- .thumb14{position:relative;background:#f0f5fc;display:flex;justify-content:center;flex:0 0 56px;height:60px;border-radius:9px;overflow:hidden;color:#6e89ae}
- .thumb14 img{position:absolute;inset:0;object-fit:contain;background:white;width:100%;height:100%}
- .meta14{display:grid;line-height:1.34;gap:3px}.meta14 small,.lower14 small{font-size:.8rem}.meta14 b{letter-spacing:-.015em}
- .switch14{justify-content:space-between;border:0;gap:3px;border-radius:24px;background:#dfe8f4;color:#455d7a;font-size:.72rem;padding:5px 6px 5px 5px;min-height:30px}
- .switch14 span{display:block;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 4px #10284b35}
- .switch14[aria-checked=true]{background:#0850c5;color:white;flex-direction:row-reverse;padding:5px 5px 5px 8px}
- .switch14:disabled{cursor:default}.lower14{grid-column:2/-1}.lower14 strong{font-size:.98rem}
- .qty14{background:#edf4ff;color:#084db4;padding:3px 8px;border-radius:8px;font-size:.79rem}.empty14{background:#f2f3f6;color:#5c6577}
- .lower14 .bar small{max-width:78%;font-weight:550;font-size:.76rem;letter-spacing:.01em}
- .why14,#dialogMsg14:not(:empty){display:block;padding:8px;background:#fff4e5;color:#824206;border-radius:8px;font-size:.83rem}
- .pages14:not(:empty){border-top:1px solid #dbe5f4;padding-top:13px;margin-top:10px;font-size:.87rem}
- .fine14{margin-top:16px;font-size:.8rem}.no14{gap:8px;flex-direction:column;justify-content:center;text-align:center;min-height:175px}
- #dialog14{width:min(460px,94vw);margin:auto;max-height:88dvh;border:0;border-radius:19px;padding:20px;color:#102649;box-shadow:0 18px 70px #081d4a31}
- #dialog14::backdrop{background:#071f4d78}#dialog14 form{margin:0;gap:14px}#dialog14 .close14{line-height:1;font-size:24px;padding:0 9px}
- #dialog14 .mcStack{grid-template-columns:1fr 1fr;gap:9px}#dialog14 .mcStack small{margin:0;padding:0;border:0}#dialog14 .mcStack strong{color:#0d4db4}
- #dialog14 .summary14>div{border-top:1px solid #e1ebf6;padding:9px 0}#dialog14 .foot14{justify-content:flex-end}
- @media(max-width:640px){.filters14{grid-template-columns:1fr 1fr}.filters14 .text14{justify-self:end}.tabs14 button{gap:4px}.item14{gap:6px 8px}.stock14 .text14{font-size:.8rem}.product14{padding:0;font-size:.87rem}.sync14{padding:7px 8px;font-size:.79rem}.switch14{font-size:.7rem}.thumb14{flex-basis:48px;height:54px}}
- @media(max-width:380px){.stock14{padding:10px}.stock14 h2{font-size:1.05rem}.tabs14 button{flex-direction:column;gap:0}.thumb14{flex-basis:39px;height:46px}.product14{gap:5px}.item14{gap:6px}.pickers14{font-size:.8rem}.meta14 small{font-size:.74rem}}
-
-</style>
- <header class="bar"><div><small>MERUYA · SITE 2310 · 14I</small><h2>Online Shop</h2></div><div class="flex"><a href="./toko.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;color:white;font-weight:700;border:1px solid #ffffff90;border-radius:10px;text-decoration:none;padding:10px 13px">Buka toko</a>${btn('Muat ulang','reload')}</div></header>
- <div role="status" id="alert"></div><nav class="flex"></nav><article></article>`;
- const alert=t=>{$('#alert').textContent=t};
- const controls=o=>{
-  const f=o.status==='Baru',counter=o.method==='Bayar di Toko';
-  const submit=(a,t,body)=>`<form data-cmd="${a}" data-key="${o.id}">${body}<button>${t}</button></form>`;
-  if(o.status==='Dibatalkan')return '<p>'+safe(o.reason)+'</p>';
-  if(o.status==='Selesai')return o.pos?'<p>Stok sudah dicocokkan dengan POS.</p>':submit('pos','Cocokkan dengan POS',check('included','Penjualan sudah tercakup dalam unggahan Inventory terbaru. Lepaskan penahanan online.'));
-  if(o.paid)return submit('pickup','Konfirmasi serah terima',input('Kode pengambilan pelanggan','pickup','','maxlength="12" placeholder="MR-…"')+check('deliver','Produk dan jumlah sesuai.'));
-  return (f?submit('confirm','Konfirmasi barang',check('contacted','Pelanggan telah menghubungi tim toko.')+check('checked','SKU, ukuran, warna, jumlah, dan kondisi fisik sesuai.')+check('totalOk','Harga dan total sudah dikonfirmasi ke pelanggan.')+'<small>Stok akan ditahan di etalase. '+(counter?'Pelanggan membayar ke kasir.':'Kirim QRIS manual lewat WhatsApp setelah pemeriksaan.')+'</small>'):
-   submit('pay','Verifikasi lunas',`<p class="hint">${counter?'Pastikan kasir sudah menerima pembayaran.':'Tim toko mengirim QRIS manual lewat WhatsApp. Cocokkan pembayaran dengan riwayat merchant.'}</p>`+check('verified',counter?'Pembayaran sudah diterima kasir.':'Pelanggan sudah memberi tahu tim dan dana sudah masuk.')+input('Referensi transaksi atau nomor struk','ref','','minlength="3" maxlength="64"')+input('Nominal diterima','amount','','type="number" min="1" step="1"')))+
-  `<form data-cmd="cancel" data-key="${o.id}">${input('Alasan pembatalan yang terlihat pelanggan','reason','','maxlength="150"')}<button class="danger">Batalkan pesanan</button></form>`
- };
- const order=o=>`<details><summary><div class="bar"><div class="grow"><b>${safe(o.id)}</b><small>${safe(o.date)} · ${safe(o.buyer)}</small></div><div><b>${rupiah(o.total)}</b><small>${safe(o.method)}</small></div><span class="tag">${safe(o.status)}</span></div></summary>
- <div class="line"><a href="https://wa.me/${safe(o.contact)}" target="_blank" rel="noopener noreferrer">WhatsApp +${safe(o.contact)}</a>${o.limit&&!o.paid?' · Batas '+safe(o.limit.replace(':','.'))+' WIB':''}</div>
- ${o.items.map(r=>`<div class="line"><div class="grow"><b>${safe(r.title)}</b><small>SKU ${safe(r.sku)} · ${safe(r.color)} · ${safe(r.size)}</small></div>${r.qty} × ${rupiah(r.price)}</div>`).join('')}
- ${controls(o)}<div class="line"><b>Riwayat</b></div>${o.log.map(v=>`<small>${safe(v.date)} · ${safe(v.time)} WIB · ${safe(v.label)}</small>`).join('')}</details>`;
- function renderShop(){
-  $('nav').innerHTML=[['orders','Pesanan'],['items','Produk'],['ops','Pengaturan']].map(([k,v])=>btn(v,'tab',k,tab===k?'primary':'secondary')).join('');
-  const s=state.settings, list=state.products;
-  if(tab==='orders'){
-   const grouping=o=>o.status==='Dibatalkan'?'Batal':o.status!=='Selesai'?'Aktif':o.pos?'Selesai':'Cek POS';
-   const orders=state.orders.filter(o=>grouping(o)===filter);
-   $('article').innerHTML=`<section><div class="bar"><h2>Pesanan online</h2><span class="tag">${s.active?'Etalase aktif':'Etalase nonaktif'}</span></div>
-   <nav class="flex">${['Aktif','Cek POS','Selesai','Batal'].map(k=>btn(k+' ('+state.orders.filter(o=>grouping(o)===k).length+')','filter',k,filter===k?'primary':'secondary')).join('')}</nav><small>Pesanan aktif dan penyesuaian stok disimpan sampai diproses. Riwayat lainnya tampil selama 30 hari.</small></section>`+
-   (orders.map(order).join('')||'<section>Belum ada pesanan di bagian ini.</section>');
-  }else if(tab==='items'){
-   openInventory14();
-  }else{
-   $('article').innerHTML=`<section><h2>Operasional</h2><form data-cmd="settings">${input('Nama toko','title',s.title,'maxlength="42"')+input('WhatsApp tim toko','phone',s.phone,'type="tel" placeholder="08…"')}
-   <div class="cols">${input('Buka','opens',s.opens.slice(0,5),'type="time"')+input('Tutup','closes',s.closes.slice(0,5),'type="time"')+input('Batas bayar di toko','cutoff',s.cutoff.slice(0,5),'type="time"')}</div>
-   <p class="hint">Waktu WIB. Perubahan batas bayar hanya berlaku pada pesanan baru. Tim mengirim QRIS lewat WhatsApp setelah mengecek barang.</p>
-   <label class="ck"><input type="checkbox" name="active" ${s.active?'checked':''}>Aktifkan etalase pelanggan</label><button>Simpan pengaturan</button></form></section>
-   <section><h2>Koneksi etalase</h2><p style="margin:10px 0">Etalase pelanggan menggunakan koneksi publik EMOS secara otomatis. Letakkan kedua halaman di folder yang sama dengan config.js.</p>${btn('Unduh konfigurasi.js','config')}</section>`;
-  }
- }
-// Daftar produk 14I. Seluruh pilihan bersifat lokal sampai petugas menyetujui perubahan.
- let loadNo=0,mutating=false,stockRows=[],bySku=new Map(),hit=[],selected=new Set(),pending=null;
- let f14={term:'',mc3:'',mc4:'',category:'all',stock:'',page:1};
- const pageSize=20,fmt=n=>Number(n).toLocaleString('id-ID');
- const txt14=v=>safe(String(v??''));
- const glyph14=(s,w=19)=>`<svg width="${w}" height="${w}" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${s}"/></svg>`;
- const boxIcon=glyph14('M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',26);
- const types14=(key,base)=>[...new Set(base.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
- const options14=(values,caption,current)=>`<option value="">${caption}</option>`+values.map(v=>`<option value="${txt14(v)}" ${v===current?'selected':''}>${txt14(v)}</option>`).join('');
- function setStockData14(data){
-  if(data?.version!=='14I'||!Array.isArray(data.rows))throw Error('Periksa pemasangan SQL 14I.');
-  state.settings.active=data.active;
-  stockRows=data.rows.map(p=>{
-   const variant=window.EmosProducts.product(p.sku,p.title);
-   const shade=variant.fullColor||'',size=variant.size||'';
-   const mismatch=!!(p.shade&&shade&&p.shade!==shade||p.size&&size&&p.size!==size);
-   const saved=p.listed&&!p.changed;
-   const reason=p.issue||(!p.price?'Periksa harga':p.changed?'Nama di master berubah':saved?'':mismatch?'Periksa varian lama':!shade||!size?'Lengkapi warna dan ukuran':'');
-   const color=saved?p.shade:shade||(!p.changed?p.shade:'')||'';
-   const sz=saved?p.size:size||(!p.changed?p.size:'')||'';
-   return {...p,reason,shade:color,size:sz,matchColor:shade,matchSize:size,
-    name:variant.name||p.title,photo:(variant.photo?.image||'').replaceAll(' ','%20'),
-    text:[p.sku,p.title,color,sz,p.mc3,p.mc4].join(' ').toLowerCase()};
-  });
-  // Jangan pilih dua SKU yang menyatakan varian identik.
-  const variants=new Map();
-  for(const p of stockRows){
-   if(!p.shade||!p.size||(!p.listed&&(p.reason||p.available<1)))continue;
-   const key=JSON.stringify([/^\d{12}$/.test(p.sku)?p.sku.slice(0,9):p.sku,p.shade.toUpperCase(),p.size.toUpperCase()]);
-   if(!variants.has(key))variants.set(key,[]);
-   variants.get(key).push(p)
-  }
-  for(const rows of variants.values())if(rows.length>1)for(const p of rows)if(!p.listed)p.reason='Varian ganda. Periksa SKU';
-  stockRows.sort((a,b)=>Number(b.listed)-Number(a.listed)||Number(!!a.reason)-Number(!!b.reason)||a.title.localeCompare(b.title,'id')||a.sku.localeCompare(b.sku));
-  bySku=new Map(stockRows.map(p=>[p.sku,p]));
-  if(!types14('mc3',stockRows).includes(f14.mc3))f14.mc3='';
-  if(!types14('mc4',subRows14()).includes(f14.mc4))f14.mc4='';
- }
- const subRows14=()=>stockRows.filter(p=>!f14.mc3||p.mc3===f14.mc3);
- const eligible=p=>!p.listed&&!p.reason&&p.available>0;
- const selectable=p=>p.listed||eligible(p);
- const inView=p=> !p.issue&&!p.changed;
- const thumb14=p=>`<span class="thumb14">${boxIcon}${p.photo&&p.shade===p.matchColor&&p.size===p.matchSize?`<img src="${txt14(p.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
- const price14=p=>p.price?rupiah(p.price):'Harga belum valid';
- const desc14=p=>[p.shade,p.size].filter(Boolean).map(txt14).join(' · ');
- const warning14=p=>p.reason?`<small class="why14">${txt14(p.reason)}${p.listed&&!inView(p)?' · Tidak tayang':''}</small>`:'';
- const level14=p=>p.issue?'Perlu dicek':p.available===0?'Stok habis':'Stok '+fmt(p.available);
- const displayStock14=p=>`<b class="qty14 ${!p.available||p.issue?'empty14':''}">${level14(p)}</b>`;
- const tag14=p=>p.listed?'ON':'OFF';
- const filterOption=(k,name)=>`<option value="${k}" ${f14.stock===k?'selected':''}>${name}</option>`;
- async function openInventory14(message=''){
-  const req=++loadNo;
-  selected.clear();pending=null;
-  const panel=$('article');
-  panel.innerHTML=`<section aria-live="polite" class="loading14">Membaca Inventory 2310…</section>`;
-  try {
-   const data=await api('inventory14i',{});
-   if(req!==loadNo||tab!=='items'||!el.isConnected)return;
-   setStockData14(data);
-   const count=stockRows.filter(p=>p.listed).length;
-   const tabs=[['all','Semua',stockRows.length],['on','ON',count],['off','OFF',stockRows.length-count]];
-   panel.innerHTML=`<section class="stock14">
-    <div class="bar"><h2>Produk toko</h2><button type="button" class="secondary sync14" data-i="refresh">${glyph14('M20 10a8.2 8.2 0 0 0-14-4L3 9m0-5v5h5 M4 14a8.2 8.2 0 0 0 14 4l3-3m0 5v-5h-5',16)} Sinkronkan</button></div>
-    <small class="store14">${data.active?'Etalase aktif. SKU yang valid dan ON dapat dilihat pelanggan.':'Etalase nonaktif. SKU yang ON belum terlihat oleh pelanggan.'}</small>
-    <div class="tabs14" role="group" aria-label="Status produk">${tabs.map(([k,t,n])=>`<button type="button" data-i="scope" data-id="${k}" aria-pressed="${f14.category===k}"><span>${t}</span> <b>${fmt(n)}</b></button>`).join('')}</div>
-    <div class="find14">${glyph14('M21 21l-5-5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0')}<input id="query14" type="search" autocomplete="off" aria-label="Cari SKU atau nama produk" placeholder="Cari SKU atau nama produk" value="${txt14(f14.term)}"></div>
-    <div class="filters14">
-     <select id="c314" aria-label="Kategori MC LV 3">${options14(types14('mc3',stockRows),'Semua kategori',f14.mc3)}</select>
-     <select id="c414" aria-label="Subkategori MC LV 4">${options14(types14('mc4',subRows14()),'Semua jenis',f14.mc4)}</select>
-     <select id="st14" aria-label="Kondisi stok">${[['','Semua stok'],['yes','Tersedia'],['no','Stok habis'],['attention','Perlu dicek'],['ready','Siap ditampilkan']].map(a=>filterOption(...a)).join('')}</select>
-     <button class="text14" type="button" data-i="reset">Atur ulang</button>
-    </div>
-    <div class="bar result14"><b id="count14" role="status"></b><small>${new Date(data.time).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})} WIB</small></div>
-    <div id="note14" role="status"></div>
-    <div id="controls14"></div><div id="rows14"></div>
-    <div class="bar pages14" id="pager14"></div>
-    <small class="fine14">Harga mengikuti Master Artikel. Stok jual mengikuti Inventory 2310 setelah dikurangi penahanan online. Ketuk nama produk untuk meninjau variannya.</small>
-   </section>
-   <dialog id="dialog14" aria-labelledby="title14"></dialog>`;
-   $('#note14').textContent=message;
-   drawStock14();
-  }catch(e){
-   if(tab==='items'&&req===loadNo)panel.innerHTML=`<section><h3>Daftar produk belum dimuat</h3><p>${txt14(e.message)}</p><button type="button" data-i="refresh">Coba lagi</button></section>`;
-  }
- }
- function drawStock14(){
-  const words=f14.term.trim().toLowerCase().split(/\s+/);
-  hit=stockRows.filter(p=>(f14.category==='all'||(p.listed?'on':'off')===f14.category)
-   &&(!f14.mc3||p.mc3===f14.mc3)&&(!f14.mc4||p.mc4===f14.mc4)
-   &&(!f14.stock||(f14.stock==='yes'?p.available>0:f14.stock==='no'?p.available===0&&!p.issue:f14.stock==='attention'?!!p.reason:eligible(p)))
-   &&words.every(word=>p.text.includes(word)));
-  const n=Math.max(1,Math.ceil(hit.length/pageSize));f14.page=Math.max(1,Math.min(f14.page,n));
-  const start=(f14.page-1)*pageSize,visible=hit.slice(start,start+pageSize);
-  $('#count14').textContent=hit.length?fmt(start+1)+'–'+fmt(start+visible.length)+' dari '+fmt(hit.length)+' SKU':'0 SKU';
-  $('#rows14').innerHTML=visible.map(p=>`<div class="item14">
-   <input type="checkbox" class="pick14" aria-label="Pilih SKU ${txt14(p.sku)}" data-pick="${txt14(p.sku)}" ${selectable(p)?'':'disabled'} ${selected.has(p.sku)?'checked':''}>
-   <button type="button" class="product14" data-i="review" data-id="${txt14(p.sku)}">
-    ${thumb14(p)}<span class="meta14"><b>${txt14(p.name)}</b><small>${txt14(p.sku)}</small>
-    <small>${desc14(p)}</small></span></button>
-   <button type="button" data-i="toggle" data-id="${txt14(p.sku)}" role="switch" aria-label="Tampilkan SKU ${txt14(p.sku)}" aria-checked="${p.listed}" class="switch14" ${!p.listed&&(p.issue||p.available<1)?'disabled':''}><span></span>${tag14(p)}</button>
-   <div class="lower14"><div class="bar"><strong>${price14(p)}</strong>${displayStock14(p)}</div>
-    <div class="bar"><small>${[p.mc3,p.mc4].filter(Boolean).map(txt14).join(' › ')}</small><button type="button" class="text14" data-i="review" data-id="${txt14(p.sku)}">Tinjau</button></div>
-    ${warning14(p)}</div>
-   </div>`).join('')||`<div class="no14">${boxIcon}<b>${stockRows.length?'Tidak ada produk yang cocok':'Inventory 2310 masih kosong'}</b><small>${stockRows.length?'Ubah kata pencarian atau atur ulang filter.':'Periksa unggahan Inventory melalui Manajemen Data.'}</small></div>`;
-  $('#pager14').innerHTML=n===1?'':`<button type="button" class="secondary" data-i="prev" ${f14.page<=1?'disabled':''}>Kembali</button><span>${fmt(f14.page)} / ${fmt(n)}</span><button type="button" class="secondary" data-i="next" ${f14.page>=n?'disabled':''}>Lanjut</button>`;
-  drawActions14();
- }
- function drawActions14(){
-  const visible=hit.slice((f14.page-1)*pageSize,f14.page*pageSize).filter(selectable);
-  const checked=visible.filter(p=>selected.has(p.sku)).length;
-  const picks=hit.filter(p=>selected.has(p.sku)),n=picks.filter(eligible).length,m=picks.filter(p=>p.listed).length;
-  const possible=hit.filter(eligible).length;
-  $('#controls14').innerHTML=`<div class="bar pickers14"><label class="ck"><input type="checkbox" id="page14" ${visible.length?'':'disabled'} ${checked&&checked===visible.length?'checked':''}>Pilih halaman</label>
-   <button type="button" class="text14" data-i="${selected.size?'clear':'all'}" ${hit.some(selectable)?'':'disabled'}>${selected.size?'Batal pilih':'Pilih semua hasil'}</button></div>
-   ${selected.size?`<div class="bulk14"><small>${fmt(picks.length)} SKU dipilih</small><div class="flex">${n?`<button type="button" data-i="selectedOn">Tampilkan (${fmt(n)})</button>`:''}${m?`<button class="secondary" type="button" data-i="selectedOff">Sembunyikan (${fmt(m)})</button>`:''}</div></div>`:
-   possible?`<button class="wide14" type="button" data-i="allOn">Tampilkan semua tersedia (${fmt(possible)})</button>`:''}`;
-  $('#page14').indeterminate=checked>0&&checked<visible.length;
-  root.querySelectorAll('[data-pick]').forEach(b=>b.checked=selected.has(b.dataset.pick))
- }
- function refine14(){
-  selected.clear();f14.page=1;$('#note14').textContent='';
-  for(const b of root.querySelectorAll('[data-i="scope"]'))b.setAttribute('aria-pressed',String(f14.category===b.dataset.id));
-  $('#c414').innerHTML=options14(types14('mc4',subRows14()),'Semua jenis',f14.mc4);
-  drawStock14();
- }
- function modal14(rows,show,one=false){
-  if(!rows.length)return;
-  const p=rows[0],dlg=$('#dialog14'),editing=one&&show;
-  const can=!(editing&&(p.issue||p.available<1));
-  const act=show?'Tampilkan':'Sembunyikan';
-  pending={rows,show,editing};
-  const scope=[f14.term.trim(),f14.mc3,f14.mc4,$('#st14').selectedOptions[0]?.textContent].filter(Boolean).join(' · ');
-  const note=!show?'SKU yang dipilih akan disembunyikan dari etalase. Data Inventory tidak berubah.':state.settings.active?'Produk yang lolos pemeriksaan akan langsung terlihat di etalase pelanggan.':'Etalase sedang nonaktif. Produk yang dipilih baru terlihat setelah etalase diaktifkan.';
-  const noPhoto=rows.filter(r=>!r.photo).length;
-  dlg.innerHTML=`<form id="form14"><div class="bar"><h2 id="title14">${one?'Tinjau produk':act+' '+fmt(rows.length)+' SKU?'}</h2><button type="button" class="text14 close14" data-i="cancel" aria-label="Tutup">×</button></div>
-    ${one?`<div class="flex">${thumb14(p)}<div class="grow"><b>${txt14(p.title)}</b><small>${txt14(p.sku)} · ${tag14(p)}</small></div></div>
-    <div class="bar"><b>${price14(p)}</b>${displayStock14(p)}</div>
-    <div class="mcAuto"><div class="mcStack"><div><small>Kategori · MC LV 3</small><strong>${txt14(p.mc3||'—')}</strong></div><div><small>Subkategori · MC LV 4</small><strong>${txt14(p.mc4||'—')}</strong></div></div></div>
-    ${warning14(p)}
-    ${editing&&can?`<div class="cols">${input('Warna','shade',p.shade,'maxlength="40"')+input('Ukuran','size',p.size,'maxlength="24"')}</div><small>Cocokkan varian dengan SKU fisik. Foto otomatis hanya dipakai jika warna dan ukuran sesuai.</small>`:`<p>${desc14(p)}</p>`}`:
-    `<small>${txt14(scope)} · Semua halaman yang dipilih</small>
-    <div class="summary14">${rows.slice(0,3).map(r=>`<div><b>${txt14(r.title)}</b><small>${txt14(r.sku)} · ${price14(r)}</small></div>`).join('')}${rows.length>3?`<small>dan ${fmt(rows.length-3)} SKU lainnya</small>`:''}</div>`}
-    ${can?`<p class="hint">${note}</p>`:'<p class="hint">Periksa data atau ketersediaan stok sebelum menampilkan SKU ini.</p>'}
-    ${show&&can&&noPhoto?`<small class="why14">${fmt(noPhoto)} SKU belum memiliki foto yang cocok.</small>`:''}
-    <div id="dialogMsg14" role="alert"></div>
-    <div class="flex foot14"><button type="button" class="secondary" data-i="cancel">${can?'Batal':'Tutup'}</button>${can?`<button type="submit" class="${show?'':'danger'}">${one?(show?'Tampilkan di toko':'Sembunyikan'):act+' '+fmt(rows.length)+' SKU'}</button>`:''}</div>
-    </form>`;
-  dlg.showModal();dlg.scrollTop=0;dlg.querySelector('[data-i="cancel"]').focus()
- }
- async function apply14(form){
-  if(!pending||mutating||busy)return;
-  const {rows,show,editing}=pending,fd=new FormData(form);
-  const items=rows.map(p=>{
-   const x={sku:p.sku,stamp:p.stamp};
-   if(!show)return x;
-   const shade=editing?String(fd.get('shade')||'').trim().toUpperCase():p.shade;
-   const size=editing?String(fd.get('size')||'').trim():p.size;
-   return {...x,shade,size,photo:shade===p.matchColor&&size===p.matchSize?p.photo:'',reviewed:editing}
-  });
-  const info=$('#dialogMsg14'),dlg=$('#dialog14');
-  if(show&&items.some(x=>!x.shade||!x.size)){info.textContent='Lengkapi warna dan ukuran.';return}
-  mutating=true;busy=true;
-  form.querySelectorAll('button,input').forEach(b=>b.disabled=true);info.textContent='Memeriksa ulang data dan menyimpan…';
-  try{
-   const r=await api(show?'show14i':'hide14i',{items});
-   const msg=fmt(r.changed)+' SKU '+(show?'diatur ke ON.':'disembunyikan.')+(r.skipped?' '+fmt(r.skipped)+' dilewati. Periksa perubahan data, stok, atau varian ganda.':'');
-   dlg.close();pending=null;
-   await openInventory14(msg);
-   $('#note14')?.scrollIntoView?.({block:'center'})
-  }catch(err){
-   info.textContent=err.message+' Periksa hasil dengan Sinkronkan sebelum mencoba lagi.';
-   form.querySelectorAll('button,input').forEach(b=>b.disabled=false)
-  }finally{mutating=false;busy=false}
- }
- root.addEventListener('cancel',ev=>{if(mutating)ev.preventDefault()},true);
- root.addEventListener('error',ev=>{if(ev.target.matches?.('.thumb14 img'))ev.target.remove()},true);
- root.addEventListener('input',ev=>{
-  if(ev.target.id==='query14'){f14.term=ev.target.value;refine14()}
- });
- root.addEventListener('change',ev=>{
-  const b=ev.target;if(tab!=='items'||busy)return;
-  if(b.id==='c314'){f14.mc3=b.value;f14.mc4='';refine14()}
-  if(b.id==='c414'){f14.mc4=b.value;refine14()}
-  if(b.id==='st14'){f14.stock=b.value;refine14()}
-  if(b.id==='page14'||b.hasAttribute('data-pick')){
-   const rows=b.id==='page14'?hit.slice((f14.page-1)*pageSize,f14.page*pageSize):[bySku.get(b.dataset.pick)];
-   for(const p of rows.filter(selectable))b.checked?selected.add(p.sku):selected.delete(p.sku);
-   drawActions14()
-  }
- });
- root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-i]');if(!b||b.disabled||busy||tab!=='items')return;
-  const a=b.dataset.i,k=b.dataset.id;
-  if(a==='refresh')return openInventory14();
-  if(a==='scope'){f14.category=k;return refine14()}
-  if(a==='reset'){
-   f14={term:'',mc3:'',mc4:'',category:'all',stock:'',page:1};
-   $('#query14').value=$('#c314').value=$('#st14').value='';return refine14()
-  }
-  if(a==='next'||a==='prev'){f14.page+=a==='next'?1:-1;drawStock14();$('#count14').scrollIntoView?.({block:'center'});return}
-  if(a==='all'||a==='clear'){selected=new Set(a==='all'?hit.filter(selectable).map(p=>p.sku):[]);return drawActions14()}
-  if(a==='allOn')return modal14(hit.filter(eligible),true);
-  if(a==='selectedOn')return modal14(hit.filter(p=>selected.has(p.sku)&&eligible(p)),true);
-  if(a==='selectedOff')return modal14(hit.filter(p=>selected.has(p.sku)&&p.listed),false);
-  if(a==='toggle'||a==='review'){const p=bySku.get(k);if(p)modal14([p],!p.listed,true);return}
-  if(a==='cancel'){pending=null;$('#dialog14').close()}
- });
-
- async function run(cmd,data={}){
-  if(busy)return;busy=true;
-  alert('Memeriksa data…');
-  try{
-   state=await api(cmd,data);renderShop();alert(cmd==='list'?'':'Perubahan tersimpan.');
-  }catch(e){
-   alert(e.message);
-   if(!state)$('article').innerHTML='<section><h3>Aktivasi petugas</h3><p>Periksa pemasangan SQL 14F dan gunakan perangkat operator yang sudah terdaftar di Dashboard 2310.</p><p class="hint" style="margin-top:12px">ID sesi petugas · '+safe(window.Meruya.onlineUid)+'</p></section>';
-  }finally{busy=false}
- }
- root.addEventListener('click',ev=>{
-  const b=ev.target.closest('button[data-do]');if(!b||busy)return;
-  const key=b.dataset.item;
-  switch(b.dataset.do){
-   case 'reload':return run('list');
-   case 'tab':loadNo++;tab=key;alert('');return renderShop();
-   case 'filter':filter=key;return renderShop();
-   case 'config':{
-    const url=URL.createObjectURL(new Blob(['window.MERUYA_SHOP='+JSON.stringify(window.Meruya.onlineConfig)+';\n'],{type:'text/javascript'}));
-    const a=document.createElement('a');a.href=url;a.download='konfigurasi.js';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break
-   }
-  }
- });
- root.addEventListener('submit',e=>{
-  e.preventDefault();if(busy)return;
-  if(e.target.id==='form14')return apply14(e.target);
-  const f=e.target,d=Object.fromEntries(new FormData(f)),cmd=f.dataset.cmd;
-  if(f.dataset.key)d.id=f.dataset.key;
-  for(const c of f.querySelectorAll('input[type="checkbox"]'))d[c.name]=c.checked;
-  if(cmd==='settings')d.phone=d.phone.replace(/[\s()+-]/g,'').replace(/^0/,'62');
-  if(cmd==='cancel'&&!confirm('Batalkan pesanan ini dan lepaskan penahanan online?'))return;
-  if(cmd==='pay'&&!confirm('Konfirmasi pembayaran '+rupiah(d.amount)+' untuk '+d.id+' telah diterima?'))return;
-  run(cmd,d)
- });
- run('list');
-}
-
   function draw(){
     syncToday();
     fitSidebar();
@@ -11124,9 +10761,6 @@ function onlineShop14F(host) {
     if(isTrack){
       q('#status').replaceChildren();
       tracker.mount(q('#view'),currentCode,receiptFilter,outMonth10);receiptFilter='';outMonth10='';return;
-    }
-    if(state.page==='shop14'&&!siteMode&&currentCode==='2310'){
-      q('#status').replaceChildren();onlineShop14F(q('#view'));return
     }
     if(state.page==='inventory'&&!siteMode&&currentCode==='2310'){
       q('#status').replaceChildren();inventory14.mount(q('#view'));return;
@@ -11282,7 +10916,7 @@ function onlineShop14F(host) {
     menu(false);
     if(window.Meruya.siteMode ? ![siteRoute,'tracking-retur'].includes(key) : key==='tracking-retur')return;
     if(state.page==='tracking-retur')tracker.leave();
-    if(['inventory','shop14'].includes(key)&&(currentCode!=='2310'||!production))return;
+    if(key==='inventory'&&(currentCode!=='2310'||!production))return;
     if(state.page==='inventory'&&key!=='inventory')inventory14.leave();
     if(state.page==='display'&&key!=='display')displayPage.leave();
     receiptFilter=key==='tracking-retur'&&typeof category==='string'&&category.startsWith('OUT-')?category:'';
