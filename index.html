@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14L.1">
+  <meta name="emos-display" content="14L.2">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -7573,7 +7573,7 @@ window.EmosProducts=(()=>{
 
 </script>
 <script>
-/* EMOS 14L.1. Optional Chrome autofill. Supabase 14L unchanged. */
+/* EMOS 14L.2. Single-field receipt number. Supabase 14L unchanged. */
 window.EmosResi14L=(()=>{
   const CHECK='https://biteship.com/id/cek-resi';
   const validURL=s=>/^https:\/\/track\.biteship\.com\/[a-zA-Z0-9_-]{1,160}\/?$/.test(s);
@@ -7773,30 +7773,28 @@ window.EmosResi14L=(()=>{
         '<button type="button" class="close" aria-label="Tutup">×</button></div>'+
         '<div class="body"><div class="meta"><b>'+esc(row.kurir)+'</b> · Site '+esc(row.site)+
         (row.manifest?'<br>Manifest '+esc(row.manifest):'')+'</div>'+
-        '<label for="resi">Nomor resi</label><input id="resi" type="text" placeholder="Masukkan nomor resi" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="80">'+
-        '<label for="link">Tautan Biteship (opsional)</label><input id="link" type="url" placeholder="https://track.biteship.com/…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">'+
-        '<small>Kosongkan jika hanya ada nomor resi. Pakai tautan resmi untuk paket ini bila tersedia.</small>'+
+        '<label for="resi">Nomor resi</label><input id="resi" type="text" placeholder="Masukkan nomor resi" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" required maxlength="80">'+
         '<div role="alert" class="error"></div><div class="actions"><button type="button" class="alt">Batal</button><button type="submit" class="main">Simpan resi</button></div>'+
         (row.resi?'<button type="button" class="clear">Kosongkan resi</button>':'')+'</div></form>';
       this.root.appendChild(modal);
-      const el=s=>modal.querySelector(s),num=el('#resi'),link=el('#link'),error=el('.error');
-      num.value=row.resi;link.value=row.tautan;
+      const el=s=>modal.querySelector(s),num=el('#resi'),error=el('.error');
+      num.value=row.resi||'';
       let busy=false;
       modal.oncancel=e=>{if(busy)e.preventDefault()};
       el('.close').onclick=el('.alt').onclick=()=>{if(!busy)modal.close()};
       modal.onclose=()=>{modal.remove();this.editing=false;this.$('#edit')?.focus({preventScroll:true})};
       const save=async(clear)=>{
         if(busy||this.row!==row||!this.isConnected)return;
-        const a=num.value.trim(),b=link.value.trim();
+        const a=num.value.trim();
         if(!clear&&!validAwb(a)){error.textContent='Masukkan 3–80 karakter. Gunakan huruf, angka, garis miring, titik, tanda hubung atau garis bawah.';num.focus();return}
-        if(!clear&&b&&!validURL(b)){error.textContent='Gunakan tautan https://track.biteship.com/ID atau kosongkan kolom tautan.';link.focus();return}
-        if(!clear&&row.resi&&row.resi!==a&&b&&b===row.tautan){error.textContent='Resi berubah. Perbarui atau kosongkan tautan yang lama.';link.focus();return}
-        if(clear&&!window.confirm('Kosongkan resi dan tautan untuk '+row.nomor+'? Dokumen serta stok tidak berubah.'))return;
+        if(clear&&!window.confirm('Kosongkan nomor resi untuk '+row.nomor+'? Dokumen serta stok tidak berubah.'))return;
+        // Only carry over an existing tracking link when its original shipment number is unchanged.
+        const previousLink=!clear&&a===row.resi&&validURL(row.tautan)?row.tautan:'';
         busy=true;error.textContent='';
         for(const b of modal.querySelectorAll('button,input'))b.disabled=true;
         el('button.main').textContent='Menyimpan…';
         try{
-          const result=await window.Meruya.resi14(clear?'kosongkan':'simpan',{nomor:row.nomor,dok:row.dok,rev:row.rev,resi:clear?'':a,tautan:clear?'':b});
+          const result=await window.Meruya.resi14(clear?'kosongkan':'simpan',{nomor:row.nomor,dok:row.dok,rev:row.rev,resi:clear?'':a,tautan:previousLink});
           const saved=result.data.find(item=>item.dok===row.dok);
           if(!saved||saved.resi!==(clear?'':a))throw Error('Muat ulang untuk memastikan hasil penyimpanan.');
           modal.onclose=null;modal.close();modal.remove();this.editing=false;notify(row.nomor,result.data);
