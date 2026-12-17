@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14L.2">
+  <meta name="emos-display" content="14L.3">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -7573,7 +7573,7 @@ window.EmosProducts=(()=>{
 
 </script>
 <script>
-/* EMOS 14L.2. Single-field receipt number. Supabase 14L unchanged. */
+/* EMOS 14L.3. Device-specific paste guidance. Supabase 14L unchanged. */
 window.EmosResi14L=(()=>{
   const CHECK='https://biteship.com/id/cek-resi';
   const validURL=s=>/^https:\/\/track\.biteship\.com\/[a-zA-Z0-9_-]{1,160}\/?$/.test(s);
@@ -7583,6 +7583,44 @@ window.EmosResi14L=(()=>{
   const ico=(path,size=18)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" width="'+size+'" height="'+size+'" aria-hidden="true"><path d="'+path+'"/></svg>';
   const truck=ico('M2 5h12v12H8m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0',20);
   const copyIcon=ico('M8 8h12v13H8zM4 16H3V3h12v1'),arrow=ico('M14 4h6v6M20 4 10 14M9 5H4v15h15v-5');
+  // These prompts use only device information. The new tab never receives the waybill in its URL.
+  const mobile=/Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints>1&&(/Mac/i.test(navigator.platform)||matchMedia('(pointer:coarse) and (hover:none)').matches));
+  const mac=!mobile&&/Mac/i.test(navigator.platform||navigator.userAgent);
+  const shortcut=mobile?'Tempel':mac?'Command + V':'Ctrl + V';
+  const instruction=mobile?'Di Biteship, tekan lama kolom resi, lalu pilih ':'Di Biteship, klik kolom resi lalu tekan ';
+  const nextStep=instruction+'<kbd>'+shortcut+'</kbd>.';
+  const guideCopy=mobile?'Ketuk <b>Lacak Pengiriman</b>.':'Klik <b>Lacak Pengiriman</b>.';
+  const tick=ico('M5 12l4 4L19 6',24);
+  function openWithTip(w){
+    // The destination opens automatically even if the original EMOS tab is then closed.
+    w.opener=null;
+    const doc=w.document;
+    doc.documentElement.lang='id';
+    doc.head.innerHTML=`<meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta name="referrer" content="no-referrer"><title>Resi disalin · EMOS</title>
+      <style>
+      *{box-sizing:border-box}
+      body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:18px;background:#f0f5fc;color:#10294c;font:16px/1.5 system-ui,Arial,sans-serif}
+      main{background:#fff;width:min(100%,432px);min-width:0;text-align:center;border:1px solid #d8e5f6;border-radius:20px;padding:28px 18px 20px;box-shadow:0 15px 40px #10294c0e;overflow:hidden}
+      .ok{border-radius:50%;display:inline-grid;place-items:center;background:#d9f7ed;color:#047558;height:46px;width:46px}
+      .ok svg{stroke-width:2.6}
+      h1{font-size:clamp(20px,5vw,24px);line-height:1.25;margin:12px 0 9px;letter-spacing:-.4px}
+      p{margin:0;color:#415c7e;font-size:15px}
+      kbd{display:inline-block;font:750 25px/1.3 system-ui,Arial,sans-serif;background:#edf4ff;border:1px solid #bdcff2;border-bottom-width:3px;border-radius:12px;color:#093999;letter-spacing:.4px;margin:12px 0;padding:8px 21px}
+      footer{margin-top:19px;border-top:1px solid #e0eafa;padding-top:14px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;color:#526887;font-size:13px}
+      a{color:#093999;font-weight:650;text-underline-offset:3px}
+      </style>`;
+    doc.body.innerHTML=`<main aria-live="polite"><span class="ok">${tick}</span>
+      <h1>Resi otomatis disalin</h1>
+      <p>${instruction.trim()}</p><kbd>${shortcut}</kbd>
+      <p>Kemudian pilih <b>Cek Resi</b>.</p>
+      <footer>Membuka Biteship… <a rel="noreferrer" href="${CHECK}">Buka sekarang</a></footer></main>`;
+    const redirect=doc.createElement('meta');
+    redirect.httpEquiv='refresh';
+    redirect.content='2;url='+CHECK;
+    doc.head.appendChild(redirect);
+  }
   const helpIcon=ico('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.83c-.74.27-1 .7-1 1.67M12 17h.01',15);
   const downloadIcon=ico('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',18);
   // Archive provided on demand. It never executes as part of this page.
@@ -7606,6 +7644,13 @@ window.EmosResi14L=(()=>{
     .clear{font-size:13px;color:#a42c25;display:flex;margin:8px auto 0}.error{font-size:13px;color:#a12518;margin-top:10px}.error:empty{display:none}
     .manual{margin-top:8px}.manual input{margin:6px 0}.manual a{width:100%}
 
+    .hint{margin:6px auto 0;line-height:1.65;color:#405778;text-wrap:pretty}
+    .hint kbd,.say kbd,.assist kbd{display:inline-block;border:1px solid #b8cdec;border-bottom-width:2px;white-space:nowrap;padding:1px 6px;border-radius:5px;color:#073888;background:#fff;font:700 12px/1.45 system-ui,Arial,sans-serif}
+    .hint:has(+.say.pasted:not(:empty)),.hint:has(+.say.failed:not(:empty)){display:none}
+    .say.pasted:not(:empty),.say.failed:not(:empty){margin-top:7px;border-radius:9px;padding:8px 9px;font-size:13px;line-height:1.6;text-wrap:pretty}
+    .say.pasted:not(:empty){color:#075942;background:#def6ee}
+    .say.pasted kbd{border-color:#a0d9c9;color:#075942}
+    .say.failed:not(:empty){background:#fff0d9;color:#884008}
     .how{display:flex;margin:4px auto 0;min-height:33px;padding:4px 6px;font-size:12px;font-weight:650;line-height:1.35;text-align:center;color:#124ba2}
     .how:hover,.how:focus-visible{background:#e2eefe}
     .assist{width:min(438px,95vw);max-width:95vw;max-height:90vh;max-height:90dvh;overscroll-behavior:contain;scrollbar-width:thin;color:#142542}
@@ -7696,7 +7741,7 @@ window.EmosResi14L=(()=>{
       const content=awb?'<div class="row"><b class="awb">'+esc(awb)+'</b><button type="button" id="copy" aria-label="Salin nomor resi">'+copyIcon+'Salin</button></div>'+
         (direct?'<a href="'+esc(row.tautan)+'" class="main go" rel="noopener noreferrer" target="_blank">'+arrow+'Lacak Pengiriman</a>':
         '<button type="button" class="main go" id="go">'+arrow+'Lacak Pengiriman</button>')+
-        '<small class="hint">'+(direct?'Buka tautan pelacakan resmi Biteship.':'Resi akan disalin. Tempel di Biteship, lalu pilih Cek Resi.')+'</small><div role="status" class="say"></div><div class="fallback"></div>':'';
+        '<small class="hint">'+(direct?'Buka tautan pelacakan resmi Biteship.':'Resi akan disalin otomatis. '+nextStep)+'</small><div role="status" class="say"></div><div class="fallback"></div>':'';
       this.frame(header+content+(awb&&!direct?guideButton:''));
       if(this.$('#how'))this.$('#how').onclick=()=>this.guide();
       if(this.$('#edit'))this.$('#edit').onclick=()=>this.editor();
@@ -7714,8 +7759,8 @@ window.EmosResi14L=(()=>{
       </div>
       <div class="body">
         <section class="phone">
-          <h3>HP atau tanpa ekstensi</h3>
-          <p>Ketuk <b>Lacak Pengiriman</b>. Di Biteship, tekan lama kolom resi, pilih <b>Tempel</b>, lalu <b>Cek Resi</b>.</p>
+          <h3>Lacak tanpa ekstensi</h3>
+          <p>${guideCopy} Resi disalin otomatis. ${nextStep} Kemudian pilih <b>Cek Resi</b>.</p>
         </section>
         <h3>Isi otomatis di Chrome laptop atau PC</h3>
         <p>Ekstensi gratis ini mengisi nomor resi di Biteship.</p>
@@ -7751,12 +7796,23 @@ window.EmosResi14L=(()=>{
         try{t.focus({preventScroll:true});t.select();t.setSelectionRange(0,awb.length);copied=Boolean(document.execCommand('copy'))}catch{}
         t.remove();
       }
-      this.$('.say').textContent=copied?(go?'Resi disalin. Tempel di Biteship, lalu pilih Cek Resi.':'Nomor resi disalin.'):'Pilih nomor di bawah, lalu salin secara manual.';
-      if(copied&&go){
+      const status=this.$('.say');
+      status.className='say'+(!copied?' failed':go?' pasted':'');
+      if(!copied){
+        status.textContent='Resi belum tersalin. Pilih nomor di bawah dan salin secara manual.';
+      }else if(!go){
+        status.textContent='Nomor resi disalin.';
+      }else{
+        status.innerHTML='<b>Resi otomatis disalin.</b> '+nextStep+' Lalu pilih <b>Cek Resi</b>.';
         let w;
         try{w=window.open('about:blank','_blank')}catch{}
-        if(w){try{w.opener=null;w.location.replace(CHECK);return}catch{try{w.close()}catch{}}}
-        this.$('.say').textContent='Resi disalin. Tekan tombol di bawah untuk membuka Biteship.';
+        if(w){
+          try{openWithTip(w);return}
+          catch{
+            try{w.opener=null;w.location.replace(CHECK);return}catch{try{w.close()}catch{}}
+          }
+        }
+        status.innerHTML='<b>Resi otomatis disalin.</b> Pilih Buka Biteship. '+nextStep;
       }
       if(!copied||go){
         this.$('.fallback').innerHTML='<div class="manual">'+(!copied?'<input readonly aria-label="Salin nomor resi secara manual" value="'+esc(awb)+'">':'')+
