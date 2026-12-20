@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14M.3">
+  <meta name="emos-display" content="14M.5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -6362,6 +6362,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .mx-dialog{padding:0;margin:auto;width:min(550px,94vw);max-width:none;max-height:89vh;max-height:89dvh;overflow:auto;overscroll-behavior:contain;background:white;border:none;border-radius:18px;box-shadow:0 18px 75px #061e533d}
 .mx-dialog::backdrop{background:#0c1c3d8a}
 .mx-dialog>.mx-head{padding:17px 22px;background:var(--hero-bg);color:white;position:sticky;z-index:2;top:0;flex-wrap:nowrap}
+.mx-dialog>.mx-head>div{min-width:0;overflow-wrap:anywhere}
 .mx-dialog>.mx-head small{color:#deeaff;display:block;margin-bottom:3px}
 .mx-dialog>.mx-head button{background:#ffffff18;color:white;border-color:#ffffff60;width:38px;flex:none}
 .mx-dialog form{padding:19px 22px}
@@ -7111,7 +7112,7 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
  #p14Filters select{font-size:12.5px}
 }
 
-/* EMOS 14E · Tracking Order */
+/* EMOS 14M.5 · Tracking Order */
 #co14{--blue:#083ba3;--dim:#53627a;--line:#e0e6f0;--text:#101d36;color:var(--text);line-height:1.34;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 #co14 :is(button,input,select){touch-action:manipulation}
 #co14 :is(h1,h2,h3){letter-spacing:-.033em;line-height:1.2;font-weight:780;color:inherit}
@@ -7122,18 +7123,12 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 #co14 .coHero button{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;margin-right:-10px}
 #co14 .coHero button:focus-visible{outline-color:white}
 #co14 .coHero button:hover{background:#ffffff1c}
-#co14 :is(#coSummary,#coFilters,.coCard,.coEmpty){background:white;border:1px solid #dfe6f0;border-radius:13px;box-shadow:0 3px 8px -4px #17375c30,0 1px 3px #12274809}
-#co14 #coSummary{display:grid;grid-template-columns:.96fr 1.08fr 1.14fr .81fr 1fr;position:relative;padding:11px 0;box-shadow:0 4px 11px -4px #163b6b3b}
-#co14 .coStat{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:56px;gap:3px;font-size:14px;font-weight:620;letter-spacing:-.02em;padding:0;color:var(--dim)}
-#co14 .coStat+.coStat{border-left:1px solid #dbe1ec}
-#co14 .coStat b{font-size:clamp(22px,2.2vw,30px);line-height:1.1;font-weight:790;letter-spacing:-.03em;color:var(--status)}
+#co14 :is(#coSummary,#coFilters,.coEmpty){background:white;border:1px solid #dfe6f0;border-radius:13px;box-shadow:0 3px 8px -4px #17375c30,0 1px 3px #12274809}
 #co14 .cs0{--status:#101d36;--wash:#f3f5fa}
 #co14 .cs1{--status:#955400;--wash:#fff1cd}
 #co14 .cs2{--status:#114ba9;--wash:#e6f0ff}
 #co14 .cs3{--status:#6823ad;--wash:#f1e8ff}
 #co14 .cs4{--status:#096956;--wash:#e0f7ef}
-#co14 .coStat[aria-pressed=true]{font-weight:760;color:var(--blue)}
-#co14 .coStat[aria-pressed=true]:after{content:"";position:absolute;inset-inline:14%;height:3px;background:#1452c6;bottom:-11px;border-radius:4px}
 #co14 .coSearch{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;margin:15px 0 0}
 #co14 .coSearch label,#coTune{display:flex;align-items:center;min-width:0;border-radius:9px;border:1px solid #c9d3e4;box-shadow:0 2px 6px #113c7310;background:white;color:var(--dim);min-height:43px}
 #co14 .coSearch label{padding:0 11px;gap:9px}
@@ -7148,61 +7143,302 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 #coFilters>div,.coChips,.coHeading,.coBatch,.coTop,.coWhen,.coContact,.coActions,.coGroup,.coFrom,.coCancel,.coSend,.coRecipient{display:flex;align-items:center;gap:8px}
 #coFilters>div,.coChips,.coHeading,.coTop,.coContact,.coGroup{justify-content:space-between}
 #coFilters>div{grid-column:1/-1}
+#co14:has(#coFilters:not([hidden])) .coChips button{display:none}
 #co14 .coChips{margin:8px 0 -7px;font-size:12px;font-weight:580;color:var(--dim)}
 #co14 .coChips button,#co14 .coLink{color:var(--blue);background:none;border:0;flex:none;padding:4px 0}
 #co14 .coHeading{margin:16px 1px 10px;flex-wrap:wrap;gap:4px}
 #co14 h2{display:flex;align-items:center;gap:8px;font-size:clamp(17px,1.7vw,21px)}
 #co14 h2:before{content:"";width:4px;height:1.13em;background:#1452c6;border-radius:4px}
 #co14 .coHeading span{font-size:13px;font-weight:570;color:var(--dim)}
-#co14 .coCounts{font-size:12px;color:var(--dim);margin:-3px 0 10px}
-#co14 .coGrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,355px),1fr));align-items:start}
-#co14 .coCard{min-width:0;overflow:hidden}
-#co14 .coRow{padding:13px 15px 10px;min-width:0}
-#co14 .coRow+.coRow{border-top:5px solid #edf3fb}
-#co14 .coGroup{padding:10px 13px;color:#22447c;font-size:12px;background:#e8f0fd;border-bottom:1px solid #d9e3f3;flex-wrap:wrap}
-#co14 .coBatch{border-top:1px solid var(--line);padding:10px 12px;justify-content:flex-end;flex-wrap:wrap}
-#co14 h3{color:var(--blue);font-size:17px;letter-spacing:-.015em}
-#co14 .coBadge{display:inline-flex;align-items:center;gap:5px;flex:none;background:var(--wash);color:var(--status);padding:4px 8px;font-size:12px;line-height:1.3;border-radius:7px;font-weight:720}
-#co14 .coBadge.cs0{--status:#a1263a;--wash:#fff0f1}
-#co14 .coBadge:before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
-#co14 .coWhen{font-size:12.5px;gap:5px;flex-wrap:wrap;color:var(--dim);margin-top:4px}
-#co14 .coWhen b{margin-left:auto;font-weight:680;color:#253957}
-#co14 .coAge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:650;margin-left:3px;padding-left:8px;border-left:1px solid #d4ddea}
-#co14 .coAge.soon{color:#925000}
-#co14 .coAge.late,#co14 .coAge.unknown{color:#a11f36}
-#co14 .coContact{margin-top:9px;border-block:1px solid var(--line);padding:9px 0;gap:9px}
-#co14 .coContact b,.coRecipient b{display:block;line-height:1.27;font-size:15px;font-weight:740}
-#co14 .coContact span,.coRecipient span{display:block;font-size:13px;color:var(--dim,#4d6078);margin-top:2px}
-#co14 .coWA,.coSend .coWA{color:#076143;border-color:#a2dec6;background:#f0fcf6;padding:6px 10px;gap:5px;font-weight:690;flex:none;min-height:38px}
-#co14 .coWA svg{width:18px;height:18px}
-#co14 .coWA:hover{background:#dcf8e9}
-#co14 .coItem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0 7px}
-#co14 .coItem emos-product{--sz:52px}
-#co14 .coItem b{font-weight:740;letter-spacing:-.012em}
-#co14 .coItem small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
-#co14 .coItem strong{white-space:nowrap}
-#co14 .coFrom{font-size:12.5px;color:var(--dim);gap:6px}
-#co14 .coTrack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;margin:13px -6px 11px;list-style:none}
-#co14 .coTrack li{position:relative;display:grid;justify-items:center;gap:5px;font-size:11.5px;line-height:1.2;color:#69768c;font-weight:560;letter-spacing:-.01em}
-#co14 .coTrack i{position:relative;z-index:1;display:grid;place-items:center;border-radius:50%;height:18px;width:18px;background:white;border:2px solid #cdd7e6;box-shadow:0 0 0 3px white}
-#co14 .coTrack li:not(:first-child):before{content:"";height:2px;position:absolute;top:8px;right:50%;width:100%;background:#dae2ee}
-#co14 .coTrack li:is(.here,.done):not(:first-child):before{background:#15916c}
-#co14 .coTrack li.done{color:#096447;font-weight:650}
-#co14 .coTrack li.done i{color:white;background:#12805b;border-color:#12805b}
-#co14 .coTrack li.done svg{stroke-width:3.1}
-#co14 .coTrack li.here{color:#073ba4;font-weight:755}
-#co14 .coTrack .here i{border-color:currentColor;box-shadow:0 0 0 3px #e1ebff}
-#co14 .coTrack .here i:after{content:"";background:currentColor;width:8px;height:8px;border-radius:50%}
-#co14 .coTrack li[aria-current=step]{font-weight:770}
-#co14 .coCancel{color:#a1263a;background:#fff2f3;padding:9px;border-radius:7px;font-size:13px;margin:10px 0}
-#co14 .coMeta{color:#52637a;font-size:12px;margin:7px 0;line-height:1.4}
-#co14 .coActions{padding-top:7px;border-top:1px solid var(--line);gap:13px;flex-wrap:wrap}
-#co14 .coActions .mx-pick{min-height:38px}
-#co14 .coActions .mx-btn{font-weight:690;min-height:40px}
-#co14 .coNext,#co14 .coActions small{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
-#co14 .coActions small{color:var(--dim);font-size:12px}
-#co14 .coEmpty{padding:30px 10px;display:grid;justify-items:center;gap:9px;text-align:center;color:var(--dim)}
+#co14{container:coPage / inline-size}
+#co14 [hidden]{display:none!important}
+#co14 :is(button,summary):focus-visible,.mx-coRelated summary:focus-visible{outline:3px solid #6699ef;outline-offset:2px}
+#co14 #coSummary{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;box-shadow:0 3px 9px #163b6b16}
+#co14 .coStat{display:flex;align-items:center;justify-content:center;gap:10px;min-height:49px;border-radius:9px;color:#52617a;font-size:15px;font-weight:650;position:relative;min-width:0}
+#co14 .coTab0{--tab:#073ca2;--pale:#eaf1ff}
+#co14 .coTab1{--tab:#08704f;--pale:#e6f7f0}
+#co14 .coTab2{--tab:#ae2940;--pale:#ffedf0}
+#co14 .coStat b{background:#edf1f6;color:#4b5d75;font-size:13px;line-height:1.6;min-width:26px;padding:0 7px;border-radius:20px;font-weight:720}
+#co14 .coStat .ic{color:var(--tab);stroke-width:2}
+#co14 .coStat:hover,#co14 .coStat[aria-pressed=true]{background:var(--pale);color:var(--tab)}
+#co14 .coStat[aria-pressed=true]{font-weight:770}
+#co14 .coStat[aria-pressed=true] b{background:var(--tab);color:#fff}
+#co14 .coStat[aria-pressed=true]:after{content:"";position:absolute;bottom:-5px;height:3px;width:65%;border-radius:5px;background:var(--tab)}
+#co14 .coToolbar,#co14 #coStages,#co14 .coStep,#co14 .coActions,#co14 .coToolsLine,#co14 .coWaybill,#co14 .coBadge,#co14 .coRow small{display:flex;align-items:center}
+#co14 .coToolbar{justify-content:space-between;gap:16px;margin-top:17px}
+#co14 .coSearch{grid-template-columns:minmax(0,1fr) auto;flex:1;margin:0;max-width:550px;min-width:0}
+#co14 #coTune{font-size:14px;gap:7px;padding:0 14px;font-weight:660}
+#co14 #coStages{gap:6px;flex:none}
+#co14 #coStages:empty{display:none}
+#co14 .coStep{font-size:13px;font-weight:620;min-height:38px;color:#42536b;justify-content:center;border-radius:9px;gap:6px;padding:5px 11px;border:1px solid #d9e2ef;background:white}
+#co14 .coStep b{color:var(--status)}
+#co14 .coStep:hover{background:#f3f7fe}
+#co14 .coStep[aria-pressed=true]{border-color:var(--blue);background:#e9f1ff;color:#083b9e;font-weight:720}
+#co14 .coStep[aria-pressed=true] b{color:inherit}
+#co14 #coFilters{grid-template-columns:repeat(4,minmax(0,1fr))}
+#co14 #coFilters:has(label[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#co14 .coGrid{--cols:minmax(0,1.18fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,.77fr) minmax(0,.8fr) 139px;--gap:clamp(12px,1.45cqi,24px);background:white;border:1px solid #dce4f0;border-radius:13px;overflow:hidden;box-shadow:0 3px 9px #163b6b0b}
+#co14 .coCols,#co14 .coRow{display:grid;grid-template-columns:var(--cols);gap:var(--gap);align-items:center;padding:14px clamp(14px,1.6cqi,24px)}
+#co14 .coCols{font-size:12.5px;font-weight:680;color:#405574;background:#edf3fc;padding-block:11px}
+#co14 .coCols span:last-child{text-align:center}
+#co14 .coCard{min-width:0;background:white;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+#co14 .coCard:hover{background:#fbfdff}
+#co14 .coCard:has(input[data-pick]:checked){background:#edf5ff;box-shadow:inset 3px 0 #1452c6}
+#co14 .coRow{font-size:14px;line-height:1.38}
+#co14 .coRow>*,#co14 .coItem>div,#co14 .coContact>div{min-width:0}
+#co14 .coRow b{font-weight:720}
+#co14 .coRow h3{font-size:clamp(14px,1.23cqi,16.5px);color:#0b419d;letter-spacing:-.018em;line-height:1.36}
+#co14 .coRow small{gap:5px;color:var(--dim);font-size:12.5px;line-height:1.38;margin-top:4px}
+#co14 .coRow .ic{flex:none}
+#co14 .coWaybill,#co14 .coCourier{font-size:12.5px;min-height:30px;margin-top:3px;line-height:1.28;padding:0;gap:5px}
+#co14 .coWaybill{color:var(--blue);font-weight:680}
+#co14 .coWaybill .ic:last-child{transform:rotate(90deg)}
+#co14 .coWaybill[aria-expanded=true] .ic:last-child{transform:rotate(-90deg)}
+#co14 .coWaybill:hover,#co14 .coActions .coLink:hover{text-decoration:underline}
+#co14 .coParcel{padding:0 16px 12px}
+#co14 .coParcel emos-resi-14l{max-width:545px}
+#co14 .coContact{display:block}
+#co14 .coContact small{margin-top:1px}
+#co14 .coContact .coWA{display:inline-flex;gap:5px;font-size:12.5px;font-weight:660;padding:3px 0;margin-top:3px;min-height:30px;color:#076a4c;background:transparent;border:0}
+#co14 .coContact .coWA:hover{text-decoration:underline}
+#co14 .coContact .coWA svg{width:16px;height:16px}
+#co14 .coItem{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:11px}
+#co14 .coItem emos-product{--sz:clamp(44px,4.5cqi,60px)}
+#co14 .coItem b{display:block;font-size:13.5px;line-height:1.38}
+#co14 .coItem .coFrom{font-size:12px}
+#co14 .coStage{display:flex;flex-direction:column;align-items:flex-start}
+#co14 .coBadge{gap:6px;font-weight:700;color:var(--status);background:var(--wash);padding:4px 9px;border-radius:7px;line-height:1.42;font-size:12px}
+#co14 .coBadge.cs0{--status:#a1263a;--wash:#ffedef}
+#co14 .coBadge:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+#co14 .coRow .coAge{font-weight:620}
+#co14 .coAge.soon{color:#875400}
+#co14 .coAge.late,#co14 .coAge.unknown{color:#ad293d}
+#co14 .coStage .coPic{font-size:11.5px}
+#co14 .coActions{flex-direction:column;gap:4px;justify-content:center}
+#co14 .coNext{min-height:38px;width:100%;font-size:13px;padding:6px 5px}
+#co14 .coToolsLine{gap:16px;justify-content:center}
+#co14 .coActions .coLink,#co14 .coActions .mx-pick{font-size:12.5px;min-height:34px;margin:0;font-weight:660;padding:4px}
+#co14 .coActions .mx-pick{color:#4c607b;font-weight:550}
+#co14 .coToolsLine .coLink:only-child{border:1px solid #ccdaee;border-radius:8px;min-width:92px;min-height:36px;background:white}
+#co14 .coActions small{margin-top:0}
+#co14 .coEmpty{padding:35px 10px;display:grid;justify-items:center;gap:9px;text-align:center;color:var(--dim)}
 #co14 .coMore{margin:15px auto 2px;display:flex;min-height:44px}
+.mx-dialog .mx-coDanger,.mx-dialog .mx-coRelated{margin-top:14px;padding-top:14px;border-top:1px solid #e2e7f1}
+.mx-dialog .mx-coRelated{font-size:13px;color:#1e3d6c}
+.mx-dialog .mx-coRelated summary{cursor:pointer;font-weight:680;padding:5px 0}
+.mx-dialog .mx-coRelated .mx-targets{margin:9px 0;overflow-wrap:anywhere}
+.mx-dialog .mx-coRelated .mx-actions{justify-content:space-between;gap:12px}
+@container coPage (max-width:1050px){
+ #co14 .coGrid{--cols:minmax(0,1.25fr) minmax(0,.95fr) minmax(0,1.55fr) minmax(0,.8fr) minmax(0,.8fr) 128px;--gap:11px}
+ #co14 .coBadge{font-size:11.5px;padding:5px 7px;gap:4px}
+ #co14 .coContact,#co14 .coItem b,#co14 .coValue{font-size:13px}
+ #co14 .coItem{gap:7px}
+ #co14 .coToolsLine{gap:10px}
+}
+@container coPage (max-width:929px){
+ #co14 .coToolbar{flex-wrap:wrap;gap:12px}
+ #co14 .coSearch{max-width:none;flex-basis:100%}
+ #co14 .coHeading{margin-top:15px}
+ #co14 .coCols{display:none}
+ #co14 .coGrid{display:grid;gap:12px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+ #co14 .coCard{border:1px solid #dce4f0;border-radius:12px;box-shadow:0 2px 6px #183d6a0b}
+ #co14 .coRow{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(115px,.78fr);grid-template-areas:"id item stage" "buyer item value" "buyer actions actions";align-items:start;gap:10px 16px}
+ #co14 .coId{grid-area:id}
+ #co14 .coRow h3{font-size:15px}
+ #co14 .coContact{grid-area:buyer}
+ #co14 .coItem{grid-area:item;align-self:center}
+ #co14 .coItem emos-product{--sz:50px}
+ #co14 .coStage{grid-area:stage;align-items:flex-end;text-align:right}
+ #co14 .coValue{grid-area:value;text-align:right}
+ #co14 .coValue small{justify-content:flex-end}
+ #co14 .coActions{grid-area:actions;flex-direction:row-reverse;justify-content:flex-start;align-self:end;gap:14px;flex-wrap:wrap}
+ #co14 .coActions .coNext{width:auto;padding:8px 13px;min-height:41px}
+ #co14 .coToolsLine{gap:14px}
+}
+@container coPage (max-width:660px){
+ #co14 .coStat{gap:5px;font-size:13px;padding:5px 0;min-height:44px}
+ #co14 .coStat .ic{display:none}
+ #co14 .coStat b{font-size:12px;min-width:20px;padding:0 5px}
+ #co14 #coSummary{grid-template-columns:.9fr .97fr 1.23fr;gap:2px;padding:4px}
+ #co14 #coStages{width:100%;display:grid;grid-template-columns:.8fr 1.05fr 1.14fr .86fr;gap:5px}
+ #co14 #coStages:empty{display:none}
+ #co14 .coStep{font-size:12px;padding:5px 1px;gap:4px;min-height:38px}
+ #co14 .coToolbar{margin-top:12px;gap:10px}
+ #co14 #coTune{padding:0 10px;font-size:13px;gap:5px}
+ #co14 #mxSearch::placeholder{font-size:13px}
+ #co14 #coFilters,#co14 #coFilters:has(label[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #co14 .coRow{grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"id stage" "buyer buyer" "item item" "value value" "actions actions";gap:0 8px;padding:13px}
+ #co14 .coRow h3{font-size:16px}
+ #co14 .coId .coWaybill,#co14 .coId .coCourier{min-height:33px}
+ #co14 .coStage{max-width:116px}
+ #co14 .coStage .coTrx{font-size:11.5px}
+ #co14 .coBadge{font-size:12px}
+ #co14 .coContact{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block:1px solid var(--line);padding:9px 0;margin:7px 0 10px}
+ #co14 .coContact b{font-size:14px}
+ #co14 .coContact .coWA{padding:6px 9px;background:#f0fcf6;border:1px solid #b8e5d4;min-height:38px;flex:none;margin:0}
+ #co14 .coItem{gap:11px}
+ #co14 .coItem b{font-size:14px}
+ #co14 .coValue{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;font-size:14px;margin-top:11px}
+ #co14 .coValue small{font-size:13px;color:#324662;font-weight:650;margin:0}
+ #co14 .coActions{justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;gap:9px}
+ #co14 .coActions .coNext{padding:8px 10px;font-size:13px;min-height:43px}
+ #co14 .coActions .coLink,#co14 .coActions .mx-pick{padding:4px 1px;min-height:40px;font-size:13px}
+ #co14 .coHeading h2{font-size:17px}
+ #co14 .coHeading span{font-size:12px}
+ #co14 .coParcel{padding:0 10px 6px}
+}
+@container coPage (max-width:370px){
+ #co14 #coTune span{display:none}
+ #co14 #coTune{width:44px}
+ #co14 .coStat{font-size:12px;gap:4px;flex-wrap:wrap}
+ #co14 .coStep{font-size:11.5px;gap:3px;flex-wrap:wrap}
+ #co14 .coRow{padding:11px}
+ #co14 .coRow h3{font-size:14px}
+ #co14 .coToolsLine{gap:8px}
+ #co14 .coActions .coNext{font-size:12px;padding:7px}
+ #co14 .coBadge{font-size:11px}
+ #co14 .coHeading h2{font-size:16px}
+}
+@media(max-width:950px){#co14 .coHero{padding-top:6px;padding-bottom:39px}}
+@media(max-width:690px){
+ #co14 .coHero{margin-bottom:-26px;padding:1px 14px 38px;background:linear-gradient(180deg,#07359d,#063ba5)}
+ #co14 h1{font-size:clamp(20px,5.3vw,23px)}
+ #co14 .coHero>div>span{font-size:14px;margin-top:0}
+}
+
+.coRecipient b{display:block;line-height:1.27;font-size:15px;font-weight:740}
+.coRecipient span{display:block;font-size:13px;color:#4d6078;margin-top:2px}
+/* 14M.5 · Tindakan, tahapan, dan pemilihan CO */
+#co14 .coHero{padding-top:18px;padding-bottom:42px}
+#co14 .coHero h1{font-size:clamp(22px,2vw,28px)}
+#co14 .coHero>div>span{font-size:14px}
+#co14 .coHero button{margin-right:0;background:#ffffff13;border:1px solid #ffffff32}
+#co14 .coHero button:hover{background:#ffffff29}
+#co14 #coSummary{box-shadow:0 3px 12px #163b6b16}
+#co14 .coToolbar{margin-top:14px}
+#co14 .coHeading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:13px 0 11px}
+#co14 .coHeading>div{display:flex;gap:5px 14px;flex-wrap:wrap;align-items:baseline}
+#co14 .coHeading h2{font-size:19px;line-height:1.25}
+#co14 .coHeading h2:before{height:17px}
+#co14 .coHeading span{font-size:13px}
+#co14 #coMulti{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;color:var(--blue);font-weight:670;min-height:36px;padding:6px 11px;background:#fff;border:1px solid #c9d6ee;border-radius:9px}
+#co14 #coMulti[aria-pressed=true]{color:#fff;background:#093b95;border-color:#093b95}
+#co14 #coMulti:hover{box-shadow:0 0 0 2px #d6e3fa}
+#co14 #coMulti .coOff,#co14 #coMulti[aria-pressed=true] .coOn{display:none}
+#co14 #coMulti[aria-pressed=true] .coOff{display:inline-flex}
+#co14 #coMulti span{color:inherit;align-items:center;gap:6px;display:inline-flex;font-weight:inherit}
+#co14 .coHeading>div>span{color:#596b84;font-weight:530}
+#co14 .coRow{padding-block:13px}
+#co14 .coCols{background:#eef3fb;font-size:12.5px;letter-spacing:.005em}
+#co14 .coCard:has(.coWaybill[aria-expanded=true]){background:#f7faff;box-shadow:inset 3px 0 #0a4fc6}
+#co14 .coId .coWaybill{background:#eff5ff;color:#0a439d;border-radius:7px;padding:4px 8px;margin-top:6px;max-width:100%}
+#co14 .coWaybill[aria-expanded=true]{background:#dae8ff}
+#co14 .coContact .coWA{padding:4px 8px;border-radius:7px;background:#ebf8f0;color:#05653e;margin-top:6px}
+#co14 .coRow .coStage{gap:6px}
+#co14 .coStage .coAge,#co14 .coStage .coPic,#co14 .coStage .coTrx{margin:0}
+#co14 .coStage .coPic{font-size:12px}
+#co14 .coStage .coBadge{font-weight:720}
+#co14 .coStage .coBadge:before{display:none}
+#co14 .coMeter{display:flex;gap:3px;width:min(91px,100%)}
+#co14 .coMeter i{height:4px;border-radius:5px;background:#e0e7f1;flex:1}
+#co14 .coMeter i.passed{background:#199168}
+#co14 .coMeter i.current{background:var(--status)}
+#co14 .coRow .coItem b{font-weight:690}
+#co14 .coRow .coItem small{margin-top:3px}
+#co14 .coRow .coActions{gap:6px}
+#co14 .coRow .coActions .coLink{color:#0b439b;background:white;border:1px solid #cbdaf0;border-radius:8px;text-decoration:none;min-height:36px;width:100%;padding:5px 8px}
+#co14 .coActions .coLink:hover{background:#eff5ff;border-color:#89a9de}
+#co14 .coRow .coActions .coNext{min-height:38px;font-weight:680}
+#co14 .coRow .coToolsLine{width:100%;gap:8px}
+#co14 .coRow .mx-pick{display:none}
+#co14 .isPicking .coRow .mx-pick{display:flex;flex:1 1 auto;align-items:center;justify-content:center;border:1px solid #97b8e7;color:#0c418e;border-radius:8px;min-height:40px;font-weight:640;gap:9px;background:#f7fbff}
+#co14 .isPicking .coRow .mx-pick:has(:checked){background:#dfeeff;border-color:#2863c5}
+#co14 .isPicking .coActions:has(.mx-pick) :is(.coNext,.coLink){display:none}
+#co14 .coParcel{border-top:1px dashed #c1d3ec;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px;padding:14px 18px;background:#f7faff}
+#co14 .coParcel emos-resi-14l{max-width:600px}
+#co14 .coParcelInfo{padding:10px 0}
+#co14 .coParcelInfo b{display:block;font-size:15px;color:#193d77}
+#co14 .coParcelInfo small{display:block;font-size:13px;margin-top:4px;color:#52637d}
+#co14 .coParcelInfo button{margin-top:11px;color:var(--blue);display:flex;align-items:center;gap:5px;font-size:13px;font-weight:690;min-height:35px}
+#co14 #mxBatch:not([hidden]){box-shadow:0 3px 20px #15366526;border:1px solid #bbcee9;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:white}
+#co14 #mxBatch b{font-size:14px}
+#co14 #mxBatch .mx-btn{min-height:40px}
+#co14 .coChips{gap:6px;min-height:27px;flex-wrap:wrap;margin-top:10px}
+#co14 .coChips>span{min-width:0;overflow-wrap:anywhere}
+#co14 .coChips>button{min-height:30px}
+#co14 .coEmpty .coJump{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:5px}
+#co14 .coEmpty button{font-size:13px}
+@container coPage (min-width:930px){
+ #co14 .coRow .coItem emos-product{--sz:clamp(44px,4.9cqi,60px)}
+ #co14 .coRow .coItem,#co14 .coRow .coContact,#co14 .coRow .coId,#co14 .coRow .coValue,#co14 .coRow .coStage{align-self:start}
+ #co14 .coCols span:nth-child(4),#co14 .coValue{text-align:right;padding-right:6px}
+ #co14 .coValue small{justify-content:flex-end}
+ #co14 .coRow .coContact small{margin-top:4px}
+ #co14 .coRow .coStage{gap:5px}
+ #co14 .coRow .coActions{align-self:center}
+}
+@container coPage (max-width:929px){
+ #co14 .coToolbar{gap:10px}
+ #co14 .coHeading>div{gap:4px 10px}
+ #co14 .coRow .coActions{gap:9px}
+ #co14 .coRow .coToolsLine{width:auto}
+ #co14 .coRow .coActions .coLink,#co14 .coRow .coActions .coNext{min-height:42px}
+ #co14 .coActions .coLink{min-width:100px}
+ #co14 .isPicking .coRow .mx-pick{min-width:114px}
+ #co14 .coRow .coStage{gap:5px}
+ #co14 .coStage .coMeter{width:79px}
+}
+@container coPage (max-width:660px){
+ #co14 .coHeading>div{align-items:flex-start;flex-direction:column;gap:3px}
+ #co14 .coHeading h2{font-size:17px}
+ #co14 .coHeading>div>span{font-size:12px;margin-left:12px}
+ #co14 #coMulti{padding:5px 10px;min-height:40px}
+ #co14 .coStat{min-height:45px}
+ #co14 .coRow .coActions{justify-content:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:9px}
+ #co14 .coRow .coActions .coNext{grid-column:2;grid-row:1;width:100%;padding:7px;font-size:13px}
+ #co14 .coRow .coToolsLine{grid-column:1;grid-row:1}
+ #co14 .coRow .coActions:has(.coToolsLine:only-child),#co14 .isPicking .coRow .coActions:has(.mx-pick){display:block}
+ #co14 .coRow .coActions small{justify-content:flex-end;grid-column:2;grid-row:1}
+ #co14 .coItem emos-product{--sz:52px}
+ #co14 .coRow .coContact .coWA{margin-top:0;min-height:39px;border-color:#b7e1d2;padding:6px 10px}
+ #co14 .coId .coWaybill{min-height:34px}
+ #co14 .coId .coCourier{min-height:29px}
+ #co14 .coRow{padding:13px}
+ #co14 .coContact{margin:10px 0}
+ #co14 .coValue{margin-top:9px}
+ #co14 .coStage .coMeter{width:75px}
+ #co14 .coStage .coPic{font-size:11.5px}
+ #co14 .coParcel{display:flex;flex-direction:column;gap:0;padding:8px 11px 11px}
+ #co14 .coParcel emos-resi-14l{width:100%}
+ #co14 .coParcelInfo{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:2px 0 0}
+ #co14 .coParcelInfo small{display:none}
+ #co14 .coParcelInfo b{font-size:13px}
+ #co14 .coParcelInfo button{margin:0;flex:none}
+ #co14 .coHeading{margin:13px 0 10px}
+ #co14 #coStages{grid-template-columns:.82fr 1.06fr 1.14fr .83fr}
+ #co14 .coStep{min-height:40px}
+ #co14 #coMulti span{font-size:12.5px}
+ #co14 .coStat,#co14 .coStep{overflow-wrap:normal;flex-wrap:wrap;row-gap:1px}
+}
+@container coPage (max-width:360px){
+ #co14 .coRow{padding:11px}
+ #co14 .coRow .coActions .coNext{font-size:12px}
+ #co14 .coHeading h2{font-size:16px}
+ #co14 .coRow .coItem b{font-size:13px}
+ #co14 .coHeading #coMulti{padding:5px 8px}
+ #co14 .coRow .coActions .coLink{min-width:0}
+}
+@media(max-width:950px){#co14 .coHero{padding-top:7px;padding-bottom:39px}}
+@media(max-width:690px){
+ #co14 .coHero{padding:3px 14px 37px}
+ #co14 .coHero h1{font-size:21px}
+ #co14 .coHero button{width:39px;height:39px}
+}
+.mx-dialog .coPreview .coFooter{position:sticky;bottom:0;z-index:1;background:#fff;margin:0 -4px -5px;padding:0 4px 6px}
+.coPreview .coFooter #coFeedback:not(:empty){padding:6px 0 0;line-height:1.35;margin-top:0}
+.coPreview .coFooter .coSend{padding-top:10px}
+@media(max-height:420px){.mx-dialog .coPreview .coFooter{position:static}}
+
 .coPreview{padding:18px;color:#1b2b46}
 .coPreview .coRecipient{gap:12px}
 .coRecipient>svg{color:#097454;width:32px;height:32px}
@@ -7213,45 +7449,6 @@ button.mx-btn.mx-red{color:white;background:#b22439;border-color:#b22439}
 .coSend button.coWA{flex:1;color:white;background:#08754d;border-color:#08754d;min-height:43px}
 .coSend .coWA:hover{color:white;background:#075c3e}
 #coFeedback:not(:empty){font-size:13px;color:#184797;font-weight:600;margin-top:12px}
-@media(max-width:950px){
- #co14 .coHero{padding-top:6px;padding-bottom:39px}
- #coFilters{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:690px){
- #co14 .coHero{margin-bottom:-26px;padding:1px 14px 38px;background:linear-gradient(180deg,#07359d,#063ba5)}
- #co14 h1{font-size:clamp(20px,5.3vw,23px)}
- #co14 .coHero>div>span{font-size:14px;margin-top:0}
- #co14 .coStat{min-height:45px;font-size:clamp(10.5px,3.08vw,13px)}
- #co14 .coStat b{font-size:22px}
- #co14 .coSearch{margin-top:13px;grid-template-columns:minmax(0,1fr) 44px}
- #coFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
- #coFilters label:last-of-type{grid-column:1/-1}
- #co14 .coGrid{gap:11px}
- #co14 .coRow{padding:10px 12px 9px}
- #co14 .coHeading{margin-top:13px}
- #co14 h3{font-size:clamp(15px,4.15vw,17px)}
- #co14 .coHeading span,#co14 .coWhen{font-size:12px}
- #co14 .coContact{padding:8px 0}
- #co14 .coItem emos-product{--sz:49px}
- #co14 .coActions .mx-btn{font-size:13px}
-}
-@media(max-width:365px){
- #co14 .coRow{padding-inline:9px}
- #co14 h3{font-size:14px}
- #co14 .coBadge{font-size:11px;padding:4px 6px}
- #co14 .coStat{font-size:10px}
- #co14 .coTrack li{font-size:10.5px}
- #co14 .coActions{gap:9px}
- #co14 .coNext{padding-inline:8px;font-size:12px}
- #co14 .coWA{font-size:12px;padding-inline:7px}
- #co14 .coContact b{font-size:14px}
- #co14 .coItem{font-size:13px;gap:7px}
- #co14 .coItem emos-product{--sz:42px}
- #co14 .coWhen{font-size:11.5px}
- #co14 .coHeading h2{font-size:16px}
- #co14 #mxSearch::placeholder{font-size:12.5px}
-}
-
 /* EMOS 14E.1 · Pilih ucapan dan sunting pesan pelanggan */
 .mx-dialog .coPreview{padding:15px 18px 16px}
 .coPreview .coRecipient>div{min-width:0;overflow-wrap:anywhere}
@@ -9166,7 +9363,7 @@ function review(){
     const defaultTrackingE=()=>({text:'',type:'',month:'',age:'',site:'',sort:'priority',filters:false,limit:15});
     const prefs={pending:defaultPending14(),tracking:defaultTrackingE()};
     const missing=v=>['','-','N/A','BELUM ADA','BELUM DIISI'].includes(String(v??'').trim().toUpperCase());
-    const cancelled=r=>r.source.status==='BATAL';
+    const cancelled=r=>r.source.status==='BATAL'||(r.k===2&&/^(BATAL|DIBATALKAN|CANCEL|CANCELED|CANCELLED)$/i.test(String(r.source.status||'').trim()));
     const finished=r=>r.source.status==='DONE TRX'||!missing(r.source.noTransaksi);
     const shipped=r=>r.source.statusStok==='KELUAR'||!missing(r.source.noManifest);
     const active=r=>!cancelled(r)&&!(r.k===0&&shipped(r))&&!(r.k===2&&finished(r));
@@ -9470,139 +9667,165 @@ function review(){
     const titleE=r=>siteTitle14(site14(r),store14(r).replace(/^EIGER\s+ST\.?\s+/i,''));
     const validPageE=()=>state.page==='tracking'&&!window.Meruya.siteMode;
     const allowedE=()=>validPageE()&&production&&currentCode==='2310'&&state.ready&&!state.loading&&!state.error;
-    const needsE=f=>Boolean(f.type||f.site||f.month||f.age||f.text.trim()||f.sort!=='priority');
+    // One entry per transaction line, including orders that share a request ID.
+    const openStagesE=stepsE.slice(0,3);
+    const archiveE=f=>['Dibatalkan','Selesai'].includes(f.type);
+    const sectionE=f=>archiveE(f)?f.type:'open';
+    const needsE=f=>Boolean(openStagesE.includes(f.type)||f.site||f.month||f.age||f.text.trim()||f.sort!=='priority');
     function orderModelE(){
       const f=prefs.tracking,term=f.text.trim().toLowerCase();
-      const groups=new Map(),counts=new Map(),sites=new Map(),months=new Set();
-      let n=0,pcs=0;
+      const list=[],counts=new Map(),sites=new Map(),months=new Set();
+      let pcs=0;
       for(const row of records()){
         if(row.k!==2)continue;
         const k=site14(row),month=monthE(row);
         if(!sites.has(k))sites.set(k,titleE(row));
         if(month)months.add(month);
-        const key=orderKey(row);
-        if(!groups.has(key))groups.set(key,{rows:[],total:0});
-        const group=groups.get(key);
-        group.total++;
         if((f.site&&k!==f.site)||(f.month&&month!==f.month))continue;
         if(term&&!searchable(row).includes(term)&&![nameE(row),phoneE(row),row.source.ekspedisi].join(' ').toLowerCase().includes(term))continue;
-        if(f.age&&(!isOpen(row)||age14(row).key!==f.age))continue;
-        const stage=status(row);
-        counts.set('',(counts.get('')||0)+1);
+        const stage=status(row),open=isOpen(row);
+        if(open&&f.age&&age14(row).key!==f.age)continue;
+        if(open)counts.set('open',(counts.get('open')||0)+1);
         counts.set(stage,(counts.get(stage)||0)+1);
-        if(f.type&&(f.type==='open'?!isOpen(row):stage!==f.type))continue;
-        group.rows.push(row);n++;
+        if(f.type?stage!==f.type:!open)continue;
+        list.push(row);
         if(!cancelled(row))pcs+=row.qty;
       }
-      const priority=f.sort==='priority';
-      const rank=r=>isOpen(r)?0:cancelled(r)?2:1;
-      const compare=(a,b)=>{
-        if(priority&&rank(a)!==rank(b))return rank(a)-rank(b);
-        const sense=f.sort==='old'||(priority&&isOpen(a))?1:-1;
-        return (!a.day)-(!b.day)||sense*(a.day.localeCompare(b.day)||a.saved-b.saved||Number(id(a))-Number(id(b)));
-      };
-      const list=[...groups.values()].filter(g=>g.rows.length);
-      for(const g of list)g.rows.sort(compare);
-      list.sort((x,y)=>compare(x.rows[0],y.rows[0]));
-      return {list,counts,n,pcs,sites,months};
+      const sense=f.sort==='old'||(f.sort==='priority'&&!archiveE(f))?1:-1;
+      list.sort((a,b)=>(!a.day)-(!b.day)||sense*(a.day.localeCompare(b.day)||a.saved-b.saved||id(a).localeCompare(id(b),'en',{numeric:true})));
+      return {list,counts,n:list.length,pcs,sites,months};
     }
-    function summaryE(model){
-      return ['',...stepsE].map((s,i)=>'<button type="button" class="coStat cs'+i+'" data-mx="coStat" data-key="'+s+'" aria-pressed="'+(prefs.tracking.type===s)+'"><b>'+count.format(model.counts.get(s)||0)+'</b><span>'+(s||'Semua')+'</span></button>').join('');
+    function summaryE(m){
+      return [['open','Aktif','clock'],['Selesai','Selesai','check'],['Dibatalkan','Dibatalkan','close']].map(([key,label,ico],i)=>
+        '<button type="button" class="coStat coTab'+i+'" data-mx="coStat" data-key="'+key+'" aria-controls="mxResults" aria-pressed="'+(sectionE(prefs.tracking)===key)+'">'+
+        icon(ico,19)+'<span>'+label+'</span><b>'+count.format(m.counts.get(key)||0)+'</b></button>').join('');
+    }
+    function stagesE(m){
+      const f=prefs.tracking;
+      if(archiveE(f))return '';
+      return ['',...openStagesE].map((s,i)=>'<button type="button" class="coStep cs'+i+'" data-mx="coStat" data-key="'+s+'" aria-controls="mxResults" aria-pressed="'+(f.type===s)+'">'+
+        (s||'Semua')+(s?'<b>'+count.format(m.counts.get(s)||0)+'</b>':'')+'</button>').join('');
     }
     function filtersE({sites,months}){
       const f=prefs.tracking;
       if(f.site&&!sites.has(f.site))sites.set(f.site,'Site '+f.site);
       if(f.month)months.add(f.month);
-      const field=(k,label,opts)=>'<label>'+label+'<select data-co-select="'+k+'">'+opts.map(([val,txt])=>optionE(val,txt,f[k])).join('')+'</select></label>';
+      const field=(k,label,opts)=>'<label'+(k==='age'&&archiveE(f)?' hidden':'')+'>'+label+'<select data-co-select="'+k+'">'+opts.map(([val,txt])=>optionE(val,txt,f[k])).join('')+'</select></label>';
       return field('site','Site penyedia',[['','Semua site'],...[...sites].sort(([a],[b])=>a.localeCompare(b))])+
         field('month','Periode',[['','Semua periode'],...[...months].sort().reverse().map(m=>[m,monthLabel(m)])])+
-        field('type','Status',[['','Semua status'],['open','Belum selesai'],...[...stepsE,'Dibatalkan'].map(s=>[s,s])])+
-        field('age','Usia pending',[['','Semua usia'],...bands14])+
-        field('sort','Urutan',[['priority','Pending terlama dulu'],['new','Terbaru dulu'],['old','Terlama dulu']])+
-        '<div>'+button('coReset','Hapus filter')+button('coFilters','Selesai','','mx-primary')+'</div>';
+        field('age','Usia pesanan',[['','Semua usia'],...bands14])+
+        field('sort','Urutan',[['priority',archiveE(f)?'Terbaru dulu':'Terlama dulu'],[archiveE(f)?'old':'new',archiveE(f)?'Terlama dulu':'Terbaru dulu']])+
+        '<div>'+button('coReset','Hapus filter')+button('coFilters','Tutup filter','','mx-primary')+'</div>';
     }
     function page(){
       if(state.page==='pending')return pendingPage14();
       const f=prefs.tracking,m=orderModelE();
       return '<div id="co14"><header class="coHero">'+lines()+'<div><h1>Tracking Order</h1><span>Site 2310 · <span id="coPeriod">'+(f.month?escape(monthLabel(f.month)):'Semua periode')+'</span></span></div>'+
         '<button type="button" data-mx="coReload" aria-label="Muat ulang pesanan" title="Muat ulang"'+(state.loading?' disabled':'')+'>'+icon('refresh',22)+'</button></header>'+
-        '<section id="coSummary" aria-label="Jumlah baris per status">'+summaryE(m)+'</section>'+
-        '<div class="coSearch"><label>'+icon('search',20)+'<input id="mxSearch" type="search" autocomplete="off" aria-label="Cari kode CO, pelanggan, SKU, site, telepon, PIC, atau nomor transaksi" placeholder="Cari CO, pelanggan, SKU, site" value="'+escape(f.text)+'"></label>'+
-        '<button id="coTune" type="button" data-mx="coFilters" aria-expanded="'+f.filters+'" aria-controls="coFilters" title="Filter dan urutkan" aria-label="Filter dan urutkan">'+icon('tune14',21)+'</button></div>'+
+        '<section id="coSummary" aria-label="Status pesanan">'+summaryE(m)+'</section>'+
+        '<div class="coToolbar"><div class="coSearch"><label>'+icon('search',20)+'<input id="mxSearch" type="search" autocomplete="off" aria-label="Cari nomor CO, pelanggan, SKU, site, telepon, PIC atau nomor transaksi" placeholder="Cari CO, pelanggan, SKU" value="'+escape(f.text)+'"></label>'+
+        '<button id="coTune" type="button" data-mx="coFilters" aria-expanded="'+f.filters+'" aria-controls="coFilters" title="Filter dan urutkan" aria-label="Filter dan urutkan">'+icon('tune14',19)+'<span>Filter</span></button></div>'+
+        '<div id="coStages" role="group" aria-label="Tahap pesanan aktif">'+stagesE(m)+'</div></div>'+
         '<section id="coFilters" aria-label="Filter pesanan"'+(f.filters?'':' hidden')+'>'+filtersE(m)+'</section><div id="mxResults">'+results(m)+'</div></div>';
     }
     function results(m){
-      const f=prefs.tracking,info=[f.site&&'Site '+f.site,f.month&&monthLabel(f.month),f.type==='open'?'Belum selesai':f.type,f.age&&('Pending '+bands14.find(([k])=>k===f.age)?.[1]),f.sort==='old'?'Terlama dulu':f.sort==='new'?'Terbaru dulu':''].filter(Boolean);
-      const filters=needsE(f)?'<div class="coChips"><span>'+escape(info.join(' · ')||'Hasil pencarian')+'</span>'+button('coReset','Hapus filter')+'</div>':'';
-      const head='<div class="coHeading"><h2>Pesanan pelanggan</h2><span role="status">'+count.format(m.n)+' baris'+(f.type==='Dibatalkan'?'':' · '+count.format(m.pcs)+' pcs')+'</span></div>';
-      const cancelledCount=f.type?0:(m.counts.get('Dibatalkan')||0);
-      const tip=cancelledCount?'<div class="coCounts">'+count.format(cancelledCount)+' baris dibatalkan. Jumlah pcs hanya menghitung barang yang tidak dibatalkan.</div>':'';
-      if(!m.n)return filters+head+'<div class="coEmpty">'+icon('cart',27)+'<b>'+(needsE(f)?'Tidak ada pesanan yang cocok':'Belum ada pesanan pelanggan')+'</b></div>';
-      return filters+head+tip+'<div class="coGrid">'+m.list.slice(0,f.limit).map(orderCard).join('')+'</div>'+
-        (m.list.length>f.limit?button('more','Tampilkan lagi · '+count.format(m.list.length-f.limit)+' pesanan','','coMore'):'')+bulkBar();
-    }
-    function progressE(r){
-      if(cancelled(r))return '<p class="coCancel">'+icon('close',15)+'Pesanan dibatalkan</p>';
-      const pos=stepsE.indexOf(status(r));
-      return '<ol class="coTrack" aria-label="Progres artikel">'+stepsE.map((s,i)=>{
-        const done=i<pos||pos===3;
-        return '<li class="'+(done?'done':i===pos?'here':'')+'"'+(i===pos?' aria-current="step"':'')+'><i>'+(done?icon('check',13):'')+'</i><span>'+s+'</span></li>';
-      }).join('')+'</ol>';
+      const f=prefs.tracking,info=[f.site&&'Site '+f.site,f.month&&monthLabel(f.month),f.age&&('Usia '+bands14.find(([k])=>k===f.age)?.[1]),f.sort==='old'?'Terlama dulu':f.sort==='new'?'Terbaru dulu':''].filter(Boolean);
+      const filters=needsE(f)?'<div class="coChips"><span>'+escape(info.join(' · ')||(f.text.trim()?'Hasil pencarian':'Tahap '+f.type))+'</span>'+button('coReset','Hapus filter')+'</div>':'';
+      const title=archiveE(f)?'Pesanan '+f.type.toLowerCase():'Pesanan aktif';
+      const multi=!archiveE(f)&&m.list.some(selectable)?'<button type="button" aria-pressed="false" id="coMulti" aria-controls="coList" data-mx="coMulti">'+
+        '<span class="coOn">'+icon('stack',16)+'Pilih CO</span><span class="coOff">'+icon('close',15)+'Tutup pilihan</span></button>':'';
+      const head='<div class="coHeading"><div><h2>'+title+'</h2><span role="status">'+count.format(m.n)+' pesanan'+(f.type==='Dibatalkan'?'':' · '+count.format(m.pcs)+' pcs')+'</span></div>'+multi+'</div>';
+      if(!m.n){
+        const other=['open','Selesai','Dibatalkan'].filter(k=>k!==sectionE(f)&&m.counts.get(k));
+        const hint=other.length&&f.text.trim()?'Cek tab '+other.map(k=>k==='open'?'Aktif':k).join(' atau ')+'.':'';
+        const jump=hint?'<div class="coJump">'+other.map(k=>button('coStat','Lihat '+(k==='open'?'Aktif':k)+' ('+count.format(m.counts.get(k))+')',k)).join('')+'</div>':'';
+        return filters+head+'<div class="coEmpty">'+icon('cart',27)+'<b>'+(needsE(f)?'Tidak ada pesanan yang cocok':'Belum ada '+title.toLowerCase())+'</b>'+(hint?'<span>'+hint+'</span>'+jump:'')+'</div>';
+      }
+      const labels=['Nomor CO','Pelanggan','Produk &amp; site','Total','Status','Tindakan'];
+      return filters+head+'<div class="coGrid" id="coList"><div class="coCols" aria-hidden="true">'+labels.map(s=>'<span>'+s+'</span>').join('')+'</div>'+
+        m.list.slice(0,f.limit).map(orderLineE).join('')+'</div>'+
+        (m.n>f.limit?button('more','Tampilkan lagi · '+count.format(m.n-f.limit)+' pesanan','','coMore'):'')+(archiveE(f)?'':bulkBar());
     }
     function orderLineE(r){
       const a=r.source,age=age14(r),open=isOpen(r),[act,label]=action14(r,age),next=open&&act!=='detail';
       const stamp=monthE(r)&&Number.isFinite(dateObj(r.day).getTime())?date(r):'Cek tanggal';
-      const extra=[a.pic&&!missing(a.pic)?'PIC '+a.pic:'',missing(a.ekspedisi)?'':a.ekspedisi,(!cancelled(r)&&finished(r)&&!missing(a.noTransaksi))?'Trx '+a.noTransaksi:''].filter(Boolean);
-      const client=phoneE(r),canChat=!cancelled(r)&&production&&currentCode==='2310';
-      return '<section class="coRow" aria-label="'+escape(orderCode(r))+'">'+
-        '<div class="coTop"><h3>'+escape(orderCode(r))+'</h3><span class="coBadge cs'+(stepsE.indexOf(status(r))+1)+'">'+escape(status(r))+'</span></div>'+
-        '<div class="coWhen">'+icon('calendar',14)+'<span>'+escape(stamp)+'</span>'+(open?'<span class="coAge '+age.key+'">'+icon('clock',13)+escape(age.text)+'</span>':'')+
-        '<b>'+money(amount(r))+'</b></div>'+
-        '<div class="coContact"><div><b>'+escape(nameE(r))+'</b><span>'+escape(missing(client)?'Nomor belum diisi':client)+'</span></div>'+
+      const stage=status(r),code=escape(orderCode(r)),client=phoneE(r),canChat=!cancelled(r)&&production&&currentCode==='2310';
+      const shipping=canChat&&a.nomorCo&&String(a.ekspedisi||'').trim().toUpperCase()!=='INTERNAL'?window.EmosResi14L.tag('customer',a.nomorCo,a.kodeSite,a.ekspedisi,'','',true):'';
+      const waybill='coResi-'+escape(id(r));
+      const courier=shipping?'<button type="button" class="coWaybill" data-mx="coWaybill" data-key="'+escape(id(r))+'" aria-expanded="false" aria-controls="'+waybill+'">'+icon('truck',15)+' Resi '+escape(a.ekspedisi)+icon('chevron',13)+'</button>':
+        (!missing(a.ekspedisi)?'<small class="coCourier">'+icon('truck',14)+escape(a.ekspedisi)+'</small>':'');
+      const transaction=!open&&!cancelled(r)&&!missing(a.noTransaksi)?'<small class="coTrx">Trx '+escape(a.noTransaksi)+'</small>':'';
+      const pic=missing(a.pic)?'':'<small class="coPic">PIC '+escape(a.pic)+'</small>';
+      const pos=stepsE.indexOf(stage);
+      const meter=open?'<span class="coMeter cs'+(pos+1)+'" role="img" aria-label="Tahap '+(pos+1)+' dari 4" title="'+escape(stepsE.join(' → '))+'">'+
+        stepsE.map((_,i)=>'<i class="'+(i<pos?'passed':i===pos?'current':'')+'"></i>').join('')+'</span>':'';
+      const badge='<span class="coBadge cs'+(pos+1)+'">'+escape(stage)+'</span>'+meter;
+      return '<article class="coCard" aria-label="'+code+' · '+escape(stage)+'"><div class="coRow">'+
+        '<div class="coId"><h3>'+code+'</h3><small>'+icon('calendar',14)+escape(stamp)+'</small>'+courier+'</div>'+
+        '<div class="coContact"><div><b>'+escape(nameE(r))+'</b><small>'+escape(missing(client)?'Nomor belum diisi':client)+'</small></div>'+
         (canChat?button('coWA',waIconE+'WhatsApp',id(r),'coWA'):'')+'</div>'+
-        '<div class="coItem">'+productTag(r.ref,r.article,'mini')+'<div><b>'+escape(r.article)+'</b><small>SKU '+escape(r.ref)+'</small></div>'+qty(r)+'</div>'+
-        '<div class="coFrom">'+icon('site',15)+'<span>'+escape(titleE(r))+'</span></div>'+
-        progressE(r)+
-        (extra.length?'<div class="coMeta">'+escape(extra.join(' · '))+'</div>':'')+
-        (canChat&&a.nomorCo?window.EmosResi14L.tag('customer',a.nomorCo,a.kodeSite,a.ekspedisi,'','',true):'')+
-        '<div class="coActions">'+picker(r)+button('detail',editable(r)?'Kelola':'Detail',id(r),'coLink')+
-        (next?button('coNext',label+icon('chevron',16),id(r),'mx-primary coNext'):
-        '<small>'+icon('lock',13)+(open?'Hanya lihat':'Terkunci')+'</small>')+'</div></section>';
-    }
-    function orderCard({rows:items,total}){
-      const live=items.filter(r=>!cancelled(r)),open=live.filter(isOpen),full=items.length===total;
-      const group=total>1?'<div class="coGroup"><strong>'+(!full?items.length+' dari '+total+' baris tampil':live.length?(live.length-open.length)+' dari '+live.length+' baris selesai':'Semua dibatalkan')+'</strong>'+
-        '<span>'+count.format(sum(live))+' pcs · '+money(live.reduce((s,x)=>s+amount(x),0))+'</span></div>':'';
-      const tools=full&&open.length>1&&open.every(editable)?'<div class="coBatch">'+
-        button('semua-batal','Batalkan ('+open.length+')',id(open[0]),'mx-danger')+button('semua-selesai','Selesaikan ('+open.length+')',id(open[0]),'mx-primary')+'</div>':'';
-      return '<article class="coCard">'+group+items.map(orderLineE).join('')+tools+'</article>';
+        '<div class="coItem">'+productTag(r.ref,r.article,'mini')+'<div><b>'+escape(r.article)+'</b><small>SKU '+escape(r.ref)+'</small><small class="coFrom">'+icon('site',14)+escape(titleE(r))+'</small></div></div>'+
+        '<div class="coValue"><b>'+money(amount(r))+'</b><small>'+count.format(r.qty)+' pcs</small></div>'+
+        '<div class="coStage">'+badge+(open?'<small class="coAge '+age.key+'">'+icon('clock',13)+escape(age.text)+'</small>':'')+pic+transaction+'</div>'+
+        '<div class="coActions">'+(next?button('coNext',label+icon('chevron',15),id(r),'mx-primary coNext'):'')+
+        '<div class="coToolsLine">'+picker(r)+button('detail',editable(r)?'Kelola':'Detail',id(r),'coLink')+'</div>'+
+        (open&&!editable(r)?'<small>Hanya lihat</small>':'')+'</div></div>'+
+        (shipping?'<div class="coParcel" id="'+waybill+'" hidden><div class="coParcelInfo"><div><b>Pengiriman '+escape(a.ekspedisi)+'</b>'+
+           '<small>'+code+' · '+escape(nameE(r))+'</small><small>'+escape(titleE(r))+'</small></div>'+
+           '<button type="button" data-mx="coWaybill">'+icon('close',15)+'Tutup resi</button></div>'+shipping+'</div>':'')+'</article>';
     }
     function refreshList(focus=''){
       if(state.page==='pending')return refreshPending14();
       if(!validPageE()||!q('#co14'))return;
       const m=orderModelE(),f=prefs.tracking;
       q('#coSummary').innerHTML=summaryE(m);
+      q('#coStages').innerHTML=stagesE(m);
       q('#coPeriod').textContent=f.month?monthLabel(f.month):'Semua periode';
       q('#mxResults').innerHTML=results(m);
-      root.querySelectorAll('[data-co-select]').forEach(el=>el.value=f[el.dataset.coSelect]);
+      const selects=q('#coFilters');
+      if(selects.querySelector('[data-co-select="age"]').parentElement.hidden!==archiveE(f))selects.innerHTML=filtersE(m);
+      selects.querySelectorAll('[data-co-select]').forEach(el=>el.value=f[el.dataset.coSelect]);
       if(focus)q(focus)?.focus({preventScroll:true});
     }
-    // Pilihan disimpan pada baris yang terlihat. Filter baru dan muat ulang membuang centang.
+    // Multi-select is local to the displayed result. Never retain hidden orders.
+    function selectModeE(enabled){
+      const ctl=q('#coMulti'),list=q('#coList');
+      if(!ctl||!list)return;
+      ctl.setAttribute('aria-pressed',String(enabled));
+      list.classList.toggle('isPicking',enabled);
+      if(!enabled)list.querySelectorAll('input[data-pick]').forEach(x=>x.checked=false);
+      tally();
+    }
+    function appendOrdersE(){
+      const list=q('#coList'),more=q('.coMore');
+      if(!list||!more)return;
+      const f=prefs.tracking,model=orderModelE(),shown=list.querySelectorAll('.coCard').length;
+      const additional=model.list.slice(shown,shown+20);
+      if(!additional.length){more.remove();return}
+      f.limit=shown+additional.length;
+      list.insertAdjacentHTML('beforeend',additional.map(orderLineE).join(''));
+      const remain=model.n-f.limit;
+      if(remain>0)more.textContent='Tampilkan lagi · '+count.format(remain)+' pesanan';
+      else more.remove();
+      const first=list.querySelectorAll('.coCard')[shown];
+      if(first){first.tabIndex=-1;first.focus({preventScroll:true});first.scrollIntoView({block:'nearest'})}
+    }
+    // Pilihan dihapus jika pengguna mengganti tab, pencarian, atau filter.
     const selectable=r=>r.k===2&&editable(r)&&isOpen(r);
-    const picker=r=>selectable(r)?'<label class="mx-pick"><input type="checkbox" data-pick="'+escape(id(r))+'"> Pilih</label>':'';
+    const picker=r=>selectable(r)?'<label class="mx-pick"><input type="checkbox" aria-label="Pilih '+escape(orderCode(r))+' · SKU '+escape(r.ref)+'" data-pick="'+escape(id(r))+'"> Pilih</label>':'';
     const selected=()=>Array.from(root.querySelectorAll('#mxResults input[data-pick]:checked'),e=>byIdRow(e.dataset.pick)).filter(r=>r&&selectable(r));
-    const bulkBar=()=>'<div id="mxBatch" hidden><b id="mxChosen"></b>'+button('reset-choice','Batal pilih')+button('finish-choice','Selesaikan pilihan','','mx-primary')+'</div>';
+    const bulkBar=()=>'<div id="mxBatch" hidden><b id="mxChosen"></b>'+button('reset-choice','Hapus pilihan')+button('finish-choice','Selesaikan pilihan','','mx-primary')+'</div>';
     function tally(){
       const bar=q('#mxBatch');if(!bar)return;
       const list=selected();
       bar.hidden=!list.length;
-      q('#mxChosen').textContent=list.length+' baris · '+sum(list)+' pcs';
+      q('#mxChosen').textContent=count.format(list.length)+' CO dipilih · '+count.format(sum(list))+' pcs';
     }
     root.addEventListener('change',e=>{if(e.target.matches('[data-pick]'))tally()});
     function bulkForm(lines,values=[],review=false){
       if(!lines.length||busy)return;
       const entry=session={action:'pilihan',rows:lines};
-      dialog.innerHTML='<div class="mx-head"><div><small>Tracking Order · '+lines.length+' baris · '+sum(lines)+' pcs</small>'+
+      dialog.innerHTML='<div class="mx-head"><div><small>Tracking Order · '+lines.length+' CO · '+sum(lines)+' pcs</small>'+
         '<h2 id="mxTitle">'+(review?'Periksa nomor transaksi':'Selesaikan pilihan')+'</h2></div>'+
         button('close',icon('close',19))+'</div><form id="mxBulk" autocomplete="off">'+
         '<p class="mx-hint">'+(review?'Semua baris di bawah ini akan selesai dan terkunci.':'Isi nomor transaksi per artikel. Jika beberapa artikel dijual bersama, gunakan nomor yang sama.')+'</p>'+
@@ -9611,7 +9834,7 @@ function review(){
         (review?'<b>No. transaksi · '+escape(values[i])+'</b>':'<label>No. transaksi<input type="text" required maxlength="100" name="nomor" value="'+escape(values[i]||'')+'"></label>'+
         (lines.slice(i+1).some(x=>orderKey(x)===orderKey(r))?'<button class="mx-btn" type="button" data-copy="'+i+'">Salin ke baris kosong pesanan ini</button>':''))+'</div>').join('')+
         '<p id="mxError" role="alert"></p><div class="mx-confirm">'+(review?'<button class="mx-btn" type="button" id="mxRevise">Kembali</button>':button('close','Kembali'))+
-        '<button type="submit" class="mx-btn mx-primary">'+(review?'Selesaikan '+lines.length+' baris':'Tinjau pilihan')+'</button></div></form>';
+        '<button type="submit" class="mx-btn mx-primary">'+(review?'Selesaikan '+lines.length+' CO':'Tinjau pilihan')+'</button></div></form>';
       if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
       dialog.querySelector('[data-mx=close]').setAttribute('aria-label','Tutup');
       const form=q('#mxBulk'),err=q('#mxError'),fields=Array.from(form.querySelectorAll('input'));
@@ -9641,7 +9864,7 @@ function review(){
           if(n!==items.length)throw Error('Periksa Tracking Order sebelum mencoba lagi.');
           dialog.close();
           const ok=await window.loadDashboardData();
-          say(ok?n+' baris pesanan selesai.':'Tersimpan. Muat ulang Tracking Order.');
+          say(ok?n+' pesanan masuk ke tab Selesai.':'Tersimpan. Muat ulang Tracking Order.');
         }catch(e){err.textContent=e.message||'Periksa koneksi dan muat ulang.';err.scrollIntoView({block:'center'})}
         finally{busy=false;form.inert=false;b.textContent=label}
       };
@@ -9790,10 +10013,10 @@ function review(){
         '<textarea class="coDraft" id="coDraft" autocomplete="off" aria-label="Isi pesan WhatsApp" readonly rows="8" spellcheck="false"></textarea>'+
         '<div id="coRecover" hidden><button type="button" class="mx-btn" id="coRestore">Hapus perubahan dan gunakan templat</button></div>'+
         '<p>Periksa nomor dan pesan. Tekan Kirim di WhatsApp untuk mengirimkannya.</p>'+
-        '<div class="coSend">'+button('coCopy',icon('copy',16)+'Salin')+button('coSend',waIconE+'Buka WhatsApp','','coWA')+'</div>':
+        '<div class="coFooter"><div class="coSend">'+button('coCopy',icon('copy',16)+'Salin')+button('coSend',waIconE+'Buka WhatsApp','','coWA')+'</div><div id="coFeedback" role="status"></div></div>':
         '<p class="mx-hint warn">Nomor WhatsApp belum valid. Gunakan nomor seluler Indonesia dengan awalan 08 atau +628.</p>'+
         (editable(r)&&groupFor(r).every(editable)?button('kontak','Edit pelanggan',id(r),'mx-primary'):button('close','Tutup')))+
-        '<div id="coFeedback" role="status"></div></div>';
+        '</div>';
       dialog.showModal();dialog.scrollTop=0;dialog.querySelector('[data-mx="close"]').focus({preventScroll:true});
       if(!phone||!draft)return;
       const area=q('#coDraft'),category=q('#coCategory'),moment=q('#coMoment'),edit=q('#coEdit'),box=q('#coFeedback'),recover=q('#coRecover');
@@ -9871,13 +10094,32 @@ function review(){
       const f=prefs.tracking;
       if(mx==='coFilters')return toggleE(!f.filters);
       if(mx==='coReset'){
-        Object.assign(f,defaultTrackingE());
+        const type=archiveE(f)?f.type:'';
+        Object.assign(f,defaultTrackingE(),{type});
         q('#mxSearch').value='';toggleE(false);refreshList('#coTune');return;
       }
       if(mx==='coStat'){
-        if(!['',...stepsE].includes(key))return;
-        updateTypeE(f,key===f.type?'':key);
+        if(!['','open','Dibatalkan',...stepsE].includes(key))return;
+        const oldTab=sectionE(f),next=key==='open'?'':key;
+        if(next===f.type)return;
+        updateTypeE(f,next);
+        if(sectionE(f)!==oldTab&&f.sort!=='priority'){
+          if(f.sort===(archiveE(f)?'new':'old'))f.sort='priority';
+        }
         f.limit=15;refreshList('[data-mx="coStat"][data-key="'+key+'"]');return;
+      }
+      if(mx==='coMulti'){
+        selectModeE(el.getAttribute('aria-pressed')!=='true');
+        return;
+      }
+      if(mx==='coWaybill'){
+        const card=el.closest('.coCard'),panel=card?.querySelector('.coParcel'),trigger=card?.querySelector('.coWaybill');
+        if(!panel||!trigger)return;
+        const show=panel.hidden;
+        panel.hidden=!show;trigger.setAttribute('aria-expanded',String(show));
+        if(show)panel.scrollIntoView({block:'nearest'});
+        else if(el!==trigger)trigger.focus();
+        return;
       }
       if(mx==='coReload'){
         if(!state.loading){state.loading=true;el.disabled=true;q('#view').setAttribute('aria-busy','true');window.loadDashboardData()}
@@ -9904,11 +10146,25 @@ function review(){
     root.addEventListener('change',e=>{
       if(!validPageE())return;
       const k=e.target.dataset.coSelect;
-      if(!['site','month','type','age','sort'].includes(k))return;
+      if(!['site','month','age','sort'].includes(k))return;
       const f=prefs.tracking;
-      if(k==='type')updateTypeE(f,e.target.value);
-      else f[k]=e.target.value;
-      if(k==='age'&&f.age&&['Dibatalkan','Selesai'].includes(f.type))f.type='';
+      if(k==='age'&&archiveE(f))return;
+      f[k]=e.target.value;
+      if(k==='sort'){
+        const list=q('#coList');
+        if(!list){refreshList();return}
+        const model=orderModelE();
+        const visible=new Set([...list.querySelectorAll('input[data-pick]:checked')].map(x=>x.dataset.pick));
+        if(visible.size)f.limit=Math.max(f.limit,1+model.list.reduce((last,r,i)=>visible.has(id(r))?i:last,-1));
+        const picking=q('#coMulti')?.getAttribute('aria-pressed')==='true';
+        refreshList();
+        if(picking){
+          selectModeE(true);
+          root.querySelectorAll('#coList input[data-pick]').forEach(x=>x.checked=visible.has(x.dataset.pick));
+          tally();
+        }
+        return;
+      }
       f.limit=15;refreshList();
     });
     root.addEventListener('keydown',e=>{
@@ -10033,11 +10289,17 @@ function review(){
       const list=groupFor(r);
       const lock=cancelled(r)?'Pembatalan sudah tercatat.':r.k===0&&shipped(r)&&current(r)?'Barang sudah keluar. SKU, jumlah, dan bin terkunci.':!active(r)?'Transaksi selesai dan terkunci.':!current(r)?'Transaksi di luar bulan berjalan hanya bisa dilihat.':'';
       const next=a.status==='PENDING'?'proses':a.status==='DIPROSES'?'siap':'';
-      const tools=lock?'<p class="mx-hint">'+lock+'</p>':
-        '<div class="mx-actions">'+(r.k===2?
-          (next?button(next,actions[next],id(r),'mx-primary'):'')+button('selesai','Selesaikan',id(r),next?'':'mx-primary')+
-          button('kontak','Edit pelanggan',id(r)):'')+
-        button('edit','Edit',id(r),r.k===2?'':'mx-primary')+button('batal','Batalkan baris',id(r),'mx-danger')+
+      const joint=r.k===2&&list.length>1&&list.every(editable);
+      const tools=lock?'<p class="mx-hint">'+lock+'</p>':r.k===2?
+        '<div class="mx-actions">'+(next?button(next,actions[next],id(r),'mx-primary'):'')+
+        button('selesai','Selesaikan pesanan',id(r),next?'':'mx-primary')+button('edit','Edit pesanan',id(r))+
+        (list.every(editable)?button('kontak',joint?'Edit pelanggan ('+list.length+' CO)':'Edit pelanggan',id(r)):'')+'</div>'+
+        '<div class="mx-coDanger">'+button('batal','Batalkan pesanan ini',id(r),'mx-danger')+'</div>'+
+        (joint?'<details class="mx-coRelated"><summary>Kelola bersama · '+list.length+' CO aktif</summary>'+
+          '<ul class="mx-targets">'+list.map(x=>'<li>'+escape(orderCode(x))+' · '+escape(x.article)+' · '+qty(x)+'</li>').join('')+'</ul>'+
+          '<div class="mx-actions">'+button('semua-selesai','Selesaikan '+list.length+' CO',id(r),'mx-primary')+
+          button('semua-batal','Batalkan '+list.length+' CO',id(r),'mx-danger')+'</div></details>':''):
+        '<div class="mx-actions">'+button('edit','Edit',id(r),'mx-primary')+button('batal','Batalkan baris',id(r),'mx-danger')+
         (list.length>1&&list.every(editable)?button('semua-batal','Batalkan semua yang terbuka ('+list.length+')',id(r),'mx-danger'):'')+'</div>';
       return progress+'<dl class="mx-data">'+fields.filter(([,v])=>!missing(v)).map(([k,v])=>'<div'+((k==='Pesanan'||k==='No. transfer')?' class="mx-order-number"':'')+'><dt>'+k+'</dt><dd>'+(k==='Ekspedisi'&&r.k===0?window.EmosCourier.badge(v):escape(v))+'</dd></div>').join('')+'</dl>'+
         (r.k<2&&current(r)&&!cancelled(r)?'<div class="mx-actions">'+button('open-doc',a.dokumenPeriksa?'Koreksi nomor':'Transfer Management',id(r),'mx-primary')+'</div>':'')+
@@ -10075,13 +10337,14 @@ function review(){
           (r.k===0?((n?' Sebanyak '+n+' pcs akan dikembalikan ke bin asal.':'')+
              (rows.some(x=>x.source.emosKeluarToko)?' Retur yang sudah keluar di toko tidak menambah stok saat dibatalkan.':!n?' Retur lama tanpa alokasi tidak mengubah stok.':'')):'')+
           (r.k===3&&media?' Lampiran tetap tersimpan.':'');
+        if(r.k===2)caution='Pesanan akan masuk ke tab Dibatalkan. Riwayat tetap tersimpan dan total dashboard tidak menghitung pesanan ini.';
       }else if(action==='edit'&&r.k===0){
         caution=a.emosPendingNol?'Permintaan tersimpan tanpa alokasi. Lengkapi dokumen melalui Transfer Management.':a.emosKeluarToko?'Barang sudah keluar di toko. SKU dan Qty terkunci. Perubahan dokumen tidak memotong stok lagi.':!a.statusStok?'Periksa alokasi lama di Transfer Management sebelum mengubah stok atau dokumen.':
           (locked?'SKU dan Qty terkunci setelah STO.':'Mengubah SKU atau Qty akan menghitung ulang alokasi bin.')+' Manifest menandai barang keluar dan mengunci retur.';
       }else if(action==='edit'&&r.k===2)caution='Jika toko penyedia atau SKU berubah, baris ini mendapat nomor CO baru. Perubahan Qty, ekspedisi atau PIC tetap memakai nomor yang sama.';
       else if(action==='edit'&&r.k===3&&media)caution='No. DN terkunci karena dipakai sebagai nama lampiran.';
       else if(action==='kontak')caution='Perubahan berlaku untuk semua baris pesanan yang masih terbuka.';
-      else if(action==='selesai')caution='Nomor transaksi akan disimpan pada semua baris di bawah. Setelah selesai, baris ini terkunci.';
+      else if(action==='selesai')caution=rows.length===1?'Setelah dikonfirmasi, pesanan terkunci dan masuk ke tab Selesai.':'Semua CO di bawah akan memakai nomor transaksi yang sama dan masuk ke tab Selesai.';
       else if(action==='siap'||action==='proses')caution='Status artikel ini akan berubah menjadi '+(action==='siap'?'Siap.':'Diproses.');
       return (caution?'<p class="mx-hint '+(action==='batal'?'warn':'')+'">'+escape(caution)+'</p>':'')+
         (rows.length>1?'<ul class="mx-targets">'+rows.map(x=>'<li>'+(x.k===2?escape(orderCode(x))+' · ':'')+escape(x.source.kodeSite)+' · '+escape(x.ref)+' · '+qty(x)+'</li>').join('')+'</ul>':'')+
@@ -10100,7 +10363,8 @@ function review(){
       const entry=session={rows,action,initial:{}};
       const lead=rows.length>1?'<b>'+rows.length+' baris · '+count.format(sum(rows))+' pcs</b><small>'+escape(r.k===2?orderCaption(rows)+' · '+r.source.namaCust:labelFor(r.k))+'</small>':
         '<div class="mx-item">'+article(r)+'<small>'+shortSite(r)+'</small></div><div class="mx-info">'+qty(r)+badge(r)+'</div>';
-      dialog.innerHTML='<div class="mx-head"><div><small>'+escape(labelFor(r.k))+(all?'':' · #'+escape(id(r)))+'</small><h2 id="mxTitle">'+actions[action]+'</h2></div>'+
+      const reference=r.k===2?escape((rows.length>1?rows.length+' CO':orderCode(r))+' · '+nameE(r)):escape(labelFor(r.k))+(all?'':' · #'+escape(id(r)));
+      dialog.innerHTML='<div class="mx-head"><div><small>'+reference+'</small><h2 id="mxTitle">'+actions[action]+'</h2></div>'+
         '<button type="button" class="mx-btn" aria-label="Tutup" data-mx="close">'+icon('close',19)+'</button></div>'+
         '<form id="mxForm" autocomplete="off"><div class="mx-focus">'+lead+'</div>'+(action==='detail'?detail(r):editFields(entry))+'</form>';
       if(!dialog.open)dialog.showModal();
@@ -10181,14 +10445,15 @@ function review(){
         if(!Number.isInteger(n)||n<1)throw Error('Muat ulang untuk memeriksa hasil transaksi.');
         dialog.close();
         const ok=await window.loadDashboardData();
-        say(ok?n+(action==='batal'?' baris dibatalkan.':' baris diperbarui.'):'Perubahan tersimpan. Muat ulang untuk melihat data terbaru.');
+        const moved=state.page==='tracking'&&['selesai','batal'].includes(action);
+        say(!ok?'Perubahan tersimpan. Muat ulang untuk melihat data terbaru.':moved?n+' pesanan masuk ke tab '+(action==='batal'?'Dibatalkan.':'Selesai.'):n+(action==='batal'?' baris dibatalkan.':' baris diperbarui.'));
       }catch(err){error.textContent=err.message||'Periksa koneksi dan muat ulang data.'}
       finally{busy=false;dialog.removeAttribute('aria-busy');form.inert=false;submit.textContent=caption}
     });
     root.addEventListener('click',e=>{
       const el=e.target.closest('[data-mx]');if(!el||busy||window.Meruya.siteMode)return;
       const {mx,key}=el.dataset;notice.hidden=true;
-      if(['coWA','coNext','coStat','coReload','coReset','coFilters','coSend','coCopy'].includes(mx)){clickE(mx,key,el);return}
+      if(['coWA','coNext','coStat','coReload','coReset','coFilters','coSend','coCopy','coWaybill','coMulti'].includes(mx)){clickE(mx,key,el);return}
       if(mx.startsWith('p14')){clickPending14(mx,key);return}
       if(mx==='open-pending'||mx==='orders'){
         const dest=mx==='orders'?'tracking':'pending';
@@ -10200,9 +10465,8 @@ function review(){
       if(mx==='finish-choice'){bulkForm(selected());return}
       if(mx==='reload'){if(!state.loading){state.loading=true;el.disabled=true;el.textContent='Memuat…';window.loadDashboardData()}return}
       if(mx==='more'){
-        const checks=state.page==='tracking'?new Set(selected().map(id)):new Set();
+        if(state.page==='tracking'){appendOrdersE();return}
         prefs[state.page].limit+=20;refreshList();
-        if(checks.size){root.querySelectorAll('input[data-pick]').forEach(b=>b.checked=checks.has(b.dataset.pick));tally()}
         return;
       }
       if(mx==='purge'){confirmTrial(key);return}
@@ -10210,7 +10474,8 @@ function review(){
       show(byIdRow(key),mx);
     });
     function resetPending(){Object.assign(prefs.pending,defaultPending14())}
-    return {monitor,manage,badge,page,status,docs,orderCode,oldCode,resetPending,pendingCount:()=>state.rows.filter(isOpen).length};
+    function resetTracking(){Object.assign(prefs.tracking,defaultTrackingE())}
+    return {monitor,manage,badge,page,status,docs,orderCode,oldCode,resetPending,resetTracking,pendingCount:()=>state.rows.filter(isOpen).length};
   })();
 
   function dashboard(rows){
@@ -12055,6 +12320,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     if(state.page==='data' && key!=='data' && !dataPage.leave())return;
     const wasOperation=Boolean(operations[state.page]);
     const operation=operations[key];
+    if(key==='tracking'&&state.page!=='tracking')ops.resetTracking();
     state.page=pages[key]?key:'dashboard';
     if(state.page==='activity'){
       historyState.tab=category==='all'?0:Number(category);historyState.limit=25;
