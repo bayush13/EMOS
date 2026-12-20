@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14L.3">
+  <meta name="emos-display" content="14M.1">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3713,7 +3713,11 @@ window.Meruya = (() => {
   async function resi14(aksi,p_data){
     const site=String(activeSite?.kode_site||'');
     if(!site||!user||!client||(!dashboardAllowed&&aksi!=='baca'))throw Error('Masuk kembali ke EMOS.');
-    const r=await client.rpc('emos_resi_14l',{p_aksi:aksi,p_data});
+    let r=await client.rpc('emos_resi_14m',{p_aksi:aksi,p_data});
+    if(r.error?.code==='PGRST202'||r.error?.code==='42883'){
+      if(aksi.startsWith('jne_'))throw Error('Pasang SQL 14M untuk berbagi status JNE.');
+      if(r.error.code==='PGRST202')r=await client.rpc('emos_resi_14l',{p_aksi:aksi,p_data});
+    }
     if(['PGRST202','42883'].includes(r.error?.code))throw Error('Pasang SQL 14L di Supabase.');
     if(r.error?.code==='42501')throw Error('Sesi berakhir atau akses dibatasi. Masuk ulang.');
     if(r.error&&r.error.code!=='P0001')throw Error('Penyimpanan belum terkonfirmasi. Muat ulang untuk memeriksa resi.');
@@ -7573,7 +7577,7 @@ window.EmosProducts=(()=>{
 
 </script>
 <script>
-/* EMOS 14L.3. Device-specific paste guidance. Supabase 14L unchanged. */
+/* EMOS 14M.1. Tambahan khusus JNE, dengan dukungan data lama 14L. */
 window.EmosResi14L=(()=>{
   const CHECK='https://biteship.com/id/cek-resi';
   const validURL=s=>/^https:\/\/track\.biteship\.com\/[a-zA-Z0-9_-]{1,160}\/?$/.test(s);
@@ -7679,6 +7683,18 @@ window.EmosResi14L=(()=>{
     return '<emos-resi-14l data-key="'+esc(JSON.stringify(data))+'"></emos-resi-14l>';
   }
   const live=new Set(),queue=new Set();
+  const jneURL='https://jne.co.id/tracking-package';
+  const jamJne=t=>new Date(Number(t)).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' WIB';
+  const attemptsJne=new Map();
+  const jneCss=`
+    [data-jne-empty][hidden]{display:none}.jne-panel{background:white;border-radius:11px;border:1px solid #d1e2f6;padding:12px;margin:7px 0;overflow-wrap:anywhere}
+    .jne-panel b{font-weight:760;color:#173d86;font-size:16px;display:block;letter-spacing:.01em}
+    .jne-panel b.done{color:#00644f}
+    .jne-panel small{margin-top:4px;color:#4a627f}
+    [data-emos-share]{display:grid;gap:6px;margin:7px 0}
+    [data-emos-share]:empty{display:none}
+    [data-emos-share] button{background:#fff;border:1px solid #bcd0eb;border-radius:10px;min-height:40px;padding:8px 10px;width:100%;color:#154498;font-size:13px}
+  `;
   let timer;
   function defer(el){
     queue.add(el);clearTimeout(timer);timer=setTimeout(flush,45);
@@ -7738,6 +7754,25 @@ window.EmosResi14L=(()=>{
       const awb=validAwb(row.resi)?row.resi:'',direct=validURL(row.tautan);
       const edit=this.owner?'<button type="button" id="edit">'+(awb?'Edit resi':'+ Tambah resi')+'</button>':'';
       const header='<div class="row"><div class="name">'+truck+'<div>No. Resi · '+esc(row.kurir)+(awb?'':'<span>Belum tersedia</span>')+'</div></div>'+edit+'</div>';
+      if(awb&&upper(row.kurir)==='JNE'){
+        const shared=Boolean(row.jne_status&&Number.isFinite(row.jne_waktu));
+        const done=shared&&/^(DELIVERED|TERKIRIM|DITERIMA|RETURNED|DIKEMBALIKAN|CANCELLED|CANCELED)$/.test(row.jne_status);
+        const summary=shared?
+          '<div class="jne-panel" data-at="'+Number(row.jne_waktu)+'" role="status" ><b class="'+(done?'done':'')+'">'+esc(row.jne_status)+'</b><small>Perangkat petugas · '+esc(jamJne(row.jne_waktu))+
+          (!done&&Date.now()-row.jne_waktu>11400000?' · Perlu dicek ulang':'')+'</small></div>':
+          '<small class="hint" data-jne-empty>Belum ada status yang dibagikan petugas.</small>';
+        this.frame('<style>'+jneCss+'</style>'+header+
+          '<div class="row"><b class="awb">'+esc(awb)+'</b><button type="button" id="copy">'+copyIcon+'Salin</button></div>'+
+          summary+(this.owner?'<div data-emos-share></div>':'')+
+          '<button type="button" class="main go" id="go">'+arrow+'Salin resi &amp; buka JNE</button>'+
+          '<small class="hint" data-jne-tip>Tempel resi di JNE. Pilih Lacak Pengiriman, Lihat Detail, lalu verifikasi nomor HP penerima.</small>'+
+          '<div role="status" class="say"></div><div class="fallback"></div>');
+        if(this.$('#edit'))this.$('#edit').onclick=()=>this.editor();
+        this.$('#copy').onclick=()=>this.copy(awb,false);
+        this.$('#go').onclick=()=>{this.copy(awb,false); window.open(jneURL,'_blank','noopener,noreferrer')};
+        if(this.owner)this.hubJne(row);
+        return;
+      }
       const content=awb?'<div class="row"><b class="awb">'+esc(awb)+'</b><button type="button" id="copy" aria-label="Salin nomor resi">'+copyIcon+'Salin</button></div>'+
         (direct?'<a href="'+esc(row.tautan)+'" class="main go" rel="noopener noreferrer" target="_blank">'+arrow+'Lacak Pengiriman</a>':
         '<button type="button" class="main go" id="go">'+arrow+'Lacak Pengiriman</button>')+
@@ -7780,6 +7815,53 @@ window.EmosResi14L=(()=>{
       modal.querySelector('.close').onclick=()=>modal.close();
       modal.onclose=()=>{modal.remove();this.$('#how')?.focus({preventScroll:true})};
       modal.showModal();
+    }
+    hubJne(row){
+      const panel=this.$('[data-emos-share]');
+      if(!panel||!row.dok||window.Meruya.siteMode)return;
+      const shared=Boolean(row.jne_status&&row.jne_waktu);
+      const send=async (aksi,status,waktu)=>{
+        if(!this.isConnected||this.row!==row||panel.dataset.busy||this.editing||window.Meruya.siteMode)return;
+        panel.dataset.busy='1';
+        panel.querySelectorAll('button').forEach(b=>b.disabled=true);
+        const msg=this.$('.say');
+        msg.textContent='Menyimpan pilihan…';
+        try{
+          const result=await window.Meruya.resi14(aksi,{nomor:row.nomor,dok:row.dok,rev:row.rev,resi:row.resi,status,waktu});
+          if(this.row===row&&this.isConnected&&!this.editing){
+            msg.textContent='Tersimpan.';
+            notify(row.nomor,result.data);
+          }
+        }catch(e){msg.textContent=e.message||'Belum tersimpan. Coba lagi.'}
+        finally{delete panel.dataset.busy;panel.querySelectorAll('button').forEach(b=>b.disabled=false)}
+      };
+      const action=(label,fn)=>{
+        const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=fn;panel.appendChild(el);
+      };
+      const render=()=>{
+        if(panel.dataset.busy||this.row!==row)return;
+        const status=panel.dataset.status,waktu=Number(panel.dataset.readAt);
+        const ready=Boolean(status&&Number.isSafeInteger(waktu)&&waktu>0);
+        panel.replaceChildren();
+        if(ready&&(!shared||waktu>row.jne_waktu)){
+          if(!shared)action('Bagikan status ke tim',()=>{
+            if(window.confirm('Bagikan status dan waktu cek paket ini ke pengguna EMOS yang berhak? Pembaruan berikutnya akan ikut dibagikan saat kartu dibuka di dashboard.'))send('jne_bagikan',status,waktu);
+          });
+          else{
+            const key=row.dok+'/'+row.rev+'/'+waktu;
+            action('Kirim pembaruan',()=>send('jne_perbarui',status,waktu));
+            if(!attemptsJne.has(key)){
+              if(attemptsJne.size>=500)attemptsJne.delete(attemptsJne.keys().next().value);
+              attemptsJne.set(key,true);
+              queueMicrotask(()=>send('jne_perbarui',status,waktu));
+            }
+          }
+        }
+        if(shared)action('Hentikan berbagi',()=>{
+          if(window.confirm('Sembunyikan status dari tim dan hentikan pembaruan bersama untuk resi ini?'))send('jne_hentikan',null,null);
+        });
+      };
+      panel.addEventListener('emos-jne-ready',render);render();
     }
     async copy(awb,go){
       const row=this.row;
