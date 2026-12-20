@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14T">
+  <meta name="emos-display" content="14T.4">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3418,7 +3418,7 @@ window.Meruya = (() => {
     async kunci14s(old,next){
       if(!dashboardAllowed)throw Error('Khusus 2310.');
       const r=await client.rpc('emos_kunci_14s',{p_label:'',p_lama:old,p_baru:next});
-      if(r.error)throw Error('Periksa sesi dan instalasi 14S.');return r.data;
+      if(r.error)throw Error('Periksa sesi dan instalasi 14S.');if(r.data?.diubah)signalSessionChange();return r.data;
     },
     async arsip14s(action,file=null){
       if(!dashboardAllowed)throw Error('Khusus 2310.');
@@ -3658,7 +3658,7 @@ window.Meruya = (() => {
   async function openSite(session,site){
     if(String(site.kode_site).trim()===dashboardSite||site.dashboard===true){
       const seconds=await check14r();
-      if(seconds<=0||site.kode_site!==dashboardSite||site.dashboard!==true)throw Error('Masuk kembali dengan kunci akses 2310.');
+      if(seconds<=0||site.kode_site!==dashboardSite||site.dashboard!==true)throw Error('Masuk kembali dengan username dan password 2310.');
       watch14r(seconds);
     }
     activeSite=site;
@@ -3726,7 +3726,7 @@ window.Meruya = (() => {
     $('key14r').placeholder=register14t?'Minimal 12 karakter':'Masukkan password';
     $('switch14t').textContent=register14t?'Sudah punya akun? Masuk':'Buat akun Dashboard 2310';
     $('accessTitle').textContent=register14t?'Buat akun 2310':admin?'Masuk Dashboard 2310':'Masuk dengan Kode Site';
-    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi berlaku hingga 8 jam. Pilih Keluar setelah bekerja di perangkat bersama.';
+    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi hingga 8 jam. Setelah keluar, profil browser ini tetap dikenali. Masuk lagi dengan username dan password.';
     $('entrySite').enterKeyHint=admin?'next':'go';
     if(!admin){$('show14t').checked=false;show14t()}
     const button=$('siteGate').querySelector('button[type=submit]');
@@ -3752,7 +3752,8 @@ window.Meruya = (() => {
       try{if(await check14r()<=0)lock()}catch{/* Timer lokal tetap berjalan saat jaringan putus. */}finally{busy=false}
     }
     document.addEventListener('visibilitychange',verify);
-    window.addEventListener('pageshow',e=>{if(e.persisted)verify()});
+    window.addEventListener('pagehide',e=>{if(e.persisted)document.body.style.visibility='hidden'});
+    window.addEventListener('pageshow',e=>{if(e.persisted)lock()});
     setInterval(verify,60000);
   }
 
@@ -3829,7 +3830,7 @@ window.Meruya = (() => {
     client=window.supabase.createClient(config.url,config.publishableKey);
     sessionSignalKey='meruya:sesi:'+config.url;
     window.addEventListener('storage',event=>{
-      if(event.key===sessionSignalKey) location.reload();
+      if(event.key===sessionSignalKey){document.body.style.visibility='hidden';location.reload();}
     });
     client.auth.onAuthStateChange((event,session)=>{
       if(user&&(!session||session.user.id!==user)){user=null;location.reload();}
@@ -3870,17 +3871,35 @@ window.Meruya = (() => {
       $('reloadGate').hidden=false;
     }
   }
+  let leaving14t4=false;
   async function logout(){
-    if(!client)return;
+    if(!client||leaving14t4)return;
+    leaving14t4=true;
     try{
-      unwrap(await client.rpc('meruya_keluar_site'));
-      if(dashboardAllowed)await client.auth.signOut({scope:'local'});
+      if(dashboardAllowed){
+        // Identitas Supabase tetap milik profil ini. Server mengakhiri hak petugas.
+        const out=await client.rpc('emos_keluar_14t4');
+        if(out.error?.code==='PGRST202'||out.error?.code==='42883'){
+          // Kompatibilitas ketika unggahan HTML mendahului migrasi SQL.
+          unwrap(await client.rpc('meruya_keluar_site'));
+          if(unwrap(await client.rpc('meruya_kode_aktif'))!=null||await check14r()!==0)
+            throw Error('Sesi masih aktif.');
+        }else if(out.error||out.data!==true)throw Error('Server belum mengonfirmasi logout.');
+      }else{
+        unwrap(await client.rpc('meruya_keluar_site'));
+      }
+      dashboardAllowed=false;
+      user=null;
+      activeSite=null;
+      document.body.style.visibility='hidden';
       signalSessionChange();
       location.reload();
+    }catch(e){
+      leaving14t4=false;
+      alert('Keluar belum terkonfirmasi. Periksa koneksi, lalu tekan Keluar lagi sebelum meninggalkan perangkat.');
     }
-    catch(e){alert('Gagal keluar: '+e.message);}
   }
-  
+
   async function displayInventory13(){
     if(!dashboardAllowed||!user||!client)throw Error('Masuk ke Dashboard 2310 dahulu.');
     const r=await client.rpc('emos_display_2310_v13');
@@ -4308,7 +4327,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
           <input type="password" id="confirm14t" placeholder="Ketik lagi password" autocomplete="new-password" spellcheck="false" autocapitalize="off" disabled>
         </div>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">Sesi berlaku hingga 8 jam. Pilih Keluar setelah bekerja di perangkat bersama.</small>
+        <small id="hint14r">Sesi hingga 8 jam. Setelah keluar, profil browser ini tetap dikenali. Masuk lagi dengan username dan password.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" id="switch14t" hidden>Buat akun Dashboard 2310</button>
