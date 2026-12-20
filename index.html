@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14T.4">
+  <meta name="emos-display" content="14Q Manual · akses 14T.4">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3425,18 +3425,6 @@ window.Meruya = (() => {
       const r=await client.rpc('emos_arsip_14s',{p_aksi:action,p_file:file});
       if(r.error)throw Error(r.error.code==='P0001'?r.error.message:'Periksa sesi, file dan SQL 14S.');return r.data;
     },
-    async auto14s(data,cek=null){
-      if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Khusus 2310.');
-      const r=await client.rpc('emos_auto_14s',{p_data:data,p_cek:cek});
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:'Periksa sesi dan SQL 14S.');return r.data;
-    },
-    async connect14p(data,cek=null){
-      if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Khusus Dashboard 2310.');
-      const r=await client.rpc('emos_connect_14p',{p_data:data,p_cek:cek});
-      if(r.error?.code==='PGRST202'||r.error?.code==='42883')throw Error('Periksa pemasangan SQL 14P EMOS Connect.');
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:'Belum terkonfirmasi. Periksa koneksi dan Transfer Management.');
-      return r.data;
-    },
     async stokTukar(code){
       if(!dashboardAllowed||String(activeSite?.kode_site)!=='2310')throw Error('Penukaran produk hanya untuk Dashboard 2310.');
       const result=await client.rpc('emos_stok_tukar_14n1',{p_sku:String(code)});
@@ -3701,7 +3689,7 @@ window.Meruya = (() => {
     window.scrollTo({top:0,left:0,behavior:'instant'});
   }
 
-  let register14t=false;
+  let register14t=false, langkahPetugas=false;
   function show14t(){
     for(const id of ['key14r','confirm14t'])$(id).type=$('show14t').checked?'text':'password';
   }
@@ -3712,7 +3700,7 @@ window.Meruya = (() => {
     message('');sync14r();
   }
   function sync14r(){
-    const admin=$('entrySite').value.trim()===dashboardSite;
+    const admin=langkahPetugas&&$('entrySite').value.trim()===dashboardSite;
     if(!admin&&register14t){mode14t(false);return}
     $('gate14r').hidden=$('switch14t').hidden=!admin;
     for(const id of ['operator14s','key14r','code14t','confirm14t']){
@@ -3726,7 +3714,7 @@ window.Meruya = (() => {
     $('key14r').placeholder=register14t?'Minimal 12 karakter':'Masukkan password';
     $('switch14t').textContent=register14t?'Sudah punya akun? Masuk':'Buat akun Dashboard 2310';
     $('accessTitle').textContent=register14t?'Buat akun 2310':admin?'Masuk Dashboard 2310':'Masuk dengan Kode Site';
-    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi hingga 8 jam. Setelah keluar, profil browser ini tetap dikenali. Masuk lagi dengan username dan password.';
+    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi maksimal 8 jam. Untuk memilih site lain, ubah kode site di atas.';
     $('entrySite').enterKeyHint=admin?'next':'go';
     if(!admin){$('show14t').checked=false;show14t()}
     const button=$('siteGate').querySelector('button[type=submit]');
@@ -3764,6 +3752,9 @@ window.Meruya = (() => {
     if(!code || button.disabled) return;
     sync14r();
     const admin=code===dashboardSite;
+    if(admin&&!langkahPetugas){
+      langkahPetugas=true;message('');sync14r();$('operator14s').focus();return;
+    }
     const key=admin?$('key14r').value:'',name=$('operator14s').value.trim(),activation=$('code14t').value.trim();
     if(admin&&(!name||!key)){message('Isi username dan password.');return}
     if(register14t){
@@ -3847,7 +3838,7 @@ window.Meruya = (() => {
         form.hidden=false;
         $('switch14t').onclick=()=>{mode14t(!register14t);$(register14t?'code14t':'operator14s').focus()};
         $('show14t').onchange=show14t;
-        $('entrySite').addEventListener('input',sync14r);
+        $('entrySite').addEventListener('input',()=>{langkahPetugas=false;message('');sync14r()});
         sync14r();
         form.onsubmit=enterSite;
       }
@@ -4327,7 +4318,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
           <input type="password" id="confirm14t" placeholder="Ketik lagi password" autocomplete="new-password" spellcheck="false" autocapitalize="off" disabled>
         </div>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">Sesi hingga 8 jam. Setelah keluar, profil browser ini tetap dikenali. Masuk lagi dengan username dan password.</small>
+        <small id="hint14r">Sesi maksimal 8 jam. Untuk memilih site lain, ubah kode site di atas.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" id="switch14t" hidden>Buat akun Dashboard 2310</button>
@@ -5283,44 +5274,11 @@ dialog .actions .btn{min-height:44px}
 @media(max-width:570px){
  #editor .fields.tmEAFields{grid-template-columns:minmax(0,1fr)}
 }
-.ecbar,#ecBox header,#ecBox .ecTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ecbar{margin:12px 0;border:1px solid #d2e0f6;background:#f4f8ff;padding:12px 16px;border-radius:12px;color:#103572;font-size:15px}
-.ecbar small{display:block;font-size:13px;color:#506483;margin-top:3px}
-.ecbar button,#ecBox button{border-radius:9px;border:1px solid #c0d0e6;background:#fff;color:#093b90;min-height:40px;padding:8px 13px;font:650 14px/1.3 system-ui;cursor:pointer}
-.ecbar button{white-space:nowrap}
-#ecBox{position:fixed;box-sizing:border-box;inset:0;margin:auto;width:min(590px,94vw);max-width:none;max-height:88dvh;color:#162844;background:#f6f8fc;border:none;border-radius:18px;padding:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 90px #001e4b44;font:14px/1.45 Inter,system-ui;text-align:left}
-#ecBox:not([open]){display:none!important}#ecBox::backdrop{background:#03183988}
-#ecBox header{position:sticky;z-index:2;top:0;padding:17px 21px;background:#07358d;color:white}
-#ecBox header small{font-size:11px;letter-spacing:.095em;color:#d2e3ff}
-#ecBox h2{margin:2px 0 0;font-size:22px;letter-spacing:-.025em;color:#fff}
-#ecBox #ecClose{font-size:24px;line-height:1;background:#ffffff1c;border:0;color:white;width:40px;padding:0}
-#ecBox .ecBody{padding:18px 20px 24px}#ecBox p{margin:10px 0;color:#465b77;line-height:1.52;font-size:14px}
-#ecBox article{background:white;border:1px solid #d5dfed;box-shadow:0 2px 5px #13395d07;padding:16px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
-#ecBox article>b{font-size:17px;color:#073b94}
-#ecBox dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12px 0}
-#ecBox dt{color:#566680}#ecBox dd{font-variant-numeric:tabular-nums;text-align:right;font-weight:650;margin:0}
-#ecBox .warning,#ecBox .good{padding:10px 12px;border-radius:9px;background:#fff3df;color:#863a09}
-#ecBox .good{background:#e7f6ef;color:#056144}#ecBox .primary{background:#073999;color:#fff;border-color:#073999;width:100%}
-#ecBox label{display:flex;align-items:flex-start;gap:9px;margin:12px 0;font-size:14px;font-weight:560;cursor:pointer}
-#ecBox input[type=checkbox]{appearance:auto;width:19px;height:19px;flex:none;margin:1px 0;accent-color:#073999}
-#ecBox button:disabled{opacity:.5;cursor:default}#ecBox summary{color:#17488d;cursor:pointer;font-weight:650;margin-top:18px}
-@media(max-width:490px){.ecbar{padding:10px;gap:7px}.ecbar small{font-size:12px}.ecbar button{padding:7px 10px;font-size:13px}#ecBox .ecBody{padding:14px}#ecBox article{padding:13px}}
 </style><header class="tmHero"><div><h1>Transfer Management</h1><div class="tmSub">Site 2310 · <span id="period"></span></div></div><button type="button" id="reset" aria-label="Muat ulang transfer" title="Muat ulang"></button></header>
 <section class="tmTop" aria-label="Dokumen transfer">
  <div class="tabs" id="tabs" role="group" aria-label="Arah transfer"></div>
  <div class="filters" id="filters" role="group" aria-label="Jumlah baris per status dokumen"></div>
 </section>
-<section class="ecbar"><div><b>EMOS Connect</b><small>STO, Manifest &amp; resi dari Eiger Care</small></div><button type="button" id="ecOpen">Buka Connect <span aria-hidden="true">↗</span></button></section>
-<dialog id="ecBox" aria-labelledby="ecHead">
- <header><div><small>MERUYA &nbsp; / &nbsp; TRANSFER OUT</small><h2 id="ecHead">EMOS Connect</h2></div><button type="button" id="ecClose" aria-label="Tutup">×</button></header>
- <section class="ecBody">
-  <div class="ecTop"><b id="ecState" role="status">Menghubungkan…</b><button id="ecReload" type="button">Muat ulang</button></div>
-  <p id="ecTip">Mode manual mengirim data saat dipilih. Mode otomatis memerlukan izin penggunaan data dan konfirmasi barang keluar di Care.</p>
-  <div style="padding:12px;background:#eff5ff;border-radius:10px"><label><input type="checkbox" id="auto14s"> Simpan otomatis untuk sesi ini</label><p id="autoInfo14s" role="status">Mode manual</p><small>STO, manifest dan label harus cocok. Stok dapat berkurang. Menutup panel mematikan mode ini.</small></div>
-  <div id="ecRows"></div>
-  <details><summary>Kalau dokumen belum muncul</summary><p>Aktifkan ekstensi di Chrome laptop. Buka detail STO dan Manifest Confirmed satu per satu sampai antrean bertambah. Baca PDF lewat ekstensi. Pilih Muat ulang di sini. Gunakan Transfer Management untuk EA, pemrosesan sebagian, atau koreksi.</p></details>
- </section>
-</dialog>
 <div class="tmSearch">
  <label class="search" id="searchBox"><input id="search" aria-label="Cari nomor transfer, SKU, artikel, site, atau dokumen" type="search" autocomplete="off" placeholder="Cari transfer, SKU, site, dokumen"></label>
  <button id="tmToggle" type="button" data-tools aria-expanded="false" aria-controls="tmTools" aria-label="Filter dan urutkan" title="Filter dan urutkan"></button>
@@ -9557,220 +9515,6 @@ function ico(name,s=18){return '<svg aria-hidden="true" viewBox="0 0 24 24" widt
 
     const esc=escape;
     const dialog=$('editor'), expanded=new Set();
-/* Parser lokal. Hanya properti yang lolos skema yang dikirim ke antrean. */
-const ECParse=(()=>{
- const norm=v=>String(v||'').replace(/\s+/g,' ').trim().toUpperCase();
- const get=(s,r)=>s.match(r)?.[1]||'';
- const carrier=s=>/\bJNE\b/.test(s)?'JNE':/\bJ\s*&\s*T\b/.test(s)?'J&T':'';
- function clean(x){
-  if(!x||!/^2310\d{6,12}$/.test(x.sto)||typeof x.sto!=='string')return;
-  const {sto,site,items,ma,od,awb,type}=x;
-  if(!['JNE','J&T',''].includes(x.carrier))return;
-  const a={type,sto,carrier:x.carrier};
-  if(type==='label'){
-   if(!x.carrier||typeof awb!=='string'||!/^[A-Z0-9]{9,32}$/.test(awb)||[sto,od].includes(awb)||x.carrier==='JNE'&&!/^\d{12,22}$/.test(awb))return;
-   if(!/^OD2310\d{7,19}$/.test(od)||typeof od!=='string')return;
-   return {...a,od,awb};
-  }
-  if(!/^\d{4}$/.test(site)||site==='2310'||typeof site!=='string')return;
-  if(type==='manifest'&&typeof ma==='string'&&/^MA2310\d{5,15}$/.test(ma)&&typeof od==='string'&&/^OD2310\d{7,19}$/.test(od)&&x.confirmed==='yes')
-    return {...a,site,ma,od,confirmed:'yes'};
-  if(type==='sto'&&Array.isArray(items)&&items.length>0&&items.length<=40&&items.every(x=>typeof x?.sku==='string'&&/^\d{6,19}$/.test(x.sku)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<100000))
-    return {...a,site,items:items.map(({sku,qty})=>({sku,qty})).sort((a,b)=>a.sku.localeCompare(b.sku))};
- }
- function detail(raw,tables=[]){
-  const s=norm(raw);if(s.length>150000)return;
-  const c=carrier(get(s,/\bTRANSPORTER(?:\s*\/\s*KURIR)?\s*:?\s*[- ]*((?:JNE|J\s*&\s*T)\b)/));
-  const sto=get(s,/\bVIEW STO ENQUIRY\s*#\s*(2310\d{6,12})\b/);
-  if(sto&&/\bSKU DETAIL\b/.test(s)&&/\bFROM\s*:?\s*2310\b/.test(s)&&!/\b(?:REJECTED|CANCELLED|CANCELED|BATAL)\b/.test(s.replace(/TOTAL SKU CANCELLED/g,''))){
-   if(get(s,/\bSTO NUMBER\s*:?\s*(\d+)\b/)!==sto)return;
-   const site=get(s,/\bTO\s*:?\s*(\d{4})\b/),count=+get(s,/\bTOTAL SKU\s*:?\s*(\d+)\b/),qty=+get(s,/\bQUANTITY\s*:?\s*(\d+)\b/);
-   const items=[];
-   for(const rows of tables){
-    const h=rows.find(r=>r.includes('SKU CODE')&&r.includes('REQUEST QTY'));if(!h)continue;
-    for(const r of rows.slice(rows.indexOf(h)+1)){
-     const sku=get(r[h.indexOf('SKU CODE')]||'',/^(\d{6,19})\b/);
-     const n=get(r[h.indexOf('REQUEST QTY')]||'',/^(?:QTY\s*:?\s*)?(\d+)\b/);
-     if(sku&&n)items.push({sku,qty:+n});
-    }
-   }
-   if(!items.length){
-    const block=s.split('SKU DETAIL').pop();
-    for(const m of block.matchAll(/\b(\d{8,19})\b.{0,145}?\bQTY\s*:\s*(\d+)\s*UOM\b/g)) items.push({sku:m[1],qty:+m[2]});
-   }
-   if(count!==items.length||items.reduce((n,v)=>n+v.qty,0)!==qty)return;
-   return clean({type:'sto',sto,site,carrier:c,items});
-  }
-  const ma=get(s,/\bVIEW MANIFEST\s*#\s*(MA2310\d+)\b/);
-  if(ma&&get(s,/\bMANIFEST NO\.?\s*:?\s*(MA2310\d+)\b/)===ma&&/\bSTATUS\s*:?\s*CONFIRMED\b/.test(s)&&/\b(?:ORDER TYPE|MANIFEST FOR)\s*:?\s*STO\b/.test(s)&&!/\bSALES ORDER\b/.test(s)){
-   const site=get(s,/\bDESTINATION\s*:?\s*(\d{4})\b/);
-   const matches=[...s.matchAll(/\b(2310\d{6,12})\s+(?:\d{6,18}|-)\s+(OD2310\d{7,19})\b/g)];
-   if(matches.length!==1||/\b(?:OF|DARI)\s+(?:[2-9]|\d{2,})\s+(?:ENTRIES|DATA)\b/.test(s))return;
-   return clean({type:'manifest',ma,site,sto:matches[0][1],od:matches[0][2],carrier:c,confirmed:'yes'});
-  }
- }
- function label(raw,barcode=''){
-  const s=norm(raw).replace(/\/\s*0D(?=2310\d{7,19}\b)/g,'/ OD'),ref=[...s.matchAll(/\b(2310\d{6,12})\s*\/\s*(OD2310\d{7,19})\b/g)];
-  if(ref.length!==1)return;
-  const c=carrier(s.slice(ref[0].index)),tail=s.slice(ref[0].index+ref[0][0].length);
-  if(barcode&&c&&/^\d{12,22}$/.test(barcode)&&tail.replace(/\s/g,'').endsWith(barcode))return clean({type:'label',sto:ref[0][1],od:ref[0][2],carrier:c,awb:barcode});
-  const candidates=[...new Set([...tail.matchAll(/\b([A-Z0-9]{9,32})\b/g)].map(m=>m[1]).filter(x=>/\d{7}/.test(x)))];
-  if(candidates.length>1||barcode&&candidates.length&&barcode!==candidates[0])return;
-  return clean({type:'label',sto:ref[0][1],od:ref[0][2],carrier:c,awb:barcode||candidates[0]});
- }
- return {norm,clean,detail,label};
-})();
-
-/* 14S. Mode otomatis hanya selama panel terbuka dan diaktifkan petugas. */
-(()=>{
- const modal=$('ecBox'),list=$('ecRows'),stateText=$('ecState'),reload=$('ecReload');
- const element=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
- const button=(text,action)=>{const b=element('button',text,'primary');b.type='button';b.onclick=action;return b};
- const group=(rows)=>{
-  const set=new Map();
-  for(const row of rows){
-   const item=ECParse.clean(row);if(!item)continue;
-   const g=set.get(item.sto)||{data:{sto:item.sto},types:new Set(),conflict:false};
-   g.types.add(item.type);
-   for(const [k,v] of Object.entries(item)){
-    if(k==='type'||v==='')continue;
-    if(g.data[k]!==undefined&&JSON.stringify(g.data[k])!==JSON.stringify(v))g.conflict=true;
-    g.data[k]=v;
-   }
-   set.set(item.sto,g);
-  }
-  for(const g of set.values())for(const h of set.values())if(g!==h&&['od','ma','awb'].some(k=>g.data[k]&&g.data[k]===h.data[k]))g.conflict=true;
-  return [...set.values()];
- };
- let version=0,busy=false,expires=0,signature='',received=0,changed=false;
- const eligible=()=>!window.Meruya.siteMode&&currentCode==='2310'&&state.page==='dokumen'&&production;
- function lock(b){
-  busy=b;reload.disabled=b;$('ecClose').disabled=b;
-  for(const el of list.children)el.inert=b;
- }
- function card(g){
-  const d=g.data,root=element('article'),dl=element('dl'),foot=element('div');
-  const line=(k,v)=>dl.append(element('dt',k),element('dd',v||'—'));
-  root.append(element('b','STO '+d.sto),dl,foot);list.append(root);
-  line('Site tujuan',d.site);line('Manifest',d.ma);line('Outbound Delivery',d.od);line('Ekspedisi',d.carrier);line('Resi',d.awb);
-  if(d.items)line('SKU × jumlah',d.items.map(a=>a.sku+' × '+a.qty).join(' • '));
-  if(g.conflict){foot.append(element('p','Ada data yang bertentangan. Periksa dan hapus sumber yang salah di ekstensi.','warning'));return}
-  const check=button('Cocokkan dengan EMOS',e=>{if(e.isTrusted)run()});
-  foot.append(check);
-  async function run(review=null){
-   if(busy||!eligible()||!modal.open||!root.isConnected||changed||Date.now()>=expires||Date.now()-received>12000){
-    stateText.textContent='Periksa sesi dan muat ulang antrean.';return;
-   }
-   const v=version;lock(true);foot.replaceChildren(element('p',review?'Menyimpan…':'Memeriksa transfer bulan ini…'));
-   try{
-    const a=await window.Meruya.call('connect14p',[d,review]);
-    if(!modal.open||version!==v||!eligible())return;
-    if(review){
-     if(a?.tersimpan!==review.nomor)throw Error('Periksa hasil di Transfer Management.');
-     foot.replaceChildren(element('p','Tersimpan · '+review.nomor+(d.awb&&!review.ma?' · Resi menunggu Manifest. Baca ulang label nanti.':''),'good'));
-     const ok=await window.loadDashboardData();
-     if(!ok)foot.append(element('p','Muat ulang dashboard untuk melihat perubahan.'));
-     return;
-    }
-    if(changed)throw Error('Antrean berubah. Muat ulang.');
-    const keys=Object.keys(a.tambah),moves=keys.includes('no_manifest');
-    const fields=[keys.includes('no_sto')&&'STO',moves&&'Manifest',a.resiBaru&&'Resi'].filter(Boolean);
-    foot.replaceChildren(element('p',a.nomor+' · '+a.tanggal+' · Site '+a.site+' · '+a.kurir,'good'),
-      element('p',a.sku.map(([sku,qty])=>sku+' × '+qty+' pcs').join(' • ')));
-    if(!d.ma&&a.ma)foot.append(element('p','Manifest di EMOS · '+a.ma));
-    if(d.awb&&!a.ma)foot.append(element('p','Resi menunggu Manifest. Tambahkan Manifest lalu cocokkan lagi.','warning'));
-    if(!fields.length){foot.append(element('p','Tidak ada perubahan yang bisa disimpan.'));return}
-    foot.append(element('p',moves?'Stok 2310 akan berkurang '+a.qty+' pcs. Pastikan barang sudah keluar dan belum dipotong manual.':keys.length?'Alokasi '+a.qty+' pcs akan pindah ke In Process.':'Hanya nomor resi yang akan ditambahkan.',moves?'warning':''));
-    const label=element('label'),input=document.createElement('input');
-    input.type='checkbox';label.append(input,element('span',moves?'Saya sudah mencocokkan transfer dan memastikan barang keluar.':'Saya sudah mencocokkan nomor dan transaksi dengan dokumen asli.'));
-    const save=button('Simpan '+fields.join(' + '),e=>{if(e.isTrusted&&input.checked)run(a)});
-    save.disabled=true;input.onchange=()=>save.disabled=!input.checked;
-    foot.append(label,save);
-   }catch(e){
-    foot.replaceChildren(element('p',String(e.message||'Periksa koneksi.').slice(0,270),'warning'));
-    if(!review&&!changed)foot.append(check);
-    else foot.append(element('p','Muat ulang dan periksa hasil sebelum mencoba lagi.'));
-   }finally{lock(false);if(changed&&modal.open)pull(true)}
-  }
- }
- const toggle=$('auto14s'),autoInfo=$('autoInfo14s');
- const processed=new Set();
- let latest=[],running=false;
- async function autoSave(){
-  if(running||!toggle.checked||!modal.open||!eligible()||busy||changed||Date.now()>=expires||Date.now()-received>12000)return;
-  running=true;
-  const current=version;
-  let updated=false;
-  try{
-   for(const [idx,g] of latest.entries()){
-    if(!toggle.checked||!modal.open||!eligible()||current!==version||changed||Date.now()>=expires||Date.now()-received>12000)break;
-    const d=g.data,key=JSON.stringify(d);
-    if(processed.has(key)||g.conflict||g.types.size!==3||!d.awb||!d.ma||!d.items||d.confirmed!=='yes')continue;
-    const foot=list.children[idx]?.lastElementChild;if(!foot)continue;
-    processed.add(key);lock(true);
-    try{
-     const a=await window.Meruya.call('auto14s',[d,null]);
-     if(!toggle.checked||!modal.open||!eligible()||current!==version||changed||Date.now()>=expires||Date.now()-received>12000){processed.delete(key);return}
-     if(!a.resiBaru&&!Object.keys(a.tambah).length){foot.replaceChildren(element('p','Sudah lengkap · '+a.nomor,'good'));continue}
-     const saved=await window.Meruya.call('auto14s',[d,a]);
-     if(saved.tersimpan!==a.nomor)throw Error('Periksa Transfer Management.');
-     updated=true;
-     foot.replaceChildren(element('p','Tersimpan otomatis · '+a.nomor,'good'));
-     autoInfo.textContent='Tersimpan otomatis · '+a.nomor;
-    }catch(e){foot.append(element('p','Belum otomatis. '+String(e.message).slice(0,170),'warning'))}
-    finally{lock(false)}
-   }
-  }finally{
-   running=false;
-   if(changed&&modal.open)pull(true);
-   if(updated)await window.loadDashboardData();
-  }
- }
- toggle.onchange=e=>{
-   if(toggle.checked&&(!e.isTrusted||!confirm('Aktifkan hanya bila penggunaan data sudah diizinkan dan Manifest Confirmed menandakan barang benar-benar keluar. EMOS akan menyimpan transaksi yang cocok dan mengurangi stok tanpa bertanya lagi selama panel ini terbuka. Lanjutkan?')))toggle.checked=false;
-   autoInfo.textContent=toggle.checked?'Aktif · menunggu tiga dokumen yang cocok.':'Mode manual';
-   if(toggle.checked){processed.clear();pull(true)}
- };
- modal.addEventListener('close',()=>{toggle.checked=false;processed.clear();latest=[];autoInfo.textContent='Mode manual'});
- function pull(reset=false){
-  if(!modal.open||!eligible()||document.hidden)return;
-  if(reset&&!busy){latest=[];signature='';changed=false;version++;list.replaceChildren();stateText.textContent='Menghubungkan…';received=0}
-  window.dispatchEvent(new CustomEvent('emos14p:pull'));
- }
- window.addEventListener('emos14p:list',e=>{
-  if(!modal.open||!eligible()||typeof e.detail!=='string'||e.detail.length>220000)return;
-  try{
-   const r=JSON.parse(e.detail);
-   if(r?.ok!==true||!Array.isArray(r.rows)||r.rows.length>60)return;
-   received=Date.now();expires=r.on&&Number.isSafeInteger(r.until)?r.until:0;
-   if(signature===e.detail){autoSave();return}
-   if(busy){changed=true;return}
-   version++;signature=e.detail;list.replaceChildren();
-   if(!r.on||expires<=Date.now()){stateText.textContent='Aktifkan ekstensi di Chrome.';return}
-   const groups=group(r.rows);stateText.textContent='Terhubung · '+groups.length+' STO';
-   if(!groups.length)list.append(element('p','Buka detail STO, Manifest, atau pilih label melalui ekstensi.'));
-   groups.forEach(card);latest=groups;autoSave();
-  }catch{}
- });
- let timer;
- $('ecOpen').onclick=()=>{
-  if(!eligible())return;
-  modal.showModal();pull(true);
-  timer=setInterval(()=>{
-   if(!modal.open||!eligible()){if(modal.open&&!busy)modal.close();return}
-   if(!busy&&(!received||Date.now()-received>12000||Date.now()>=expires)){
-    stateText.textContent=received&&expires<=Date.now()?'Aktifkan ekstensi di Chrome.':'Ekstensi belum terhubung. Periksa Chrome.';
-    list.replaceChildren();signature='';
-   }
-   pull();
-  },2600);
- };
- reload.onclick=()=>pull(true);$('ecClose').onclick=()=>{if(!busy)modal.close()};
- modal.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
- modal.addEventListener('close',()=>{clearInterval(timer);version++;list.replaceChildren();signature='';changed=false});
-})();
-
-
     const kind=k=>k==='out'?'Transfer Out':'Transfer In';
     const partner=k=>k==='out'?'Manifest':'Inbound';
     const tmEA=window.EmosEA;
