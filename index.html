@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14T.4B · Connect 1.2">
+  <meta name="emos-display" content="14T.6 · Connect 1.2">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3138,7 +3138,7 @@ window.Meruya = (() => {
   const zone = {timeZone:'Asia/Jakarta'};
   const day = date => new Intl.DateTimeFormat('sv-SE',zone).format(date);
   const dashboardSite = '2310';
-  let client, user, activeSite = null;
+  let client, akunT5, akunT5Url, user, activeSite = null;
   let dashboardAllowed = false;
   const siteMethods = new Set(['getSiteData','getArtikelData','getBinStatus','addRecord','trackingSite']);
   const pending = new Map();
@@ -3424,16 +3424,19 @@ window.Meruya = (() => {
       return r.data;
     },
     async kunci14s(old,next){
-      if(!dashboardAllowed)throw Error('Khusus 2310.');
-      const r=await client.rpc('emos_kunci_14s',{p_label:'',p_lama:old,p_baru:next});
-      if(r.error)throw Error('Periksa sesi dan instalasi 14S.');if(r.data?.diubah)signalSessionChange();return r.data;
-    },
-    async perangkat4b(op,id=null){
-      if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Khusus pengelola 2310.');
-      const r=await client.rpc('emos_perangkat_14t4b',{p_aksi:op,p_ref:id});
-      if(r.error?.code==='42501')return {boleh:false};
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:'Hasil belum terkonfirmasi. Muat ulang daftar.');
-      return r.data;
+      if(!dashboardAllowed||await check14r()<=0)throw Error('Masuk ulang dahulu.');
+      if(next===old||next.length<12||next.trim()!==next||!/[0-9]/.test(next)||!/[a-z]/i.test(next))throw Error('Pilih password baru minimal 12 karakter, dengan huruf dan angka.');
+      const email=(await akunT5.auth.getUser()).data?.user?.email;
+      if(!email)throw Error('Sesi akun telah berakhir. Masuk ulang.');
+      const check=window.supabase.createClient(akunT5Url.url,akunT5Url.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'emos-check-'+crypto.randomUUID()}});
+      try{
+        if((await check.auth.signInWithPassword({email,password:old})).error)throw Error('Password saat ini tidak cocok atau verifikasi gagal.');
+        if((await akunT5.auth.updateUser({password:next,current_password:old})).error)throw Error('Perubahan ditolak. Masuk ulang dan periksa kebijakan password.');
+      }finally{await check.auth.signOut({scope:'local'}).catch(()=>{})}
+      const closed=await client.rpc('emos_keluar_14t4');
+      const end=await akunT5.auth.signOut({scope:'global'});
+      if(closed.error||!closed.data||end.error){signalSessionChange();alert('Password berubah. Penutupan sesi belum terkonfirmasi. Periksa koneksi dan keluar di perangkat lain.');location.reload();throw Error('Periksa sesi.')}
+      signalSessionChange();return {diubah:true};
     },
     async arsip14s(action,file=null){
       if(!dashboardAllowed)throw Error('Khusus 2310.');
@@ -3653,9 +3656,9 @@ window.Meruya = (() => {
     form.setAttribute('aria-busy',String(!!label));
     $('entrySite').readOnly=!!label;
     button.disabled=!!label;
-    $('switch14t').disabled=$('site4a').disabled=!!label;
-    for(const id of ['operator14s','key14r','code14t','confirm14t'])$(id).readOnly=!!label;
-    button.textContent=label||(register14t?'Buat akun':'Masuk');
+    $('site4a').disabled=!!label;
+    for(const id of ['operator14s','key14r'])$(id).readOnly=!!label;
+    button.textContent=label||'Masuk';
   }
 
   async function openSite(session,site){
@@ -3704,43 +3707,26 @@ window.Meruya = (() => {
     window.scrollTo({top:0,left:0,behavior:'instant'});
   }
 
-  let register14t=false, langkahPetugas=false;
-  function show14t(){
-    for(const id of ['key14r','confirm14t'])$(id).type=$('show14t').checked?'text':'password';
-  }
-  function mode14t(on){
-    register14t=on;
-    for(const id of ['code14t','key14r','confirm14t'])$(id).value='';
-    $('show14t').checked=false;show14t();
-    message('');sync14r();
-  }
+  let langkahPetugas=false;
+  function show14t(){$('key14r').type=$('show14t').checked?'text':'password'}
+  function mode14t(){$('key14r').value='';$('show14t').checked=false;show14t();message('');sync14r()}
   function sync14r(){
     const admin=langkahPetugas&&$('entrySite').value.trim()===dashboardSite;
-    if(!admin&&register14t){mode14t(false);return}
     $('pilihSite4a').hidden=admin;
     $('entrySite').required=!admin;
     $('site4a').textContent=admin?'Masuk dengan kode site lain':'Masuk Dashboard 2310';
-    $('gate14r').hidden=$('switch14t').hidden=!admin;
-    for(const id of ['operator14s','key14r','code14t','confirm14t']){
-      const active=admin&&(register14t||id==='operator14s'||id==='key14r');
-      $(id).disabled=!active;$(id).required=active;
-      if(!active)$(id).value='';
+    $('gate14r').hidden=!admin;
+    for(const id of ['operator14s','key14r']){
+      $(id).disabled=!admin;$(id).required=admin;
+      if(!admin)$(id).value='';
     }
-    $('invite14t').hidden=$('repeat14t').hidden=!register14t;
-    $('key14r').autocomplete=register14t?'new-password':'current-password';
-    $('operator14s').placeholder=register14t?'Pilih username':'Masukkan username';
-    $('key14r').placeholder=register14t?'Minimal 12 karakter':'Masukkan password';
-    $('switch14t').textContent=register14t?'Sudah punya akun? Masuk':'Buat akun Dashboard 2310';
-    $('accessTitle').textContent=register14t?'Buat akun 2310':admin?'Masuk Dashboard 2310':'Masuk dengan Kode Site';
-    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi maksimal 8 jam. Browser baru akan mengirim permintaan persetujuan secara otomatis setelah akun terverifikasi.';
+    $('accessTitle').textContent=admin?'Masuk Dashboard 2310':'Masuk dengan Kode Site';
     $('entrySite').enterKeyHint=admin?'next':'go';
     if(!admin){$('show14t').checked=false;show14t()}
-    const button=$('siteGate').querySelector('button[type=submit]');
-    if(!button.disabled)button.textContent=register14t?'Buat akun':'Masuk';
   }
   async function check14r(){
     const r=await client.rpc('emos_sisa_14r');
-    if(r.error)throw Error('Periksa koneksi dan pemasangan SQL 14R.');
+    if(r.error)throw Error('Periksa koneksi dan pemasangan SQL 14T.6.');
     return Number(r.data)||0;
   }
   function watch14r(seconds){
@@ -3773,43 +3759,35 @@ window.Meruya = (() => {
     if(admin&&!langkahPetugas){
       langkahPetugas=true;message('');sync14r();$('operator14s').focus();return;
     }
-    const key=admin?$('key14r').value:'',name=$('operator14s').value.trim(),activation=$('code14t').value.trim();
+    const key=admin?$('key14r').value:'',name=$('operator14s').value.trim();
     if(admin&&(!name||!key)){message('Isi username dan password.');return}
-    if(register14t){
-      if(!/^[a-f0-9]{12}$/i.test(activation)){message('Periksa 12 karakter kode aktivasi.');return}
-      if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/i.test(name)){message('Username 3–32 karakter. Gunakan huruf, angka, titik, garis bawah atau tanda hubung. Awali dengan huruf atau angka.');return}
-      if(key!==$('confirm14t').value){message('Kedua password belum sama.');return}
-      if([...key].length<12||new TextEncoder().encode(key).length>72||!/[a-z]/i.test(key)||!/[0-9]/.test(key)||key.trim()!==key||key.toLowerCase()===name.toLowerCase()){
-        message('Pilih password berbeda dari username, minimal 12 karakter termasuk huruf dan angka, maksimal 72 byte tanpa spasi di awal atau akhir.');return
-      }
-    }
-    $('key14r').value=$('confirm14t').value='';
-    $('show14t').checked=false;show14t();
-    $('entrySite').blur();
-    message('');
-    $('reloadGate').hidden=true;
-    gateBusy(register14t?'Membuat akun…':'Memeriksa akses…');
+    $('key14r').value='';$('show14t').checked=false;show14t();
+    $('entrySite').blur();message('');$('reloadGate').hidden=true;
+    gateBusy('Memeriksa akses…');
     try{
       let {session}=unwrap(await client.auth.getSession());
-      if(!session?.user.is_anonymous){
-        session=unwrap(await client.auth.signInAnonymously()).session;
-      }
-      if(register14t){
-        const r=await client.rpc('emos_daftar_14t',{p_kode:activation,p_nama:name,p_sandi:key});
-        if(r.error)throw Error(r.error.code==='PGRST202'?'Jalankan SQL 14T di Supabase terlebih dahulu.':'Pendaftaran belum terkonfirmasi. Coba masuk atau periksa SQL 14T.');
-        if(!r.data?.dibuat)throw Error(r.data?.error||'Akun belum dibuat.');
-        mode14t(false);$('operator14s').value=name;
-        message('Akun berhasil dibuat. Masukkan password untuk masuk.');$('accessMessage').setAttribute('data-ok','');
-        return;
-      }
-      const result=admin?await client.rpc('emos_login_14t4a',{p_nama:name,p_sandi:key}):await client.rpc('meruya_login_site',{p_kode:code});
-      if(admin&&result.error)throw Error(['PGRST202','42883'].includes(result.error.code)?'Jalankan SQL 14T.4A terlebih dahulu.':
-        result.error.code==='42501'?'Username, password atau sesi tidak valid. Hubungi pengelola 2310.':'Gagal masuk. Periksa koneksi dan konfigurasi SQL 14T.');
-      const site=unwrap(result);
-      if(admin&&site?.menunggu===true){
-        message(site.kode?'Kode permintaan '+site.kode+'. Cocokkan dengan pengelola 2310. Setelah disetujui, masuk lagi di browser ini.':'Permintaan tersimpan. Hubungi pengelola 2310.');
-        return;
-      }
+      if(!session?.user.is_anonymous)session=unwrap(await client.auth.signInAnonymously()).session;
+      let site;
+      if(admin){
+        const start=await client.rpc('emos_mulai_t5',{p_nama:name});
+        if(start.error)throw Error(start.error.code==='PGRST202'?'Pasang SQL 14T.6 pada proyek EMOS.':'Pemeriksaan akun gagal. Periksa koneksi dan izin.');
+        const info=start.data;
+        if(info?.error)throw Error(info.error);
+        if(!info?.domain||!info?.permintaan)throw Error('Konfigurasi akun belum lengkap.');
+        const handle=name.toLowerCase()==='2310 - eg meruya'?'meruya':name.toLowerCase();
+        const email=handle.includes('@')?handle:handle+'@'+info.domain;
+        if(!email.endsWith('@'+info.domain)||!/^[^@\s]+@[^@\s]+$/.test(email))throw Error('Periksa username atau email kerja.');
+        const login=await akunT5.auth.signInWithPassword({email,password:key});
+        if(login.error||!login.data?.session)throw Error(login.error?.status===429?'Terlalu banyak percobaan. Tunggu sebelum mencoba lagi.':'Login gagal. Periksa akun dan password Supabase Auth.');
+        try{
+          const params={p_id:info.permintaan};
+          const ok=await akunT5.rpc('emos_konfirmasi_t5',params);
+          if(ok.error||ok.data!==true)throw Error('Periksa pemetaan UID akun di SQL 14T.6 atau ulangi login.');
+          const result=await client.rpc('emos_masuk_t5',params);
+          if(result.error||result.data?.dashboard!==true)throw Error('Akun belum dipetakan ke Dashboard 2310 atau sesi berakhir.');
+          site=result.data;
+        }catch(err){await akunT5.auth.signOut({scope:'local'}).catch(()=>{});throw err}
+      }else site=unwrap(await client.rpc('meruya_login_site',{p_kode:code}));
       if(site?.error)throw Error(site.error);
       await openSite(session,site);
       signalSessionChange();
@@ -3826,10 +3804,16 @@ window.Meruya = (() => {
     const code=unwrap(await client.rpc('meruya_kode_aktif'));
     if(!code){
       await client.rpc('meruya_keluar_site');
+      if((await akunT5.auth.getSession()).data?.session)await akunT5.auth.signOut({scope:'local'});
       return;
     }
-    if(code===dashboardSite&&await check14r()<=0)return;
-    const result=await client.rpc('meruya_login_site',{p_kode:code});
+    if(code===dashboardSite){
+      const who=await akunT5.auth.getUser();
+      if(!who.data?.user||who.error||await check14r()<=0){
+        unwrap(await client.rpc('emos_keluar_14t4'));return;
+      }
+    }
+    const result=code===dashboardSite?await client.rpc('emos_pulih_14t6'):await client.rpc('meruya_login_site',{p_kode:code});
     if(result.error?.code==='42501') {
       unwrap(await client.rpc('meruya_keluar_site'));
     }
@@ -3841,7 +3825,12 @@ window.Meruya = (() => {
   }
   function configure(config){
     if(!window.supabase?.createClient)throw new Error('Pustaka Supabase gagal dimuat. Periksa koneksi internet dan muat ulang halaman.');
-    client=window.supabase.createClient(config.url,config.publishableKey);
+    client=window.supabase.createClient(config.url,config.publishableKey,{auth:{detectSessionInUrl:false}});
+    akunT5Url=config;
+    akunT5=window.supabase.createClient(config.url,config.publishableKey,{auth:{
+      storageKey:'emos-2310-account-t5-'+new URL(config.url).hostname,
+      persistSession:true,autoRefreshToken:true,detectSessionInUrl:false
+    }});
     sessionSignalKey='meruya:sesi:'+config.url;
     window.addEventListener('storage',event=>{
       if(event.key===sessionSignalKey){document.body.style.visibility='hidden';location.reload();}
@@ -3865,7 +3854,6 @@ window.Meruya = (() => {
           $('entrySite').value=langkahPetugas?dashboardSite:'';
           mode14t(false);$(langkahPetugas?'operator14s':'entrySite').focus();
         };
-        $('switch14t').onclick=()=>{mode14t(!register14t);$(register14t?'code14t':'operator14s').focus()};
         $('show14t').onchange=show14t;
         $('entrySite').addEventListener('input',()=>{langkahPetugas=false;message('');sync14r()});
         sync14r();
@@ -3899,12 +3887,9 @@ window.Meruya = (() => {
       if(dashboardAllowed){
         // Identitas Supabase tetap milik profil ini. Server mengakhiri hak petugas.
         const out=await client.rpc('emos_keluar_14t4');
-        if(out.error?.code==='PGRST202'||out.error?.code==='42883'){
-          // Kompatibilitas ketika unggahan HTML mendahului migrasi SQL.
-          unwrap(await client.rpc('meruya_keluar_site'));
-          if(unwrap(await client.rpc('meruya_kode_aktif'))!=null||await check14r()!==0)
-            throw Error('Sesi masih aktif.');
-        }else if(out.error||out.data!==true)throw Error('Server belum mengonfirmasi logout.');
+        if(out.error||out.data!==true)throw Error('Server belum mengonfirmasi logout.');
+        const ended=await akunT5.auth.signOut({scope:'local'});
+        if(ended.error)throw Error('Konfirmasi logout akun gagal.');
       }else{
         unwrap(await client.rpc('meruya_keluar_site'));
       }
@@ -4334,24 +4319,15 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
       <div id="pilihSite4a"><label for="entrySite">Kode Site</label>
       <input id="entrySite" type="text" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Masukkan Kode Site" required></div>
       <div id="gate14r" hidden>
-        <div id="invite14t" hidden>
-          <label for="code14t">Kode aktivasi sekali pakai</label>
-          <input id="code14t" type="text" placeholder="12 karakter dari Supabase" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="16" disabled>
-        </div>
         <label for="operator14s">Username</label>
-        <input id="operator14s" type="text" placeholder="Masukkan username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" disabled>
+        <input id="operator14s" type="text" placeholder="Username atau email kerja" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" disabled>
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
-        <div id="repeat14t" hidden>
-          <label for="confirm14t">Ulangi password</label>
-          <input type="password" id="confirm14t" placeholder="Ketik lagi password" autocomplete="new-password" spellcheck="false" autocapitalize="off" disabled>
-        </div>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">Sesi maksimal 8 jam. Browser baru akan mengirim permintaan persetujuan secara otomatis setelah akun terverifikasi.</small>
+        <small id="hint14r">14T.6 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk dengan kode site lain</button>
-      <button type="button" id="switch14t" hidden>Buat akun Dashboard 2310</button>
     </form>
     <p id="accessMessage" role="status" aria-live="polite"></p>
     <button id="reloadGate" class="access-link" type="button" onclick="location.reload()" hidden>Muat ulang</button>
@@ -11419,60 +11395,10 @@ function review(){
     return {monitor,manage,badge,page,status,docs,orderCode,oldCode,coDataE,coKindE,coNeedNameE,coNeedsE,coChangeE,coKeywordsE,resetPending,resetTracking,pendingCount:()=>state.rows.filter(isOpen).length};
   })();
 
-  async function perangkat4b(box){
-    const panel=box.querySelector('.devices4b');
-    if(!panel||panel.dataset.bound)return;
-    panel.dataset.bound='1';
-    const title=panel.querySelector('summary'),status=panel.querySelector('[role=status]'),list=panel.querySelector('.list4b'),reload=panel.querySelector('button');
-    const call=(op,id=null)=>window.Meruya.call('perangkat4b',[op,id]);
-    const el=(tag,text,cls)=>{const a=document.createElement(tag);a.textContent=text;if(cls)a.className=cls;return a};
-    const when=v=>new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB';
-    let busy=false;
-    async function load(op='daftar',row=null){
-      if(busy)return;
-      if(row){
-        const ok=op==='setujui';
-        const msg=ok?'Setujui akses Dashboard 2310 untuk browser ini? Pastikan petugas dan kode permintaan sudah cocok.':'Tolak permintaan ini? Petugas bisa mengajukan kembali.';
-        if(!window.confirm(msg+'\n\n'+row.nama+' · '+row.kode+'\n'+when(row.waktu)))return;
-      }
-      busy=true;
-      panel.querySelectorAll('button').forEach(b=>b.disabled=true);
-      status.textContent=row?'Menyimpan keputusan…':'Memeriksa permintaan…';
-      try{
-        const data=await call(op,row?.id);
-        if(!data?.boleh){panel.hidden=true;list.replaceChildren();return}
-        panel.hidden=false;
-        const rows=data.antrean||[];
-        title.textContent='Kelola perangkat · '+rows.length+' menunggu';
-        list.replaceChildren();
-        status.textContent=data.pesan||(rows.length?'Cocokkan kode dengan petugas sebelum menyetujui.':'Tidak ada permintaan baru.');
-        for(const r of rows){
-          const item=el('article',''),who=el('div',''),actions=el('div','','sactions');
-          who.append(el('strong',r.nama),el('small',when(r.waktu)),el('span','Kode '+r.kode));
-          for(const [key,label] of [['setujui','Setujui'],['tolak','Tolak']]){
-            const btn=el('button',label);btn.type='button';btn.onclick=()=>load(key,r);actions.append(btn);
-          }
-          item.append(who,actions);list.append(item);
-        }
-        if(data.riwayat?.length){
-          list.append(el('h4','Keputusan terakhir'));
-          for(const r of data.riwayat){
-            const line=el('article',''),detail=el('div','');
-            detail.append(el('strong',r.nama+' · '+r.kode),el('small',when(r.waktu)+' · '+r.oleh));
-            line.append(detail,el('b',r.status==='setujui'?'Disetujui':'Ditolak'));list.append(line);
-          }
-        }
-      }catch(e){list.replaceChildren();status.textContent=e.message||'Muat ulang untuk memeriksa hasil.'}
-      finally{busy=false;panel.querySelectorAll('button').forEach(b=>b.disabled=false)}
-    }
-    reload.onclick=()=>load();
-    panel.ontoggle=()=>{if(panel.open)load()};
-    await load();
-  }
   function controls14s(){
     const box=q('#tools14s');
     if(!box||window.Meruya.siteMode||currentCode!=='2310')return;
-    perangkat4b(box);
+
     const form=box.querySelector('form'),archive=box.querySelector('.archives'),status=archive.querySelector('[role=status]'),file=archive.querySelector('input');
     box.addEventListener('click',e=>e.stopPropagation());
     form.querySelector('.lihat14t').onchange=e=>{
@@ -11545,9 +11471,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details class="devices4b" hidden><summary>Kelola perangkat</summary>
-<div class="bar4b"><p role="status" aria-live="polite"></p><button type="button">Muat ulang</button></div>
-<div class="list4b"></div></details>
+<details><summary>Akses akun · 14T.6</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
