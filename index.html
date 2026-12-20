@@ -6,7 +6,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <meta charset="UTF-8">
-  <meta name="emos-display" content="14Q Manual · akses 14T.4">
+  <meta name="emos-display" content="14Q Manual · akses 14T.4A">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3050,7 +3050,8 @@ body.meruya-locked>#meruyaDesk{display:none!important}
 #accessGate #code14t{text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 #accessGate #code14t::placeholder{text-transform:none;letter-spacing:normal;font-weight:400}
 #accessGate :is(#invite14t,#repeat14t){display:grid;gap:7px}
-#accessGate #switch14t{background:transparent;border:0;box-shadow:none;color:#0846a9;font-weight:650;min-height:40px;padding:7px;font-size:14px}
+#accessGate #pilihSite4a[hidden]{display:none!important}
+#accessGate #site4a,#accessGate #switch14t{background:transparent;border:0;box-shadow:none;color:#0846a9;font-weight:650;min-height:40px;padding:7px;font-size:14px}
 #accessGate .show14t{display:flex;justify-content:center;align-items:center;gap:9px;cursor:pointer}
 #accessGate #show14t{width:18px;height:18px;padding:0;accent-color:#103f99;margin:0}
 #accessGate:has(#invite14t:not([hidden])) .access-brand{display:none}
@@ -3638,7 +3639,7 @@ window.Meruya = (() => {
     form.setAttribute('aria-busy',String(!!label));
     $('entrySite').readOnly=!!label;
     button.disabled=!!label;
-    $('switch14t').disabled=!!label;
+    $('switch14t').disabled=$('site4a').disabled=!!label;
     for(const id of ['operator14s','key14r','code14t','confirm14t'])$(id).readOnly=!!label;
     button.textContent=label||(register14t?'Buat akun':'Masuk');
   }
@@ -3702,6 +3703,9 @@ window.Meruya = (() => {
   function sync14r(){
     const admin=langkahPetugas&&$('entrySite').value.trim()===dashboardSite;
     if(!admin&&register14t){mode14t(false);return}
+    $('pilihSite4a').hidden=admin;
+    $('entrySite').required=!admin;
+    $('site4a').textContent=admin?'Masuk dengan kode site lain':'Masuk Dashboard 2310';
     $('gate14r').hidden=$('switch14t').hidden=!admin;
     for(const id of ['operator14s','key14r','code14t','confirm14t']){
       const active=admin&&(register14t||id==='operator14s'||id==='key14r');
@@ -3714,7 +3718,7 @@ window.Meruya = (() => {
     $('key14r').placeholder=register14t?'Minimal 12 karakter':'Masukkan password';
     $('switch14t').textContent=register14t?'Sudah punya akun? Masuk':'Buat akun Dashboard 2310';
     $('accessTitle').textContent=register14t?'Buat akun 2310':admin?'Masuk Dashboard 2310':'Masuk dengan Kode Site';
-    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi maksimal 8 jam. Untuk memilih site lain, ubah kode site di atas.';
+    $('hint14r').textContent=register14t?'Username 3–32 karakter tanpa spasi. Password minimal 12 karakter termasuk huruf dan angka. Kode berlaku 15 menit.':'Sesi maksimal 8 jam. Browser baru akan mengirim permintaan persetujuan secara otomatis setelah akun terverifikasi.';
     $('entrySite').enterKeyHint=admin?'next':'go';
     if(!admin){$('show14t').checked=false;show14t()}
     const button=$('siteGate').querySelector('button[type=submit]');
@@ -3784,10 +3788,15 @@ window.Meruya = (() => {
         message('Akun berhasil dibuat. Masukkan password untuk masuk.');$('accessMessage').setAttribute('data-ok','');
         return;
       }
-      const result=admin?await client.rpc('emos_kunci_14s',{p_label:name,p_lama:key}):await client.rpc('meruya_login_site',{p_kode:code});
-      if(admin&&result.error)throw Error(['PGRST202','42883'].includes(result.error.code)?'Jalankan SQL 14T terlebih dahulu.':
+      const result=admin?await client.rpc('emos_login_14t4a',{p_nama:name,p_sandi:key}):await client.rpc('meruya_login_site',{p_kode:code});
+      if(admin&&result.error)throw Error(['PGRST202','42883'].includes(result.error.code)?'Jalankan SQL 14T.4A terlebih dahulu.':
         result.error.code==='42501'?'Username, password atau sesi tidak valid. Hubungi pengelola 2310.':'Gagal masuk. Periksa koneksi dan konfigurasi SQL 14T.');
-      const site=unwrap(result);if(site?.error)throw Error(site.error);
+      const site=unwrap(result);
+      if(admin&&site?.menunggu===true){
+        message('Permintaan tersimpan. Hubungi pengelola 2310 untuk persetujuan. Setelah disetujui, masuk lagi di browser ini.');
+        return;
+      }
+      if(site?.error)throw Error(site.error);
       await openSite(session,site);
       signalSessionChange();
       message('');
@@ -3836,6 +3845,12 @@ window.Meruya = (() => {
       if(config){
         configure(checkConfig(config));$('connectProject').hidden=true;
         form.hidden=false;
+        langkahPetugas=true;$('entrySite').value=dashboardSite;
+        $('site4a').onclick=()=>{
+          langkahPetugas=!langkahPetugas;
+          $('entrySite').value=langkahPetugas?dashboardSite:'';
+          mode14t(false);$(langkahPetugas?'operator14s':'entrySite').focus();
+        };
         $('switch14t').onclick=()=>{mode14t(!register14t);$(register14t?'code14t':'operator14s').focus()};
         $('show14t').onchange=show14t;
         $('entrySite').addEventListener('input',()=>{langkahPetugas=false;message('');sync14r()});
@@ -4302,8 +4317,8 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
       <button type="submit">Hubungkan di perangkat ini</button>
     </form>
     <form id="siteGate">
-      <label for="entrySite">Kode Site</label>
-      <input id="entrySite" type="text" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Masukkan Kode Site" required>
+      <div id="pilihSite4a"><label for="entrySite">Kode Site</label>
+      <input id="entrySite" type="text" enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Masukkan Kode Site" required></div>
       <div id="gate14r" hidden>
         <div id="invite14t" hidden>
           <label for="code14t">Kode aktivasi sekali pakai</label>
@@ -4318,9 +4333,10 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
           <input type="password" id="confirm14t" placeholder="Ketik lagi password" autocomplete="new-password" spellcheck="false" autocapitalize="off" disabled>
         </div>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">Sesi maksimal 8 jam. Untuk memilih site lain, ubah kode site di atas.</small>
+        <small id="hint14r">Sesi maksimal 8 jam. Browser baru akan mengirim permintaan persetujuan secara otomatis setelah akun terverifikasi.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
+      <button type="button" class="access-link" id="site4a">Masuk dengan kode site lain</button>
       <button type="button" id="switch14t" hidden>Buat akun Dashboard 2310</button>
     </form>
     <p id="accessMessage" role="status" aria-live="polite"></p>
