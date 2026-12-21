@@ -29,7 +29,7 @@
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.12 · Smart Share">
+  <meta name="emos-display" content="14T.13 · Smart Share">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3434,22 +3434,22 @@ window.Meruya = (() => {
   }
   const methods={
     getDashboardData:dashboard,
-    async hp12(aksi,kode=''){
+    async hp13(aksi,kode='',nama='',id=null){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Masuk ke Dashboard 2310.');
-      const {data,error}=await client.rpc('emos_hp_14t12',{p_aksi:aksi,p_kode:kode});
-      if(error)throw Error(error.code==='23505'?'Kode sudah terhubung. Buat kode HP baru.':'Periksa akses 2310, koneksi dan SQL 14T.12.');
+      const {data,error}=await client.rpc('emos_hp_14t13',{p_aksi:aksi,p_kode:kode,p_nama:nama,p_id:id});
+      if(error)throw Error(error.code==='23505'?'Kode pernah terdaftar. Cek daftar atau buat kode baru.':'Periksa akses 2310, koneksi dan SQL 14T.13.');
       return {...data,host:new URL(akunT5Url.url).hostname};
     },
     async inbox10(rows=[]){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Masuk ke Dashboard 2310.');
       const {data,error}=await client.rpc('emos_inbox_14t11',{p_rows:rows});
-      if(error)throw Error(error.code==='P0001'?error.message:['42883','PGRST202'].includes(error.code)?'Jalankan SQL 14T.12.':'Periksa sesi 2310 dan koneksi.');
+      if(error)throw Error(error.code==='P0001'?error.message:['42883','PGRST202'].includes(error.code)?'Jalankan SQL 14T.13.':'Periksa sesi 2310 dan koneksi.');
       return data;
     },
     async paste7(data,cek=null,konfirmasi=false){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310')throw Error('Khusus Dashboard 2310.');
       const r=await client.rpc('emos_paste_14t11',{p_data:data,p_cek:cek,p_konfirmasi:konfirmasi});
-      if(['PGRST202','42883'].includes(r.error?.code))throw Error('Pasang SQL Smart Share 14T.12 terlebih dahulu.');
+      if(['PGRST202','42883'].includes(r.error?.code))throw Error('Pasang SQL Smart Share 14T.13 terlebih dahulu.');
       if(r.error)throw Error(r.error.code==='P0001'?r.error.message:r.error.code==='42501'?'Periksa sesi Dashboard 2310.':'Hasil belum terkonfirmasi. Periksa koneksi dan transaksi.');
       return r.data;
     },
@@ -4369,7 +4369,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">14T.12 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
+        <small id="hint14r">14T.13 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk Dashboard 2310</button>
@@ -5385,7 +5385,7 @@ dialog .actions .btn{min-height:44px}
 #sp7 #spSave{width:100%;margin-top:13px}
 </style>
 <details id="sp7" hidden>
-<summary><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 12h8m-8 4h5"/></svg><span><b>Smart Paste</b><small>14T.12 · Pilih otomatis satu STO dari manifest</small></span></summary>
+<summary><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 12h8m-8 4h5"/></svg><span><b>Smart Paste</b><small>14T.13 · Pilih otomatis satu STO dari manifest</small></span></summary>
 <div class="spMain">
 <div class="spGrid">
 <label>1 · Detail STO<textarea id="spSto" rows="3" maxlength="150000" placeholder="Salin teks dari View STO Enquiry beserta SKU Detail" autocomplete="off" spellcheck="false"></textarea><small id="spStoStatus">Tampilkan semua SKU. Kosongkan manifest untuk menautkan STO saja.</small></label>
@@ -5412,15 +5412,17 @@ dialog .actions .btn{min-height:44px}
 #share11[hidden]{display:none!important}
 </style>
 <section id="share11" hidden>
-<small id="shareStatus11">EMOS 14T.12</small>
-<h2>Sinkron HP ke PC · 14T.12</h2>
+<small id="shareStatus11">EMOS 14T.13</small>
+<h2>Sinkron HP ke PC · 14T.13</h2>
 <p>Hubungkan ekstensi di HP untuk menerima draf. Stok menunggu konfirmasi.</p>
 <details id="hpPanel12" style="color:#102a51;background:white;padding:14px;border-radius:12px;margin-bottom:16px">
-<summary style="font-weight:750;cursor:pointer">Hubungkan HP</summary>
-<div style="font-size:14px;line-height:1.55;margin:12px 0">Di ekstensi HP pilih <b>Buat kode HP</b>. Cocokkan nama proyek di kedua layar. Masukkan kode dari HP milik petugas yang diizinkan. Satu pengirim per sesi PC, 2 jam atau 60 draf. Putuskan sebelum keluar dari PC.</div>
+<summary style="font-weight:750;cursor:pointer">Kelola Perangkat · Hubungkan HP</summary>
+<div style="font-size:14px;line-height:1.55;margin:12px 0">Pasangkan sekali lewat <b>Buat kode HP</b>. Cocokkan domain proyek di kedua layar. Hanya pasangkan HP yang disetujui. Izin kirim draf tetap aktif setelah logout PC sampai dicabut.</div>
 <div id="hpStatus12" role="status" style="font-size:14px;font-weight:650;overflow-wrap:anywhere;margin-bottom:12px"></div>
+<div id="deviceList13"></div>
+<input id="phoneName13" style="position:static;opacity:1;width:100%;height:44px;padding:10px;border:1px solid #93afd7;border-radius:9px;background:white;color:#102a51;margin-bottom:8px;font-size:16px" placeholder="Nama HP, misalnya HP Gudang" aria-label="Nama HP" maxlength="48" autocomplete="off">
 <input id="hpCode12" aria-label="Kode HP" style="position:static;opacity:1;width:100%;height:46px;padding:8px;border-radius:9px;border:1px solid #93afd7;color:#102a51;background:white;font:16px monospace;margin-bottom:10px" placeholder="Kode HP 24 karakter" maxlength="36" autocomplete="off" spellcheck="false">
-<div class="choices"><button type="button" style="background:#0b439b;color:white" id="hpJoin12">Hubungkan</button><button type="button" style="background:#e4edfc;color:#073389" id="hpRefresh12">Cek status</button><button type="button" style="background:#ffefec;color:#902518" id="hpOff12">Putuskan HP</button></div>
+<div class="choices"><button type="button" style="background:#0b439b;color:white" id="hpJoin12">Hubungkan</button><button type="button" style="background:#e4edfc;color:#073389" id="hpRefresh12">Cek status</button></div>
 </details>
 <h2>Smart Share</h2>
 <p>Di Eiger Care, pilih teks detail STO atau manifest lalu ketuk <b>Bagikan → EMOS</b>. Untuk resi, bagikan file PDF asli. Draf tersimpan otomatis setelah login 2310.</p>
@@ -10045,7 +10047,7 @@ const connectAuto=(()=>{
   try{
    const data=await window.Meruya.call('inbox10',[send?latest.rows:[]]);
    if(ticket!==stamp||!active())return;
-   if(!Array.isArray(data?.rows))throw Error('Periksa SQL 14T.12.');
+   if(!Array.isArray(data?.rows))throw Error('Periksa SQL 14T.13.');
    cache=data.rows;lastCheck=Date.now();if(send)lastSaved=key;
    failure='';backoff=0;received=Date.now();expires=received+120000;renderCloud(force);
   }catch(e){
@@ -10159,27 +10161,40 @@ const connectAuto=(()=>{
  })();
 
  const panel12=$('hpPanel12'),code12=$('hpCode12'),status12=$('hpStatus12');
- let pairing12=false;
- async function manage12(action){
+ const names13=$('phoneName13'), devices13=$('deviceList13');
+ let pairing12=false,epoch13=0;
+ async function manage12(action,device=null){
   if(!active()||!eligible()||pairing12)return;
-  const k=code12.value.toLowerCase().replace(/[- ]/g,'');
+  const k=code12.value.toLowerCase().replace(/[- ]/g,''), name=names13.value.trim();
   if(action==='pasang'){
-   if(!/^[a-f0-9]{24}$/.test(k)){status12.textContent='Periksa 24 karakter kode HP.';return}
-   if(!confirm('Izinkan HP berakhiran '+k.slice(-4)+' mengirim draf 2310 selama maksimal 2 jam? Izin sebelumnya di sesi ini akan diganti.'))return;
+   if(!name||!/^[a-f0-9]{24}$/.test(k)){status12.textContent='Isi nama HP dan 24 karakter kode.';return}
+   if(!confirm('Izinkan '+name+' (…'+k.slice(-4)+') mengirim draf sampai dicabut, termasuk setelah PC logout?'))return;
   }
+  if(device&&!confirm('Putuskan '+device.nama+' (…'+device.akhir+')? Pengiriman baru ditolak. Draf lama tetap tersimpan.'))return;
+  const version13=epoch13;
   pairing12=true;status12.textContent='Memeriksa…';
   try{
-   const h=await window.Meruya.call('hp12',[action,k]);
-   if(action!=='status')code12.value='';
-   status12.textContent=h.host+' · '+(h.aktif?'Izin HP …'+h.akhir+' sampai '+new Date(h.batas).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+h.jumlah+' draf baru. '+(h.terakhir?'Kiriman terakhir '+new Date(h.terakhir).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB.':'Tekan Periksa koneksi di HP.'):'Tidak ada izin HP di sesi ini.');
+   const h=await window.Meruya.call('hp13',[action,action==='pasang'?k:'',action==='pasang'?name:'',device?.id||null]);
+   if(version13!==epoch13||!active())return;
+   if(action==='pasang')code12.value=names13.value='';
+   devices13.replaceChildren();
+   status12.textContent=h.host+' · '+(action==='pasang'?'Tekan Periksa koneksi di HP.':device?'Izin dicabut.':h.perangkat.length+' HP terdaftar di site 2310');
+   const dt=v=>new Date(v).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+   for(const d of [...h.perangkat,...(h.lama?[{...h.lama,nama:'HP lama 14T.12 di sesi ini'}]:[])]){
+    const card=element('div'),label=element('strong',d.nama+' · …'+d.akhir);
+    card.style.cssText='background:#eef4ff;border:1px solid #d5e4fa;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere;font-size:14px';
+    const info=element('div',d.batas?'Izin lama sampai '+dt(d.batas):d.aktif?'Diizinkan sampai dicabut · '+d.jumlah+' draf baru · '+(d.terakhir?'Kiriman terakhir '+dt(d.terakhir):'Belum ada kiriman'):'Menunggu Periksa koneksi di HP');
+    const remove=button('Putuskan HP',()=>manage12(d.batas?'lama':'putus',d));
+    remove.style.cssText='background:#fff;color:#ac281d;border:1px solid #efc1b8;margin-top:9px;min-height:40px;padding:8px 14px';
+    card.append(label,info,remove);devices13.append(card);
+   }
    pull(true);
-  }catch(e){status12.textContent=e.message}finally{pairing12=false}
+  }catch(e){if(epoch13===version13)status12.textContent=e.message}finally{pairing12=false}
  }
- panel12.ontoggle=()=>{if(panel12.open)manage12('status');else code12.value=''};
+ panel12.ontoggle=()=>{if(panel12.open)manage12('status');else code12.value=names13.value=''};
  $('hpJoin12').onclick=()=>manage12('pasang');
- $('hpOff12').onclick=()=>manage12('putus');
  $('hpRefresh12').onclick=()=>manage12('status');
- window.addEventListener('emos:inbox-exit',()=>{panel12.open=false;code12.value='';status12.textContent=''});
+ window.addEventListener('emos:inbox-exit',()=>{epoch13++;panel12.open=false;names13.value=code12.value=status12.textContent='';devices13.replaceChildren()});
  toggle.onclick=()=>{folded=!folded;display()};
  reload.onclick=()=>pull(true);
  document.addEventListener('visibilitychange',()=>pull());
@@ -11940,7 +11955,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.12</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.13</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
