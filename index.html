@@ -29,7 +29,7 @@
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.20 · Retur In dan Retur Out STO">
+  <meta name="emos-display" content="14T.21 · Retur Out dan sinkronisasi Qty STO">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3437,8 +3437,8 @@ window.Meruya = (() => {
     async sto19(aksi,rows=[],setuju=false,proyek=''){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310'||!user)throw Error('Masuk sebagai operator 2310.');
       if(!Array.isArray(rows)||!rows.length||!['simpan','abaikan','pulihkan'].includes(aksi)||setuju!==true||proyek!==new URL(akunT5Url.url).hostname)throw Error('Periksa proyek dan setujui pratinjau terlebih dahulu.');
-      const r=await client.rpc('emos_sto_14t19',{p_aksi:aksi,p_rows:rows,p_setuju:true});
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang EMOS-14T.20.sql.':r.error.code==='42501'?'Periksa akses operator 2310.':'Hasil belum terverifikasi. Periksa koneksi dan versi SQL.');
+      const r=await client.rpc('emos_sto_14t21',{p_aksi:aksi,p_rows:rows,p_setuju:true});
+      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang SQL 14T.20 lalu EMOS-14T.21.sql.':r.error.code==='42501'?'Periksa akses operator 2310.':'Hasil belum terverifikasi. Periksa koneksi dan versi SQL.');
       return r.data;
     },
     async inbound20(aksi,rows=[],setuju=false,proyek=''){
@@ -3448,27 +3448,27 @@ window.Meruya = (() => {
          (write?(!rows.length||setuju!==true||proyek!==new URL(akunT5Url.url).hostname):rows.length!==0))
           throw Error('Periksa proyek dan setujui tindakan terlebih dahulu.');
       const r=await client.rpc('emos_inbound_14t20',{p_aksi:aksi,p_rows:rows,p_setuju:write&&setuju===true});
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang EMOS-14T.20.sql lalu tekan ↻.':r.error.code==='42501'?'Periksa akses operator 2310.':'Hasil belum terverifikasi. Periksa koneksi dan muat ulang daftar.');
+      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang SQL 14T.20 lalu EMOS-14T.21.sql lalu tekan ↻.':r.error.code==='42501'?'Periksa akses operator 2310.':'Hasil belum terverifikasi. Periksa koneksi dan muat ulang daftar.');
       return r.data;
     },
     async inbox18(rows=[],setuju=false,proyek=''){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310'||!user)throw Error('Masuk sebagai operator 2310.');
       if(!Array.isArray(rows)||rows.length&&(setuju!==true||proyek!==new URL(akunT5Url.url).hostname))throw Error('Periksa proyek dan setujui pratinjau lokal terlebih dahulu.');
-      const r=await client.rpc('emos_sto_14t19',{p_aksi:rows.length?'dokumen':'baca',p_rows:rows,p_setuju:rows.length>0&&setuju===true});
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang EMOS-14T.20.sql lalu tekan ↻.':r.error.code==='42501'?'Periksa akses operator 2310.':'Periksa koneksi dan muat ulang daftar draf.');
+      const r=await client.rpc('emos_sto_14t21',{p_aksi:rows.length?'dokumen':'baca',p_rows:rows,p_setuju:rows.length>0&&setuju===true});
+      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:['42883','PGRST202'].includes(r.error.code)?'Pasang SQL 14T.20 lalu EMOS-14T.21.sql lalu tekan ↻.':r.error.code==='42501'?'Periksa akses operator 2310.':'Periksa koneksi dan muat ulang daftar draf.');
       return r.data;
     },
     async retur17(aksi,data){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310'||!user)throw Error('Khusus Dashboard 2310.');
       const r=await client.rpc('emos_retur_14t17',{p_aksi:aksi,p_data:data});
-      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:r.error.code==='42501'?'Masuk sebagai operator 2310.':r.error.code==='PGRST202'?'Pasang EMOS-14T.20.sql.':'Hasil belum terverifikasi. Periksa koneksi dan daftar transfer.');
+      if(r.error)throw Error(r.error.code==='P0001'?r.error.message:r.error.code==='42501'?'Masuk sebagai operator 2310.':r.error.code==='PGRST202'?'Pasang SQL 14T.20 lalu EMOS-14T.21.sql.':'Hasil belum terverifikasi. Periksa koneksi dan daftar transfer.');
       return r.data;
     },
     async paste18(data,cek=null,konfirmasi=false){
       if(!dashboardAllowed||activeSite?.kode_site!=='2310'||!user)throw Error('Khusus Dashboard 2310.');
       if(data?.confirmed!=='yes'||!data.ma||!data.od)throw Error('Periksa manifest Confirmed.');
       const r=await client.rpc('emos_paste_14t18',{p_data:data,p_cek:cek,p_konfirmasi:konfirmasi===true});
-      if(['PGRST202','42883'].includes(r.error?.code))throw Error('Pasang EMOS-14T.20.sql terlebih dahulu.');
+      if(['PGRST202','42883'].includes(r.error?.code))throw Error('Pasang SQL 14T.20 lalu EMOS-14T.21.sql terlebih dahulu.');
       if(r.error)throw Error(r.error.code==='P0001'?r.error.message:r.error.code==='42501'?'Periksa sesi operator 2310.':'Hasil belum terkonfirmasi. Periksa koneksi dan daftar transfer.');
       return r.data;
     },
@@ -4394,7 +4394,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">14T.20 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
+        <small id="hint14r">14T.21 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk Dashboard 2310</button>
@@ -5396,6 +5396,38 @@ dialog .actions .btn{min-height:44px}
 #local18 .actions18 .xl19{background:#d6f8ef;color:#035846;border:1px solid #d6f8ef}
 #local18 #sto19{margin:0;color:#1b3558;min-width:0;font-variant-numeric:tabular-nums}
 #sto19 #msg19{margin:0 0 11px;padding:10px 12px;color:#074489;background:#edf5fd;border-radius:9px;overflow-wrap:anywhere}
+#sto19 #list19 .tag19.fix{background:#e0f3fc;color:#044385}
+#sto19 #list19 .tag19.prep,#out21 .prep{background:#e7efff;color:#194493}
+#out21,#diff21{color:#163251;background:#f6faff;border:1px solid #cfdff2;border-radius:14px;padding:12px;margin:0 0 13px;font-size:13px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#out21 summary,#diff21 summary{color:#0c3c83;cursor:pointer;font-weight:700;padding:3px 0}
+#out21 #bookOut21>summary{font-size:15px}
+#numberOut21{float:right;font-size:13px;color:#31537c}
+#out21 .filter21{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;color:#465e7b;flex-wrap:wrap}
+#kindOut21{color:#18365b;background:#fff;padding:7px 9px;border:1px solid #c6d6eb;border-radius:9px;min-height:40px;font-size:14px;max-width:100%}
+#itemsOut21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,316px),1fr));align-items:start;gap:8px}
+#itemsOut21 details{border-radius:11px;border:1px solid #dae5f1;background:white;padding:9px 11px;min-width:0}
+#itemsOut21 summary{display:block;list-style:none;line-height:1.5}
+#itemsOut21 summary::-webkit-details-marker{display:none}
+#itemsOut21 summary span,#itemsOut21 .qty21,#diff21 p{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#itemsOut21 summary b{font-size:14px}
+#itemsOut21 summary em{font:inherit;font-size:12px;padding:3px 7px;background:#edf1f7;color:#314b70;border-radius:6px}
+#itemsOut21 summary em.prep{background:#e7efff;color:#194493}
+#itemsOut21 summary em.review{background:#fff2d7;color:#854302}
+#itemsOut21 summary em.ready,#itemsOut21 summary em.linked{background:#e0f8ef;color:#00614c}
+#itemsOut21 small{display:block;color:#435975;font-weight:500;font-size:13px;margin-top:3px}
+#itemsOut21 p{font-size:13px;color:#284566;margin:8px 0}
+#itemsOut21 .qty21,#diff21 p{margin:0;padding:7px 0;border-top:1px solid #dce6f5}
+#itemsOut21 button,#moreOut21{width:100%;margin-top:8px;min-height:40px;font-size:13px}
+#itemsOut21 .sku21,#diff21>div{max-height:250px;overflow:auto}
+#diff21{padding:9px 11px;margin:10px 0;font-size:13px}
+#diff21 p b{color:#084081}
+#diff21>div{max-height:min(56vh,450px);overscroll-behavior:contain}
+#diff21 .tick18{border-top:1px solid #ccdaeb;padding-top:9px;margin-bottom:3px}
+#diff21 .tick18+p{border-top:none}
+#itemsOut21 button{padding:9px 12px;border-radius:9px}
+.excelNote21{margin:10px 0 2px;background:#eff6ff;color:#22477a;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45}
+.excelNote21.flag21{background:#fff2d7;color:#81430b}
+#out21:not([hidden])+#cards>.empty{display:none}
 #sto19 #msg19:empty{display:none}
 #sto19 #msg19[data-tone="bad"]{background:#fff3dc;color:#813701}
 #sto19 #msg19[data-tone="ok"]{background:#e5f7ee;color:#006247}
@@ -5598,7 +5630,7 @@ dialog .actions .btn{min-height:44px}
 </style>
 <section id="in20" aria-label="Impor penerimaan STO" hidden>
  <header class="inTop20">
-  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.20</span></div>
+  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.21</span></div>
   <h2>Draf Retur In</h2>
   <p>Pilih ekspor Inbound All Detail untuk site 2310. EMOS membaca file di perangkat dan melewati jenis selain STO.</p>
   <label class="inFile20"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Impor Excel Inbound STO<input type="file" id="file20" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Impor Excel Inbound STO"></label>
@@ -5638,9 +5670,9 @@ dialog .actions .btn{min-height:44px}
 <section id="local18" hidden aria-label="Retur Out lokal">
  <div id="edit18">
   <div class="top18">
-   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.20</small></div>
+   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.21</small></div>
    <h2>Draf Retur Out</h2>
-   <p>Impor STO dari Excel. Isi manifest manual dan periksa resi sebelum konfirmasi barang keluar.</p>
+   <p>Impor Excel STO dan periksa perubahan Qty. Isi manifest dan resi sebelum konfirmasi barang keluar.</p>
    <div class="actions18">
     <label class="file18 xl19"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Impor Excel STO<input id="file19" type="file" aria-label="Impor Excel STO" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
     <label class="file18"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v3M3 7v12a1 1 0 0 0 1 1h15l3-9H6l-2 8"/></svg>Pilih PDF / TXT<input type="file" multiple accept="application/pdf,text/plain,.pdf,.txt" id="files18" aria-label="Pilih PDF atau TXT"></label>
@@ -5663,8 +5695,8 @@ dialog .actions .btn{min-height:44px}
   <div id="list19"></div>
   <div id="page19"><button id="prev19" type="button">Kembali</button><small id="pages19"></small><button id="next19" type="button">Lanjut</button></div>
   <div id="approval19" hidden>
-   <p id="what19"></p>
-   <label class="tick18"><input id="agree19" type="checkbox" autocomplete="off"><span>Saya sudah memeriksa seluruh perubahan dan menyetujui pengiriman rincian STO ke Supabase.</span></label>
+   <p id="what19"></p><details id="diff21" hidden></details>
+   <label class="tick18"><input id="agree19" type="checkbox" autocomplete="off"><span>Saya setujui pengiriman ke Supabase dan penyesuaian Qty beserta alokasinya sesuai pratinjau. Total stok tetap sampai konfirmasi barang keluar.</span></label>
    <button type="button" id="send19" disabled class="main18">Terapkan sinkronisasi</button>
    <button type="button" id="cancel19">Batalkan pratinjau</button>
   </div>
@@ -5680,7 +5712,7 @@ dialog .actions .btn{min-height:44px}
    </div>
    <small class="caption18">File asli dan teks lengkap tetap di perangkat. Draf lokal hilang saat halaman dimuat ulang, ditutup atau kamu keluar.</small>
    <details class="help18"><summary>Format dokumen dan cara pakai</summary>
-    <p>Pilih ekspor asli STO Enquiry All Details (.xlsx, maksimal 5 MB, 500 SKU per STO) dari 2310. Periksa semua detail dan setujui. Hanya Confirmed yang bisa membentuk draf baru. Nomor OUT terbit setelah konfirmasi barang keluar. Pembatalan tidak menghapus transaksi yang sudah ada.</p>
+    <p>Pilih ekspor asli STO Enquiry All Details (.xlsx, maksimal 5 MB, 500 SKU per STO) dari 2310. Periksa semua detail dan setujui. Draft menunggu ekspor terbaru. Cancel tidak masuk Retur Out. Need Approval dan Courier Approval masuk sebagai persiapan. Confirmed dapat dilengkapi di Smart Share. Shipped Complete dan Closed masuk riwayat. Nomor OUT terbit setelah konfirmasi barang keluar. Pembatalan tidak menghapus transaksi yang sudah ada.</p><p>Untuk retur aktif, EMOS menyesuaikan Qty setelah persetujuan jika nomor STO, tujuan dan semua SKU cocok serta stok cukup. Cek alokasi terbaru setelah menyimpan. Selisih yang belum bisa disesuaikan masuk Perlu cek.</p>
     <p>Pada draf Smart Share, pilih Isi manifest untuk mengetik nomor manifest dan OD dari dokumen Confirmed khusus satu STO. Untuk manifest gabungan, tempel detail lengkap.</p>
     <p>Tempel teks atau pilih berkas TXT UTF-8 dari site 2310. Salin seluruh detail STO termasuk jumlah dan SKU. Untuk manifest, gunakan status <b>Confirmed</b> dan semua baris STO serta OD.</p>
     <p>Pilih PDF teks satu halaman untuk laporan resi atau label. Untuk manifest gabungan, pilih label masing-masing STO. Kamu juga bisa mengisi nomor resi setelah memasukkan manifest.</p>
@@ -5731,6 +5763,20 @@ dialog .actions .btn{min-height:44px}
 <div id="tmActive" hidden></div>
 <div hidden id="result" role="status"></div>
 <div class="groupTitle flex"><h2 id="heading">Daftar kiriman</h2><small id="counter" aria-live="polite"></small></div>
+<section id="out21" aria-label="Retur Out dari Excel" hidden>
+ <details open id="bookOut21">
+  <summary>STO dari Excel <span id="numberOut21"></span></summary>
+  <div class="filter21">
+   <select id="kindOut21" aria-label="Tahap Retur Out dari Excel">
+    <option value="">Semua tahap</option><option value="prep">Persiapan</option><option value="ready">Draf retur</option>
+    <option value="closed">Riwayat</option><option value="review">Perlu cek</option><option value="linked">Sudah diisi</option>
+   </select>
+   <span id="subOut21"></span>
+  </div>
+  <div id="itemsOut21"></div>
+  <button class="btn" type="button" id="moreOut21" hidden>Tampilkan lagi</button>
+ </details>
+</section>
 <div id="cards"></div>
 <button type="button" id="more" class="btn" hidden>Tampilkan lagi</button>
 <dialog id="editor" aria-labelledby="editTitle"></dialog>
@@ -10048,7 +10094,7 @@ const ECParse=(()=>{
 })();
 
 const readPdf18=(()=>{
-/* EMOS 14T.20. PDF.js 5.6.205 by Mozilla Foundation and embedded standard fonts.
+/* EMOS 14T.21. PDF.js 5.6.205 by Mozilla Foundation and embedded standard fonts.
 Worker adapted to the classic worker format, with remote module fallback disabled.
 PDFJS-LICENSE.txt
 
@@ -10396,7 +10442,7 @@ async function readWords(data){
  const url=URL.createObjectURL(runtime.script);
  let port,worker,task,timer,locked=false,timeout=false;
  try{
-  port=new Worker(url,{type:'classic',name:'EMOS 14T.20 · PDF lokal'});
+  port=new Worker(url,{type:'classic',name:'EMOS 14T.21 · PDF lokal'});
   worker=runtime.PDFWorker.create({port,verbosity:0});
   task=runtime.getDocument({data:data.slice(),worker,BinaryDataFactory:LocalBinaryData,
     isEvalSupported:false,useWorkerFetch:false,useWasm:false,useSystemFonts:true,
@@ -10482,6 +10528,8 @@ return async function readPdf18(data){
 };
 })()
 ;
+let renderOut21=()=>{},decorateOut21=()=>{};
+const transferFilter21=()=>filter;
 const drafts18=(()=>{
  const modal=$('ecBox'),list=$('ecRows'),stateText=$('ecState'),reload=$('ecReload'),toggle=$('ecClose'),content=$('ecContent');
  const element=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
@@ -10977,7 +11025,7 @@ function groupStoRows19(grid){
   const file=$('file19'),book=$('book19'),send=$('send19'),agree=$('agree19'),drop=$('cancel19');
   const day=$('day19'),filter=$('filter19'),query=$('query19'),out=$('list19'),msg=$('msg19');
   const title={draft:'Draft','need approval':'Need Approval','courier approval':'Courier Approval',confirmed:'Confirmed','shipped complete':'Shipped Complete',closed:'Closed',cancelled:'Cancelled'};
-  const labels={all:'Semua',open:'Belum selesai',ready:'Draf retur',waiting:'Menunggu',review:'Perlu cek',linked:'Sudah diisi',closed:'Riwayat',hidden:'Diabaikan',skip:'Dilewati',cancel:'Dibatalkan'};
+  const labels={all:'Semua',open:'Belum selesai',out21:'Retur Out',prep:'Persiapan',ready:'Draf retur',fix:'Sesuaikan Qty',waiting:'Menunggu',review:'Perlu cek',linked:'Sudah diisi',closed:'Riwayat',hidden:'Diabaikan',skip:'Dilewati',cancel:'Dibatalkan'};
   const count=x=>Number(x).toLocaleString('id-ID');
   const date19=s=>s.slice(8,10)+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(s.slice(5,7))-1]+' '+s.slice(0,4);
   const dateTime=s=>date19(s)+', '+s.slice(11,16).replace(':','.')+' WIB';
@@ -10986,6 +11034,8 @@ function groupStoRows19(grid){
    const sum=x=>{const m={};for(const i of x.items)m[i.sku]=(m[i.sku]||0)+Number(i.qty);return Object.keys(m).sort().map(k=>k+'x'+m[k]).join(',')};
    return sum(a)===sum(b);
   };
+  let pending21={},held21={},outIds21=new Set();
+  const admitted=d=>['need approval','courier approval','confirmed','closed','shipped complete'].includes(d.status);
   const terminal=s=>['cancelled','closed'].includes(s);
   let cloud=new Map(),links={},stored=new Map(),local=null,rows=[],batch=[],page=0,armed=null,rev=0,working=false,loaded=false,seq=0;
   const say=(s='',tone='')=>{msg.textContent=s;msg.dataset.tone=tone};
@@ -10996,7 +11046,8 @@ function groupStoRows19(grid){
    const held=(why,state='skip')=>{result.apply=false;return tag(state,why)};
    if(isLocal&&prev){
     if(d.updated<prev.updated)return held('Ekspor ini lebih lama. Data tersimpan tetap dipakai.');
-    if(terminal(prev.status)&&prev.status!==d.status||prev.status==='shipped complete'&&!['shipped complete','closed','cancelled'].includes(d.status))
+    if(prev.status==='closed'&&d.status==='cancelled'&&d.site!==prev.site)return held('Tujuan pembatalan berbeda. Periksa ekspor.','review');
+    if(terminal(prev.status)&&prev.status!==d.status&&d.status!=='cancelled'||prev.status==='shipped complete'&&!['shipped complete','closed','cancelled'].includes(d.status))
      return held('Riwayat '+title[prev.status]+' dipertahankan. Periksa perubahan status di Eiger Care.');
     if(d.created!==prev.created)return held('Waktu pembuatan berubah. Periksa kembali sumber STO.','review');
     if(d.updated===prev.updated){
@@ -11004,25 +11055,43 @@ function groupStoRows19(grid){
      else if(d.status!=='cancelled')return held('Isi berbeda pada waktu pembaruan yang sama. Tidak dikirim.','review');
     }
    }
-   if(d.status==='cancelled'){
-    if(link&&!link.bad)return tag('review','Dibatalkan di ekspor. Periksa Retur Out yang masih terdaftar. Transaksi asli tetap ada.');
-    return tag('cancel','Nomor disimpan sebagai dibatalkan untuk mencegah file lama membukanya kembali.');
+   if(d.status==='cancelled')return tag('cancel',link?'Dibatalkan di Excel. Retur yang sudah ada tetap tersimpan dan perlu diperiksa.':'Dikecualikan dari Retur Out. Status batal mencegah impor ulang dari file lama.');
+   const prior=link||pending21[d.sto],name=link?'Retur Out':'Draf';
+   if(prior)result.compare21=prior;
+   if(!isLocal&&held21[d.sto])return tag('review',held21[d.sto],name);
+   if(link?.bad){
+    const why=link.active21===0?'Nomor pernah dipakai pada retur yang dibatalkan.':link.cancel21?'Ada retur batal dengan nomor yang sama. Qty di bawah hanya menghitung baris aktif.':'Nomor terkait beberapa transaksi, tujuan, atau sebagian baris retur.';
+    return tag('review',why+' Periksa riwayat. Qty dipertahankan.',name);
    }
-   if(link){
-    if(link.bad||!same(d,link))return tag('review',link.bad?'Nomor terkait beberapa transaksi atau transaksi batal.':'Tujuan, SKU atau Qty berbeda dengan Retur Out. Periksa transfer asli.','Retur Out');
-    return tag('linked',link.done?'Barang telah dikonfirmasi keluar.':'Nomor STO dan rincian sudah sesuai di Retur Out. Tidak akan dibuat ulang.');
+   if(link?.ask21&&same(d,{...link,site:d.site}))return tag('linked','Nomor STO, SKU dan Qty sudah tercatat. Retur lama dibuat di 2310 tanpa kolom tujuan. Tidak dibuat ulang.');
+   if(link&&same(d,link))return tag('linked',link.done?'Barang telah dikonfirmasi keluar.':'STO sudah masuk Retur Out. Rincian cocok dan tidak dibuat ulang.');
+   if(prev?.issued&&!link)return tag('linked','Barang telah dikonfirmasi. Lihat riwayat Retur Out.');
+   if(prev?.hide&&!link)return tag('hidden','STO ini diabaikan sampai dipulihkan.');
+   if(d.status==='draft'&&!link)return tag('waiting','Status masih Draft. Impor ulang Excel setelah status di Eiger Care berubah.');
+   if(prior&&!same(d,prior)){
+    if(prior.site!==d.site&&!link?.ask21)return tag('review','Tujuan berbeda. Qty tidak diubah. Periksa site pada transaksi asli.',name);
+    if(d.items.length!==prior.items.length||!d.items.every(i=>prior.items.some(s=>s.sku===i.sku)))
+     return tag('review','Daftar SKU berbeda. Periksa semua artikel sebelum mengubah retur.',name);
+    if(isLocal&&prior.edit21===true&&prior.rev21&&!prior.done&&!prev?.issued&&!prev?.hide&&['need approval','courier approval','confirmed'].includes(d.status)){
+     result.fix=prior.rev21;
+     if(link?.ask21){
+      result.ask21=true;
+      return tag('fix','Retur ini diinput di 2310 tanpa tujuan terpisah. Cocokkan tujuan '+d.site+' di bagian Penyesuaian Qty. Jika tidak dicentang, Qty lama tetap dipakai.',name);
+     }
+     result.apply=true;
+     return tag('fix','Qty '+name+' akan mengikuti Requested Qty dari Excel setelah persetujuan dan pemeriksaan ulang.'+(link?' Alokasi stok ikut disesuaikan.':''),name);
+    }
+    if(link?.ask21&&prior.edit21&&!isLocal&&['confirmed','need approval','courier approval'].includes(d.status))return tag('review','Tujuan retur input 2310 belum tercatat. Impor kembali Excel dan periksa tujuan sebelum menyesuaikan Qty.',name);
+    return tag('review',d.status==='draft'?'STO ini sudah dipakai. Qty tetap selama statusnya Draft.':prior.done||['closed','shipped complete'].includes(d.status)?'Qty berbeda pada riwayat pengiriman. Cek dokumen tanpa memotong stok lagi.':prior.edit21?'Qty berbeda. Impor ulang Excel terbaru untuk meninjau penyesuaian.':'Qty berbeda. Periksa status, dokumen dan alokasi retur sebelum mengoreksi.',name);
    }
-   if(prev?.issued)return tag('linked','Barang sudah pernah dikonfirmasi. Cek riwayat transfer.');
-   if(prev?.hide)return tag('hidden','Nomor disembunyikan dari pekerjaan aktif sampai dipulihkan.');
-   if(d.status==='closed')return tag('closed','Disimpan di riwayat. Tidak membuat draf.');
-   if(d.status==='shipped complete')return tag('review','Pengiriman sudah tercatat. Periksa stok dan riwayat sebelum menindaklanjuti.');
-   if(doc&&!same(d,doc)||prev?.diff&&(!isLocal||same(prev,d)))return tag('review','Detail berbeda dari draf yang ada. Konfirmasi melalui draf ini ditahan.','Draf');
-   if(d.status!=='confirmed')return tag('waiting','Tunggu ekspor baru. Nomor yang sudah diisi manual tidak muncul lagi di daftar tunggu.');
+   if(['closed','shipped complete'].includes(d.status))return tag('closed','Masuk riwayat Retur Out. Tidak ada pemotongan stok otomatis.');
+   if(d.status!=='confirmed')return tag('prep','Masuk Retur Out sebagai persiapan. Impor ulang saat status berubah menjadi Confirmed untuk melengkapi dokumen.');
+   if(doc&&!same(d,doc)||prev?.diff&&(!isLocal||same(prev,d)))return tag('review','Detail berbeda dari draf yang ada. Periksa transaksi sebelum konfirmasi.','Draf');
    if(prev?.aged)return tag('review','Draf Smart Share telah melewati 31 hari. Periksa transfer secara manual.');
    if(meta?.status==='cek')return tag('review',meta.alasan||'Periksa transfer serupa.');
    if(meta?.status==='cocok')return tag('review','Ada retur manual yang sesuai. Periksa sebelum menautkan STO ini.');
-   if(doc)return tag('ready','Draf sudah tersimpan. Isi manifest secara manual pada kartu Smart Share.');
-   if(isLocal&&result.apply)return tag('ready','Akan diperiksa ulang terhadap retur manual. Draf dibuat jika belum terdaftar.');
+   if(doc)return tag('ready','Draf Retur Out sudah tersimpan. Isi manifest secara manual melalui Smart Share.');
+   if(isLocal&&result.apply)return tag('ready','Rincian diperiksa ulang saat disimpan. EMOS membuat draf jika belum terdaftar.');
    return tag('review','Periksa nomor STO di Transfer Management sebelum melanjutkan.');
   }
   function drawDetail(x){
@@ -11031,18 +11100,18 @@ function groupStoRows19(grid){
    const n=d.items.reduce((a,b)=>a+b.qty,0);
    row.append(element('b','STO '+d.sto),element('span',labels[state],'tag19 '+state));
    sum.append(row,element('span','Tujuan '+d.site+' · '+d.items.length+' SKU · '+count(n)+' pcs','sub19'),
-    element('small',date19(d.created)+' · '+title[d.status]+(local?(x.apply?(prev?' · Pembaruan':' · Baru'):' · Tidak dikirim'):'')+'  ▾'));
+    element('small',date19(d.created)+' · '+title[d.status]+(local?(x.ask21?' · Cek tujuan':x.apply?(prev?' · Pembaruan':' · Baru'):' · Tidak dikirim'):'')+'  ▾'));
    const body=element('div','','body19');
    body.append(element('p',why,'reason19'),element('small','Diperbarui '+dateTime(d.updated)));
    if(local&&prev&&prev.status!==d.status)body.append(element('small','Status tersimpan saat ini · '+title[prev.status]));
-   const compare=detail==='Retur Out'?link:detail==='Draf'?doc:null;
-   if(compare)body.append(element('small','Tujuan '+detail+' · '+compare.site+' · Jumlah sesuai urutan Excel / '+detail));
+   const compare=detail?(x.compare21||(detail==='Retur Out'?link:doc)):null;
+   if(compare)body.append(element('small',(compare.site==='2310'?'Site input 2310 · Tujuan belum tercatat':'Tujuan '+detail+' · '+(compare.site||'—'))+' · Qty '+detail+' → Excel'));
    const items=element('div','','skuList19');
    const a=new Map(d.items.map(o=>[o.sku,o.qty])),b=new Map();
    if(compare)for(const o of compare.items)b.set(o.sku,(b.get(o.sku)||0)+Number(o.qty));
    for(const key of new Set([...a.keys(),...b.keys()])){
     const line=element('div','',compare&&a.get(key)!==b.get(key)?'diff19':'');
-    line.append(element('span',key),element('b',(a.get(key)??'—')+(compare?' / '+(b.get(key)??'—'):'')+' pcs'));
+    line.append(element('span',key),element('b',(compare?(b.get(key)??'—')+' → ':'')+(a.get(key)??'—')+' pcs'));
     items.append(line);
    }
    body.append(items);
@@ -11065,13 +11134,14 @@ function groupStoRows19(grid){
   function draw(){
    const q=query.value.trim().toLowerCase();
    const a=rows.filter(x=>(!day.value||x.d.created.startsWith(day.value))&&(!q||x.d.sto.includes(q)||x.d.site.includes(q)||x.d.items.some(i=>i.sku.includes(q))));
-   const activeOnly=x=>['waiting','ready','review'].includes(x.state);
+   const activeOnly=x=>['waiting','ready','prep','fix','review'].includes(x.state);
+   const belongs=(x,k)=>k==='out21'?admitted(x.d)&&!['skip','hidden'].includes(x.state):x.state===k;
    const k=filter.value;
-   const chosen=a.filter(x=>k==='open'?activeOnly(x):k==='all'?!['hidden','cancel'].includes(x.state):x.state===k);
+   const chosen=a.filter(x=>k==='open'?activeOnly(x):k==='all'?!['hidden','cancel'].includes(x.state):belongs(x,k));
    $('metrics19').replaceChildren();
-   for(const c of ['ready','waiting','review']){
+   for(const c of ['out21','waiting','review']){
     const b=button('',()=>{filter.value=k===c?(local?'all':'open'):c;page=0;draw()});
-    b.append(element('b',count(a.filter(x=>x.state===c).length)),element('span',labels[c]));
+    b.append(element('b',count(a.filter(x=>belongs(x,c)).length)),element('span',labels[c]));
     b.setAttribute('aria-pressed',String(k===c));$('metrics19').append(b);
    }
    const pages=Math.max(1,Math.ceil(chosen.length/8));
@@ -11094,8 +11164,8 @@ function groupStoRows19(grid){
   function paint(){
    rev++;disarm();page=0;
    rows=(local||[...cloud.values()]).map(d=>classify(d,!!local)).sort((a,b)=>b.d.created.localeCompare(a.d.created)||b.d.sto.localeCompare(a.d.sto));
-   batch=local?rows.filter(x=>x.apply).map(x=>({...x.d,rev:x.prev?.rev||''})):[];
-   const pending=rows.filter(x=>['ready','waiting','review'].includes(x.state)).length;
+   refreshBatch21();
+   const pending=rows.filter(x=>['ready','prep','waiting','review'].includes(x.state)).length;
    $('title19').textContent=local?'Pratinjau Excel STO':'Monitoring STO';
    $('pill19').textContent=local?rows.length+' STO':pending+' aktif';
    const saved=[...cloud.values()].reduce((s,d)=>s>d.saved?s:d.saved,'');
@@ -11109,17 +11179,150 @@ function groupStoRows19(grid){
    for(const [y,n] of dates)day.add(new Option(date19(y)+' ('+n+')',y));
    filter.replaceChildren();
    for(const [k,v] of Object.entries(labels)){
-     if(!local&&['skip','cancel'].includes(k))continue;
-     filter.add(new Option(k==='all'?'Semua aktif & riwayat':v,k));
+     if(!local&&['skip','fix'].includes(k))continue;
+     filter.add(new Option(k==='all'?'Semua kecuali batal':v,k));
    }
    filter.value=local?'all':'open';query.value='';
    $('approval19').hidden=!local;
-   $('what19').textContent=batch.length?batch.length+' dari '+rows.length+' STO akan dikirim ke '+(window.Meruya?.project18||'Supabase')+'. Termasuk pembaruan status dan pembatalan. Filter hanya mengubah tampilan. Stok belum berubah.':'Tidak ada perubahan yang bisa dikirim.';
-   $('help19').textContent=local?'Hanya nomor STO, site, tanggal, status, SKU dan Qty yang dikirim setelah disetujui. Tinjau semua perubahan. Pratinjau hilang saat keluar atau halaman dimuat ulang.':'Tanggal mengikuti Created At. Status mengikuti ekspor terakhir yang disetujui. Periksa di Eiger Care bila ada perbedaan.';
+   $('help19').textContent=local?'Nomor STO, site, tanggal, status, SKU dan Qty dikirim bersama versi data dan persetujuan tujuan jika diperlukan. File asli tetap di perangkat.':'Tanggal mengikuti Created At. Hanya Draft yang menunggu. Retur Out juga mencakup riwayat dan STO yang perlu dicek.';
+   draw();enable();changes21();renderOut21();decorateOut21();
+  }
+  let maxOut=5;
+  const subset=$('kindOut21'),section=$('out21'),holder=$('itemsOut21');
+  let lastFilter='';
+  renderOut21=()=>{
+   section.hidden=true;
+   const baseCount=groups.flat();
+   $('counter').textContent=count(baseCount.length)+' baris · '+count(baseCount.reduce((n,r)=>n+Number(r.qty||0),0))+' pcs';
+   const selected=transferFilter21(),q=$('search').value.trim().toLowerCase();
+   const token=[q,selected,siteChoice,stepChoice,orderBy,subset.value].join('|');
+   if(token!==lastFilter){maxOut=5;lastFilter=token}
+   if(!ready||!loaded||!eligible()){holder.replaceChildren();return}
+   const used=new Set(data.filter(r=>r.mode==='out'&&!r.need&&r.sto).map(r=>String(r.sto).trim()));
+   const a=[],nums={all:0,open:0,check:0,done:0};
+   for(const d of cloud.values()){
+    if(!outIds21.has(d.sto)||!admitted(d)||d.hide||used.has(d.sto)||siteChoice&&d.site!==siteChoice)continue;
+    const x=classify(d,false);
+    const kind=x.state==='review'?'check':x.state==='closed'||x.link?.done||d.issued?'done':'open';
+    if(q&&!(d.sto+' '+d.site+' '+title[d.status]+' '+d.created.slice(0,10)+' '+labels[x.state]).toLowerCase().includes(q)&&!d.items.some(i=>i.sku.includes(q)))continue;
+    nums.all+=d.items.length;nums[kind]+=d.items.length;
+    if(selected!=='all'&&selected!==kind||stepChoice&&stepChoice!==(kind==='open'?'second':kind))continue;
+    a.push(x);
+   }
+   const known=new Set(Array.from($('tmSite').options,v=>v.value));
+   for(const d of cloud.values())if(outIds21.has(d.sto)&&!known.has(d.site)){
+    $('tmSite').add(new Option(d.site,d.site));known.add(d.site);
+   }
+   for(const chip of $('filters').querySelectorAll('[data-filter]')){
+    const k=chip.dataset.filter,b=chip.querySelector('b');
+    if(b){
+     if(!b.dataset.base21)b.dataset.base21=b.textContent;
+     b.textContent=count(Number(b.dataset.base21.replace(/[^0-9]/g,''))+(nums[k]||0));
+    }
+   }
+   holder.replaceChildren();if(!a.length)return;
+   section.hidden=false;
+   const official=baseCount.length;
+   $('counter').textContent=official?count(official)+' baris transfer':count(a.length)+' STO dari Excel';
+   const priority={review:0,ready:1,prep:2,linked:3,closed:4};
+   const matches=a.filter(x=>!subset.value||x.state===subset.value).sort((a,b)=>{
+    const diff=a.d.created.localeCompare(b.d.created)||a.d.sto.localeCompare(b.d.sto);
+    return orderBy==='old'?diff:orderBy==='new'?-diff:priority[a.state]-priority[b.state]||-diff;
+   });
+   $('numberOut21').textContent=count(a.length)+' STO';
+   $('subOut21').textContent=count(matches.length)+' STO · '+count(matches.reduce((s,x)=>x.d.items.reduce((n,i)=>n+i.qty,s),0))+' pcs';
+   if(!matches.length)holder.append(element('small','Tidak ada STO pada tahap ini.'));
+   for(const x of matches.slice(0,maxOut)){
+    const d=x.d,wrap=element('details'),sum=element('summary'),row=element('span');
+    const n=d.items.reduce((s,i)=>s+i.qty,0);
+    row.append(element('b','STO '+d.sto),element('em',labels[x.state],x.state));
+    sum.append(row,element('small','Tujuan '+d.site+' · '+count(d.items.length)+' SKU · '+count(n)+' pcs'),
+     element('small',date19(d.created)+' · '+title[d.status]+'  ▾'));
+    const lines=element('div','','sku21');
+    wrap.append(sum);
+    wrap.ontoggle=()=>{
+     if(!wrap.open||lines.isConnected)return;
+     wrap.append(element('p',x.why),lines);
+     const names=new Map((metadata[d.sto]?.artikel||[]).map(i=>[i.sku,i.nama]));
+     for(const i of d.items){
+      const line=element('div','','qty21'),desc=element('span',i.sku);
+      if(names.get(i.sku))desc.append(element('small',names.get(i.sku)));
+      line.append(desc,element('b',count(i.qty)+' pcs'));lines.append(line);
+     }
+     if(x.state==='ready'&&x.doc)wrap.append(button('Buka draf di Smart Share',()=>{
+      const card=[...list.children].find(el=>el.dataset.sto===d.sto);
+      if(card){folded=false;display();card.scrollIntoView({block:'center'})}
+     }));
+     if(x.state==='review')wrap.append(button('Periksa selisih',()=>{
+      if(local){say('Selesaikan atau batalkan pratinjau untuk melihat rincian tersimpan.');msg.scrollIntoView({block:'center'});return}
+      book.open=true;day.value='';filter.value='review';query.value=d.sto;page=0;draw();
+      if(out.firstChild)out.firstChild.open=true;
+      out.scrollIntoView({block:'center'});
+     }));
+    };
+    holder.append(wrap);
+   }
+   $('moreOut21').hidden=matches.length<=maxOut;
+  };
+  subset.onchange=()=>renderOut21();
+  $('moreOut21').onclick=()=>{maxOut+=10;renderOut21()};
+  function refreshBatch21(){
+   batch=local?rows.filter(x=>x.apply||x.acceptSite21).map(x=>({...x.d,rev:x.prev?.rev||'',
+    ...(x.fix&&(!x.ask21||x.acceptSite21)?{qty21:x.fix}:{}),...(x.acceptSite21?{site21:x.d.site}:{})})):[];
+   const c=batch.filter(x=>x.qty21).length,wait=rows.filter(x=>x.ask21&&!x.acceptSite21).length;
+   $('what19').textContent=batch.length?batch.length+' dari '+rows.length+' STO akan dikirim ke '+(window.Meruya?.project18||'Supabase')+'. '+(c?'Koreksi Qty untuk '+c+' STO. ':'')+'Filter hanya mengubah tampilan.'+(batch.some(x=>x.status==='cancelled')?' Status batal disimpan untuk mencegah impor ulang. Retur lama tetap ada.':''):wait?'Cocokkan tujuan untuk menyetujui penyesuaian Qty.':'Tidak ada perubahan yang bisa dikirim.';
    if(batch.length>1000||JSON.stringify(batch).length>1750000){batch=[];$('what19').textContent='Persempit tanggal ekspor. Batas per impor 1.000 STO atau 2 MB rincian. Semua baris tiap STO wajib lengkap.'}
-   draw();enable();
+  }
+  decorateOut21=()=>{
+   const box=$('cards');
+   for(const note of box.querySelectorAll('.excelNote21'))note.remove();
+   if(!ready||!loaded||!eligible())return;
+   const shown=box.querySelectorAll('.tmCard');
+   shown.forEach((card,index)=>{
+    const t=groups[index]?.[0],d=t&&!t.need&&t.mode==='out'&&cloud.get(t.sto);
+    if(!d||d.hide)return;
+    const x=classify(d,false);
+    const problem=x.state==='review'||x.state==='cancel';
+    let text='Excel · '+title[d.status]+' · Tujuan '+d.site;
+    if(x.state==='cancel')text+=' · Dibatalkan di Excel. Periksa retur lama sebelum melanjutkan.';
+    else if(x.state==='review')text+=' · '+x.why;
+    else if(d.status==='draft')text+=' · Retur sudah tercatat. Cek kembali status STO sebelum pengiriman.';
+    else if(['closed','shipped complete'].includes(d.status)&&!t.second)text+=' · Periksa riwayat stok sebelum mengisi manifest.';
+    const info=element('div',text,'excelNote21'+(problem?' flag21':''));
+    card.querySelector('.tmRefs')?.before(info);
+   });
+  };
+  function changes21(){
+   const box=$('diff21'),fixes=rows.filter(x=>x.fix),lines=element('div');
+   box.hidden=!local||!fixes.length;box.open=false;box.replaceChildren();
+   if(box.hidden)return;
+   const header=element('summary');
+   let n=0;
+   for(const x of fixes){
+    if(x.ask21){
+     const label=element('label','','tick18'),check=element('input');check.type='checkbox';check.autocomplete='off';check.dataset.site21=x.d.sto;
+     label.append(check,element('span','Saya sudah memastikan tujuan STO '+x.d.sto+' adalah '+x.d.site+'.'));
+     check.onchange=e=>{
+      if(!e.isTrusted||!local||!rows.includes(x)||!canGo()){check.checked=!!x.acceptSite21;return}
+      x.acceptSite21=check.checked;
+      refreshBatch21();disarm();
+     };
+     lines.append(label);
+    }
+    const prior=new Map(x.compare21.items.map(i=>[i.sku,Number(i.qty)]));
+    for(const i of x.d.items)if(i.qty!==prior.get(i.sku)){
+     const line=element('p');
+     line.append(element('span','STO '+x.d.sto+' · SKU '+i.sku),element('b',count(prior.get(i.sku))+' → '+count(i.qty)+' pcs'));
+     lines.append(line);n++;
+    }
+   }
+   header.textContent='Penyesuaian Qty · '+count(fixes.length)+' STO · '+count(n)+' baris';
+   box.append(header);
+   if(fixes.some(x=>x.ask21))box.append(element('small','Untuk retur input 2310 tanpa tujuan, centang hanya yang sudah kamu cocokkan. Jika kosong, Qty lama tetap dipakai.'));
+   box.append(lines);box.open=true;
   }
   function accept19(r){
+   outIds21=new Set(r.out21||[]);pending21=r.pending21||{};held21=r.held21||{};
    loaded=Array.isArray(r?.monitor19)&&r.linked19&&typeof r.linked19==='object';
    cloud=new Map((r.monitor19||[]).map(d=>[d.sto,d]));links=r.linked19||{};
    stored=new Map(cache.filter(v=>v.type==='sto').map(v=>[v.sto,v]));
@@ -11136,7 +11339,13 @@ function groupStoRows19(grid){
     if(!Array.isArray(r?.monitor19)||!r.draf17||!Array.isArray(r.rows))throw Error('Muat ulang untuk memeriksa hasil.');
     local=null;accept(r);
     book.open=true;
-    say((aksi==='simpan'?r.changed19+' STO diperbarui · '+r.added19+' draf masuk Smart Share.':aksi==='abaikan'?'STO disembunyikan. Pilih Diabaikan untuk memulihkannya.':'STO dipulihkan.')+' Stok tetap sama.','ok');
+    const fixed=Object.values(r.fixed21||{}),held=Object.keys(r.held21||{}).length;
+    const oldCancel=payload.filter(x=>x.status==='cancelled'&&links[x.sto]?.active21).length;
+    const note=aksi==='simpan'?((r.changed19||0)?r.changed19+' STO diperbarui. ':'')+(fixed.length?'Qty '+fixed.length+' STO disesuaikan.':'')+(held?' '+held+' koreksi tertahan. Buka Perlu cek.':'')+(oldCancel?' '+oldCancel+' STO batal masih tertaut ke retur. Periksa daftar Dibatalkan.':''):aksi==='abaikan'?'STO disembunyikan. Pilih Diabaikan untuk memulihkannya.':'STO dipulihkan.';
+    say(note+' Total stok tetap.',held||oldCancel?'bad':'ok');
+    if(fixed.includes('retur')){
+     try{if(!await window.loadDashboardData())throw Error()}catch{if(t===seq)say(note+' Muat ulang dashboard untuk melihat alokasi terbaru.','bad')}
+    }
     if(eligible())msg.scrollIntoView({block:'center'});
    }catch(e){
     if(seq===t)say((e.message||'Gagal memeriksa hasil.')+' Tekan ↻ di Draf Smart Share sebelum mencoba lagi.','bad');
@@ -11161,7 +11370,7 @@ function groupStoRows19(grid){
   drop.onclick=()=>{local=null;book.open=cloud.size>0;paint();say('Pratinjau dibatalkan. Tidak ada data yang dikirim.')};
   agree.onchange=e=>{armed=e.isTrusted&&agree.checked&&canGo()?{rev,host:window.Meruya.project18}:null;enable()};
   send.onclick=e=>{if(e.isTrusted&&!send.disabled&&agree.checked&&armed?.rev===rev&&armed?.host===window.Meruya.project18&&batch.length&&canGo())go('simpan',batch)};
-  function reset(){seq++;loaded=false;local=null;working=false;links={};stored.clear();cloud.clear();file.value='';book.open=false;paint();say()}
+  function reset(){seq++;loaded=false;local=null;working=false;links={};pending21={};held21={};subset.value='';outIds21.clear();holder.replaceChildren();stored.clear();cloud.clear();file.value='';book.open=false;paint();say()}
   return {enable,disarm,reset,accept:accept19};
  })();
 
@@ -11301,7 +11510,7 @@ function groupStoRows19(grid){
   display();
  }
  function accept(r){
-  if(!Array.isArray(r?.rows)||!r?.draf17)throw Error('Periksa versi SQL 14T.20 di Supabase.');
+  if(!Array.isArray(r?.rows)||!r?.draf17||r.version21!=='14T.21'||!Array.isArray(r.out21)||!r.pending21||!r.linked19||!Array.isArray(r.monitor19))throw Error('Periksa versi SQL 14T.21 di Supabase.');
   cache=r.rows;metadata=r.draf17;lastCheck=Date.now();ready=true;
   renderCloud();work18.paint();stoPanel19.accept(r);
  }
@@ -11316,7 +11525,7 @@ function groupStoRows19(grid){
    accept(r);
   }catch(e){
    if(ticket!==epoch)return;
-   lastCheck=Date.now();ready=false;generation++;list.replaceChildren();display();modal.dataset.live='no';
+   lastCheck=Date.now();ready=false;renderOut21();decorateOut21();generation++;list.replaceChildren();display();modal.dataset.live='no';
    stateText.textContent=String(e.message||'Periksa koneksi lalu tekan ↻.').slice(0,220);
   }finally{if(ticket===epoch){syncing=false;lock(false)}}
  }
@@ -11362,7 +11571,7 @@ function groupStoRows19(grid){
     const clean=v=>isStoInboundClientMissing(v)?'':String(v).trim();
     let siteChoice='',stepChoice='',orderBy='priority',toolsOpen=false;
     let mode='out',filter='all',groups=[],ctx=null,limit=20,waiting=false,target='',data=[],message=null;
-    // 14T.20. Buku pemasukan berdiri sendiri di tab Transfer In.
+    // 14T.21. Buku pemasukan berdiri sendiri di tab Transfer In.
     const workIn20=(()=>{
 // Baca ekspor Inbound All Detail ke memori saja. Data mentah tidak ikut keluar.
 async function readInbound20(file){
@@ -11771,7 +11980,7 @@ function groupInboundRows20(grid){
   try{
    const x=await window.Meruya.call('inbound20',[action,rows,write,dest]);
    if(key!==epoch||!shown())return;
-   if(!dest||dest!==project()||!Array.isArray(x?.monitor20)||!Array.isArray(x.linked20)||!Array.isArray(x.datang20))throw Error('Periksa proyek dan SQL EMOS 14T.20.');
+   if(!dest||dest!==project()||!Array.isArray(x?.monitor20)||!Array.isArray(x.linked20)||!Array.isArray(x.datang20))throw Error('Periksa proyek dan SQL Retur In 14T.20.');
    cloud=x;online=true;origin=dest;
    if(action==='simpan'){local=null;fold(true)}
    refreshList(action==='simpan');
@@ -11909,9 +12118,11 @@ function groupInboundRows20(grid){
       const idx=target?groups.findIndex(g=>g.some(x=>x.id===target)):-1;
       if(idx>=0){limit=Math.max(limit,idx+1);expanded.add(groups[idx][0].id)}
       const filtered=query||filter!=='all'||siteChoice||stepChoice;
+      renderOut21();
       $('cards').innerHTML=groups.slice(0,limit).map((g,i)=>card(g,i,g.find(match)||g[0])).join('')||
-        '<div class="empty panel"><h3>'+(filtered?'Tidak ada transfer yang cocok':'Belum ada '+kind(mode)+' bulan ini')+'</h3>'+
+        '<div class="empty panel"><h3>'+(!$('out21').hidden?'Belum ada nomor transfer lain pada tampilan ini':filtered?'Tidak ada transfer yang cocok':'Belum ada '+kind(mode)+' bulan ini')+'</h3>'+
         (filtered?'<button class="btn" type="button" data-clear>Hapus filter</button>':'')+'</div>';
+      decorateOut21();
       $('more').hidden=groups.length<=limit;
       if(idx>=0){
         const id=target;target='';
@@ -13560,7 +13771,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.20</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.21</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
@@ -14751,7 +14962,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         </button><input hidden type="file" id="csv" accept="${tableFormats.map(x=>'.'+x).join(',')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,text/plain,application/json,application/xml,text/html">
         ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Tandai hanya retur yang sudah keluar dan tercakup dalam file.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
         ${k==='inventory'?'<p class="foot">Permintaan tanpa alokasi tetap pending saat stok 0. Buka Transfer Management untuk memprosesnya.</p>':''}
-        <p class="foot">EMOS 14T.20 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
+        <p class="foot">EMOS 14T.21 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
     }
     function posted(r){
       if(!r?.pilihan?.length)return '';
