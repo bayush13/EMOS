@@ -29,7 +29,7 @@
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.13 · Smart Share">
+  <meta name="emos-display" content="14T.15 · Inventory dan Smart Share">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3959,8 +3959,13 @@ window.Meruya = (() => {
   }
   async function dataManagement(aksi,params={}) {
     if(!dashboardAllowed||!user||!client)throw new Error('Masuk dengan Dashboard 2310 dahulu.');
-    const r=await client.rpc('emos_data_2310',{p_aksi:aksi,p_data:params});
-    if(r.error?.code==='PGRST202'||r.error?.code==='42883')throw new Error('Pasang SQL 03 Data Management di proyek Supabase EMOS lalu muat ulang.');
+    // 14T.15. Versi lama hanya untuk informasi, cadangan dan Master Artikel.
+    const inv15=aksi==='info'||(params.jenis==='inventory'&&aksi!=='cadangan');
+    const payload={p_aksi:aksi,p_data:params};
+    let r=await client.rpc(inv15?'emos_inventory_14t15':'emos_data_2310',payload);
+    if(aksi==='info'&&['PGRST202','42883'].includes(r.error?.code))r=await client.rpc('emos_data_2310',payload);
+    if(['PGRST202','42883'].includes(r.error?.code))throw new Error(inv15?'Jalankan EMOS-14T.15.sql di proyek Supabase EMOS dan pilih Muat ulang.':'Periksa SQL Data Management.');
+    if(r.error?.code==='42501')throw new Error('Periksa akses Dashboard 2310 atau masuk kembali.');
     return unwrap(r);
   }
   async function resi14(aksi,p_data){
@@ -4369,7 +4374,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">14T.13 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
+        <small id="hint14r">14T.15 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk Dashboard 2310</button>
@@ -5327,11 +5332,12 @@ dialog .actions .btn{min-height:44px}
 }
 #ecBox{margin:14px 0;border:1px solid #c7dbf6;border-radius:15px;background:#f4f8ff;color:#173461;overflow:hidden}
 #ecBox[hidden],#ecBox [hidden]{display:none!important}
-#ecBox .ecTop{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:13px 16px}
+#ecBox .ecTop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:13px 16px}
 #ecBox .ecTop strong{display:flex;align-items:center;gap:8px;color:#093b90;font-size:16px}
 #ecBox .ecTop strong:before{content:"";border-radius:50%;width:9px;height:9px;background:#91a4be}
 #ecBox[data-live="yes"] strong:before{background:#09865b;box-shadow:0 0 0 3px #d2f4e8}
-#ecBox #ecState{display:block;margin-top:4px;color:#445f81;font-size:13px;line-height:1.45}
+#ecBox #ecState{display:flex;flex-wrap:wrap;gap:4px 16px;grid-column:1/-1;align-items:baseline;justify-content:space-between;color:#445f81;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#ecBox .ecCounts{display:block;font-weight:700;font-size:14px;color:#093b90;font-variant-numeric:tabular-nums}
 #ecBox button{border-radius:9px;border:1px solid #c0d0e6;background:white;color:#093b90;min-height:42px;padding:8px 12px;font-family:inherit;font-weight:650;font-size:14px;cursor:pointer}
 #ecBox .ecTools{display:flex;gap:6px;flex-shrink:0}
 #ecBox #ecReload{font-size:21px}
@@ -5385,7 +5391,7 @@ dialog .actions .btn{min-height:44px}
 #sp7 #spSave{width:100%;margin-top:13px}
 </style>
 <details id="sp7" hidden>
-<summary><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 12h8m-8 4h5"/></svg><span><b>Smart Paste</b><small>14T.13 · Pilih otomatis satu STO dari manifest</small></span></summary>
+<summary><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 12h8m-8 4h5"/></svg><span><b>Smart Paste</b><small>14T.15 · Pilih otomatis satu STO dari manifest</small></span></summary>
 <div class="spMain">
 <div class="spGrid">
 <label>1 · Detail STO<textarea id="spSto" rows="3" maxlength="150000" placeholder="Salin teks dari View STO Enquiry beserta SKU Detail" autocomplete="off" spellcheck="false"></textarea><small id="spStoStatus">Tampilkan semua SKU. Kosongkan manifest untuk menautkan STO saja.</small></label>
@@ -5412,8 +5418,8 @@ dialog .actions .btn{min-height:44px}
 #share11[hidden]{display:none!important}
 </style>
 <section id="share11" hidden>
-<small id="shareStatus11">EMOS 14T.13</small>
-<h2>Sinkron HP ke PC · 14T.13</h2>
+<small id="shareStatus11">EMOS 14T.15</small>
+<h2>Sinkron HP ke PC · 14T.15</h2>
 <p>Hubungkan ekstensi di HP untuk menerima draf. Stok menunggu konfirmasi.</p>
 <details id="hpPanel12" style="color:#102a51;background:white;padding:14px;border-radius:12px;margin-bottom:16px">
 <summary style="font-weight:750;cursor:pointer">Kelola Perangkat · Hubungkan HP</summary>
@@ -5429,8 +5435,9 @@ dialog .actions .btn{min-height:44px}
 <div class="choices"><label>Pilih PDF / TXT<input id="shareFile11" type="file" accept="application/pdf,text/plain,.pdf,.txt"></label><button id="install11" type="button">Instal EMOS</button></div>
 </section>
 <section id="ecBox" hidden aria-label="EMOS Connect">
- <div class="ecTop"><div><strong>Draf Smart Share</strong><span id="ecState" role="status">Memeriksa ekstensi…</span></div>
- <div class="ecTools"><button id="ecReload" type="button" title="Muat ulang" aria-label="Muat ulang antrean">↻</button><button id="ecClose" hidden type="button" aria-controls="ecContent" aria-expanded="true">Ringkas</button></div></div>
+ <div class="ecTop"><strong>Draf Smart Share</strong>
+ <div class="ecTools"><button id="ecReload" type="button" title="Muat ulang" aria-label="Muat ulang antrean">↻</button><button id="ecClose" hidden type="button" aria-controls="ecContent" aria-expanded="true">Ringkas</button></div>
+ <div id="ecState" role="status" aria-atomic="true">Memeriksa draf…</div></div>
  <div class="ecBody" id="ecContent" hidden>
  <div id="ecRows"></div>
  <p>Draf 31 hari terakhir tersimpan di Supabase. Periksa resi, lalu konfirmasi barang keluar. Total stok belum dipotong selama masih berupa draf.</p>
@@ -9907,7 +9914,10 @@ const connectAuto=(()=>{
    if(!old)set.set(item.sto,{data,conflict:false});
    else if(JSON.stringify(old.data)!==JSON.stringify(data))old.conflict=true;
   }
+  const manifestIds=new Set();
   for(const doc of docs.filter(x=>x.type==='manifest')){
+   // Satu nomor per manifest, juga saat detail STO belum masuk.
+   manifestIds.add(doc.ma);
    for(const [sto,od] of doc.pairs){
     const g=set.get(sto);if(!g)continue;
     const d=g.data;
@@ -9927,7 +9937,7 @@ const connectAuto=(()=>{
    if(receipt&&d.carrier!=='INTERNAL'&&receipt.awb!==d.sto)g.awb=receipt.awb;
    else if(rs.length||labels.length)g.warn=true;
   }
-  return [...set.values()].reverse();
+  return {groups:[...set.values()].reverse(),manifestCount:manifestIds.size};
  };
  let version=0,busy=false,expires=0,signature='',received=0,changed=false;
  const eligible=()=>!window.Meruya.siteMode&&currentCode==='2310'&&state.page==='dokumen'&&production&&host.isConnected&&mode==='out'&&!host.classList.contains('quick14');
@@ -10022,12 +10032,17 @@ const connectAuto=(()=>{
   if(!eligible()){if(!modal.hidden){modal.hidden=true;clear('')}return}
   modal.hidden=false;
   if(failure){if(!busy)clear(failure);return}
-  const groups=group(cache),sig=JSON.stringify(cache);
+  const {groups,manifestCount}=group(cache),sig=JSON.stringify(cache);
   $('share11').hidden=false;
   const connected=latest?.on&&latest.until>Date.now()&&Date.now()-lastSeen<14000;
   modal.dataset.live=connected?'yes':'no';
   const receipts=cache.filter(x=>['receipt','label'].includes(x.type)).length;
-  stateText.textContent=(connected?'Connect lokal aktif':'Kotak masuk 2310')+' · '+(lastCheck?'Supabase · '+groups.length+' STO · '+receipts+' resi':'Memeriksa draf…');
+  const origin=(connected?'Connect lokal aktif':'Kotak masuk 2310')+' · '+(lastCheck?'Supabase':'Memeriksa draf…');
+  const totals=lastCheck?groups.length+' STO · '+manifestCount+' Manifest · '+receipts+' Resi':'';
+  if(stateText.firstElementChild?.textContent!==origin||(stateText.querySelector('.ecCounts')?.textContent||'')!==totals){
+   stateText.replaceChildren(element('span',origin));
+   if(totals)stateText.append(element('span',totals,'ecCounts'));
+  }
   if(busy){if(signature!==sig)changed=true;return}
   if(signature===sig&&!force)return;
   version++;signature=sig;changed=false;list.replaceChildren();folded=false;
@@ -11955,7 +11970,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.13</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.15</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
@@ -12951,6 +12966,29 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
 .j14 .jResult:not(:empty){display:flex;gap:12px;align-items:center;font-size:14px;margin-top:11px;overflow-wrap:anywhere}
 .j14 a:focus-visible,.j14 input:focus-visible{outline:3px solid #649cfa;outline-offset:1px}
 @container(max-width:420px){.j14 summary{padding:12px;gap:8px}.j14 .jBody{padding:0 12px 13px}.j14 .jBtns>*{font-size:13px}.j14 .jStats span{font-size:11.5px}.j14 .jBadge{font-size:11px}}
+
+.arsip{color:#7439a2;background:#f4ebfe}
+.qty15{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border:1px solid #dbe6fa;background:#f5f8ff;padding:12px;border-radius:13px;margin:12px 0 10px}
+.qty15 div{display:flex;flex-direction:column;justify-content:space-between;gap:3px;color:#506685;font-size:12px;overflow-wrap:anywhere}
+.qty15 div+div{border-left:1px solid #d4e0f3;padding-left:10px}
+.qty15 b{font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.2;font-size:18px;color:#193c75}
+.qty15 div:last-child,.qty15 div:last-child b{color:#073398;font-weight:700}
+.bin15{display:grid;gap:5px;margin-top:10px;font-size:13px;line-height:1.45;color:#3e5476;border-left:3px solid #96b5ec;padding-left:11px;overflow-wrap:anywhere}
+.bin15 b{color:#153367}
+.mode15{margin:15px 0;padding:12px 13px;border-radius:13px;border:1px solid #d8e4f6;color:#173968;background:#f7faff}
+.mode15 label{display:block;font-size:13px;font-weight:700}
+.mode15 select{border-color:#cdd9ef;color:#153567;font-weight:600;font-size:14px;padding:8px;width:100%;min-height:44px;margin:6px 0}
+.mode15 small+small{margin-top:6px}
+.mode15 .caution15{color:#874905;font-weight:600}
+.search15{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0}
+.search15 input{flex:1 1 118px;font:inherit;font-size:16px;min-height:43px;padding:9px 11px;border:1px solid #c9d6eb;border-radius:10px;color:#142d56;background:white;width:100%}
+.search15 button{min-height:43px}
+#filter{max-width:100%;min-height:40px}
+#sku15:focus-visible,#lengkap15:focus-visible{outline:3px solid #64a5fb;outline-offset:2px}
+.verify15{display:flex;align-items:flex-start;gap:10px;padding:13px;background:#eff5ff;border-radius:11px;font-size:13px;color:#193b76;margin-top:15px;line-height:1.55;cursor:pointer}
+.verify15 input{flex:none;accent-color:#073398;width:20px;height:20px;margin:0}
+.apply .note{margin-top:7px}.review .note{margin-bottom:5px}
+@container(max-width:480px){.qty15{padding:10px;gap:5px}.qty15 div{font-size:11.5px}.qty15 div+div{padding-left:7px}.qty15 b{font-size:16px}.mode15{padding:10px}.dialogBody .actions{flex-wrap:wrap}.search15 .plain{padding-inline:12px}.file{margin-bottom:9px}}
 </style><div class="content"></div><dialog aria-labelledby="dmTitle"></dialog>`;
     const view=shadow.querySelector('.content'),modal=shadow.querySelector('dialog');
     const $=s=>shadow.querySelector(s),rpc=(a,p)=>window.Meruya.dataManagement(a,p);
@@ -12971,10 +13009,39 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     const title=k=>k==='inventory'?'Inventory':'Master Artikel',num=n=>Number(n||0).toLocaleString('id-ID');
     const date=v=>new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB';
     let k='inventory',info=null,job=null,report=null,filter='semua',offset=0,busy=false,error='',notice='',op=0,unknown=false;
-    const stats=r=>`<div class="stats">${[['ubah','Diubah'],['tambah','Baru'],['sama','Tetap'],['tahan','Ditahan']].map(([key,t])=>`<div class="${key}"><b>${num(r[key])}</b><span>${t}</span></div>`).join('')}</div>${r.absen?`<p class="note">${num(r.absen)} ${k==='inventory'?'bin':'kode'} di data aktif tidak ada dalam file dan tetap disimpan.</p>`:''}`;
+    let sku15='',needsReview15=false;
+    const modes15=[
+      ['jaga','Pertahankan semua SKU yang absen','Semua SKU yang tidak ada di file tetap disimpan.'],
+      ['produk','Arsipkan SKU absen 12 digit','Arsipkan SKU 12 digit yang tidak ada di file. Simpan SKU lain, termasuk kemasan 9 digit.'],
+      ['semua','Arsipkan semua SKU yang absen','Arsipkan semua SKU yang tidak ada di file, termasuk kemasan.']
+    ];
+    const modeText15=r=>modes15.find(([v])=>v===r.mode15)?.[2]||'';
+    function stock15(r){
+      return `<div class="qty15">
+        <div>Sebelum · pcs<b>${num(r.awal15)}</b></div>
+        <div>File · pcs<b>${num(r.file15)}</b></div>
+        <div>Sesudah · pcs<b>${num(r.akhir15)}</b></div>
+      </div>
+      <div class="bin15">
+        <span><b>${num(r.arsip)} bin diarsipkan</b> · ${num(r.pindah15)} dari SKU di file dan ${num(r.luar15)} dari SKU yang absen.</span>
+        <span>${num(r.absen)} bin lama tetap disimpan meski tidak ada di file.</span>
+        <span><b>${num(r.aman15)} SKU dilindungi</b> karena retur, alokasi, proses atau pesanan aktif.</span>
+        ${r.hilang15?`<span>${num(r.hilang15)} SKU tidak ada di file. ${num(r.nol15)} di antaranya bersaldo nol. ${num(r.non12)} SKU memiliki kode selain 12 digit.</span>`:''}
+      </div>`;
+    }
+    function chooseMode15(r){
+      return `<div class="mode15">
+        <label for="mode15">SKU yang tidak ada di file</label>
+        <select id="mode15" ${busy||unknown?'disabled':''}>${modes15.map(([v,t])=>`<option value="${v}" ${v===r.mode15?'selected':''}>${t}</option>`).join('')}</select>
+        <small class="${r.mode15==='jaga'?'':'caution15'}">${modeText15(r)} SKU yang dilindungi tetap disimpan.</small>
+        <small>Untuk SKU di file, lokasi mengikuti daftar bin terbaru. Bin yang diarsipkan keluar dari stok aktif setelah konfirmasi.</small>
+      </div>`;
+    }
+    const stats=r=>`<div class="stats">${[['ubah','Diubah'],['tambah','Baru'],['sama','Tetap'],['tahan','Ditahan']].map(([key,t])=>`<div class="${key}"><b>${num(r[key])}</b><span>${t}</span></div>`).join('')}</div>${r.versi15?stock15(r):r.absen?`<p class="note">${num(r.absen)} ${k==='inventory'?'bin':'kode'} di data aktif tidak ada dalam file dan tetap disimpan.</p>`:''}`;
     const button=(action,txt,ico,css='',off=false)=>`<button type="button" data-action="${action}" class="${css}" ${off?'disabled':''}>${ico?ic(ico):''}${txt}</button>`;
     const alertBox=(txt,warn=false)=>`<div role="${warn?'alert':'status'}" class="notice ${warn?'warn':''}">${ic(warn?'warn':'info',17)}<span>${escape(txt)}</span></div>`;
     function access(){
+      if(k==='inventory'&&info&&info.versi15!==true)return alertBox('Pasang EMOS-14T.15.sql di Supabase, lalu pilih Muat ulang. Stok belum berubah.',true);
       const manual=info?.['manual_'+k]||0;
       return manual?alertBox('Penampung manual masih berisi '+num(manual)+' baris. Periksa impor dari SQL 01 sebelum unggah.',true):'';
     }
@@ -12996,16 +13063,16 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     }
     function uploader(){
       return `<section class="panel upload"><div class="between"><h2>Update ${title(k)}</h2>${button('template','Unduh template','down','bare')}</div>
-        <p class="intro">${k==='inventory'?'Pakai stok terbaru hasil tarikan toko, termasuk penjualan POS.':'Pakai data produk terbaru. Harga 0 tetap diterima.'}</p>
-        <button type="button" class="drop" data-action="pick" ${!info||info['manual_'+k]||busy?'disabled':''}>
+        <p class="intro">${k==='inventory'?'Pilih ekspor terbaru site 2310 tanpa filter. Sertakan semua bin dan pastikan kolom Location diawali 2310.':'Pakai data produk terbaru. Harga 0 tetap diterima.'}</p>
+        <button type="button" class="drop" data-action="pick" ${!info||(k==='inventory'&&info.versi15!==true)||info['manual_'+k]||busy?'disabled':''}>
           <span class="cloud">${ic('up',27)}</span><b>Unggah ${title(k)}</b>
           <span class="formats14"><span>Excel</span><span>CSV</span><span>ODS</span><span>TXT</span><span>+ lainnya</span></span>
           <small>${headers[k].length} kolom · Maks. 250.000 baris · 60 MB</small>
           <span class="pick">${ic('folder',17)} Pilih file</span>
         </button><input hidden type="file" id="csv" accept="${tableFormats.map(x=>'.'+x).join(',')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,text/plain,application/json,application/xml,text/html">
-        ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Setelah unggah, tandai retur yang sudah tercakup di stok toko.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
+        ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Tandai hanya retur yang sudah keluar dan tercakup dalam file.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
         ${k==='inventory'?'<p class="foot">Permintaan tanpa alokasi tetap pending saat stok 0. Buka Transfer Management untuk memprosesnya.</p>':''}
-        <p class="foot">EMOS 14L · Hasil diperiksa sebelum diterapkan. File Excel dapat langsung dipilih tanpa konversi.</p></section>`;
+        <p class="foot">EMOS 14T.15 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
     }
     function posted(r){
       if(!r?.pilihan?.length)return '';
@@ -13025,22 +13092,40 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     function summaryPosted(r){
       return r?.barisKeluar?`<div class="syncOk">${num(r.qtyKeluar)} pcs pada ${num(r.barisKeluar)} baris retur sudah keluar di toko. Dokumen tetap memakai jumlah awal tanpa mengurangi stok lagi.</div>`:'';
     }
+    function valid15(r){
+      return r?.versi15===true&&!!r.bukti15&&modes15.some(([v])=>v===r.mode15)
+        &&Number.isSafeInteger(r.arsip)&&r.arsip>=0&&Array.isArray(r.rincian);
+    }
+    function canApply(){
+      const r=report;
+      if(!r||busy||unknown||!job)return false;
+      if(k==='inventory'&&(needsReview15||!valid15(r)))return false;
+      return !!(r.ubah||r.tambah||r.barisKeluar||r.arsip);
+    }
     function preview(){
       const r=report;
-      const total=filter==='tahan'?r.tahan+r.absen:filter==='semua'?r.tahan+r.absen+r.ubah+r.tambah:r[filter];
+      const inventory=k==='inventory';
+      const total=r.totalFilter15??(filter==='tahan'?r.tahan+r.absen:filter==='semua'?r.tahan+r.absen+r.ubah+r.tambah+(r.arsip||0):r[filter]);
       return `<section class="panel review">
         <div class="between"><h2>Hasil pemeriksaan</h2>${button('cancel',unknown?'Tutup':'Batal','x','bare',busy)}</div>
         <div class="file">${ic('csv',21)}<span><b>${escape(showSource(job.nama))}</b><small>${num(r.jumlah)} baris · ${k==='inventory'?num(job.qty)+' pcs di file':title(k)}</small></span></div>
-        ${stats(r)}${posted(r)}${summaryPosted(r)}
+        ${stats(r)}${inventory?chooseMode15(r):''}${posted(r)}${summaryPosted(r)}
         ${r.tahan?alertBox('Baris yang ditahan tidak akan mengubah data aktif.',true):''}
-        <div class="between sub"><h3>Rincian</h3><select aria-label="Filter perubahan" id="filter" ${busy?'disabled':''}>${[['semua','Semua selisih'],['ubah','Diubah'],['tambah','Baru'],['tahan','Ditahan & absen']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
+        <div class="between sub"><h3>Rincian</h3><select aria-label="Filter perubahan" id="filter" ${busy?'disabled':''}>${[['semua','Semua selisih'],['ubah','Diubah'],['tambah','Baru'],...(inventory?[['arsip','Diarsipkan']]:[]),['tahan','Ditahan & absen']].map(([v,t])=>`<option value="${v}" ${filter===v?'selected':''}>${t}</option>`).join('')}</select></div>
+        ${inventory?`<div class="search15">
+          <input type="search" id="sku15" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Kode SKU lengkap" aria-label="Cari kode SKU lengkap" value="${escape(sku15)}" ${busy?'disabled':''}>
+          ${button('cari15','Cari',null,'plain',busy)}${sku15?button('clear15','Reset',null,'bare',busy):''}
+        </div>
+        <small>${num(total)} baris${sku15?' untuk SKU '+escape(sku15):''}. Filter hanya mengubah tampilan.</small>`:''}
         <small>${k==='inventory'?'Urutan angka per bin · Total / Tersedia / Alokasi / Proses':'Nilai sebelum dan sesudah dalam rupiah'}</small>
-        <div class="rows">${r.rincian.length?r.rincian.map(a=>`<article><div class="between"><strong>${escape(a.sku||'Kode kosong')}</strong><span class="flag ${a.tindakan}">${{ubah:'Diubah',tambah:'Baru',tahan:'Ditahan'}[a.tindakan]}</span></div>
+        <div class="rows">${r.rincian.length?r.rincian.map(a=>`<article><div class="between"><strong>${escape(a.sku||'Kode kosong')}</strong><span class="flag ${a.tindakan}">${{ubah:'Diubah',tambah:'Baru',tahan:'Ditahan',arsip:'Arsipkan'}[a.tindakan]}</span></div>
         <small>${escape(a.lokasi)}${a.nomor?' · Baris '+(job.lines?.[a.nomor-1]??(a.nomor+1)):''}</small>
-        ${a.baru!==null&&a.lama!==a.baru?`<div class="diff"><span>${escape(a.lama||'—')}</span>${ic('next',15)}<b>${escape(a.baru)}</b></div>`:''}
+        ${a.tindakan==='arsip'?`<div class="diff"><span>${escape(a.lama||'—')}</span>${ic('next',15)}<b>Keluar dari stok aktif</b></div>`:a.baru!==null&&a.lama!==a.baru?`<div class="diff"><span>${escape(a.lama||'—')}</span>${ic('next',15)}<b>${escape(a.baru)}</b></div>`:''}
         ${a.alasan?`<p class="${a.tindakan==='tahan'?'reason':''}">${escape(a.alasan)}</p>`:''}</article>`).join(''):'<p class="blank">Tidak ada selisih pada filter ini.</p>'}</div>
         ${total>25?`<div class="between pager">${button('prev','Kembali','back','bare',!offset||busy)}<small>${num(offset+1)}–${num(offset+r.rincian.length)} / ${num(total)}</small>${button('next','Lanjut','next','bare',offset+25>=total||busy)}</div>`:''}
-        <div class="apply"><small>Batas pemeriksaan · ${date(r.batas)}</small><div class="actions">${button('recheck','Cek ulang','refresh','plain',busy||unknown)}${button('confirm','Terapkan Update','tick','primary',busy||!r.ubah&&!r.tambah&&!r.barisKeluar)}</div></div>
+        ${inventory&&needsReview15?alertBox('Tekan Cek ulang sebelum melanjutkan. Pilihan retur akan dikosongkan.',true):''}
+        ${inventory&&r.setuju?.length?'<small class="note">Cek ulang akan mengosongkan pilihan retur.</small>':''}
+        <div class="apply"><small>Batas pemeriksaan · ${date(r.batas)}</small><div class="actions">${button('recheck','Cek ulang','refresh','plain',busy||unknown)}${button('confirm','Terapkan Update','tick','primary',!canApply())}</div></div>
       </section>`;
     }
     // Foto produk dijalankan di luar formulir, tiket CSV, dan riwayat unggahan.
@@ -13126,14 +13211,16 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     }
     const refresh=()=>task('Memuat data aktif…',loadDM);
     const params=()=>({jenis:k,tiket:job.tiket});
-    function reset(){job=null;report=null;offset=0;filter='semua';unknown=false}
+    function reset(){sku15='';needsReview15=false;job=null;report=null;offset=0;filter='semua';unknown=false}
     async function clearJob(){
       if(job?.tiket&&!unknown)await rpc('batal',params());
       reset();
     }
-    async function check(setuju=[]){
-      const result=await rpc('cek',{...params(),setuju});
-      filter='semua';offset=0;report=result;
+    async function check(setuju=[],mode15=report?.mode15||'jaga'){
+      if(k==='inventory')needsReview15=true;
+      const result=await rpc('cek',{...params(),setuju,...(k==='inventory'?{mode15}:{})});
+      if(k==='inventory'&&(!valid15(result)||result.mode15!==mode15))throw Error('Pratinjau tidak sesuai. Pastikan SQL 14T.15 terpasang, lalu periksa ulang.');
+      sku15='';filter='semua';offset=0;report=result;needsReview15=false;
     }
 
     // 14K. One validation path for every tabular format, before starting an import.
@@ -13185,7 +13272,9 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
           if(!/^(\d{1,16}|\d{1,3}(\.\d{3}){1,4})(,\d{1,2})?$/.test(a[6]))bad('Isi Loc Amount dengan angka, misalnya 579000 atau 0.');
         }else{
           for(const i of [3,4,9])if(!a[i])bad(fields[i]+' kosong.');
+          if(!/^2310([^0-9]|$)/.test(a[15]))bad('Location harus diawali 2310. Periksa toko dan lembar yang dipilih.');
           for(const i of [11,12,13,14])if(!/^\d{1,12}$/.test(a[i]))bad(fields[i]+' harus berupa bilangan bulat mulai 0.');
+          if(Number(a[11])<Number(a[12])+Number(a[13])+Number(a[14]))bad('Total Qty lebih kecil dari jumlah tersedia, alokasi dan proses.');
           qty+=Number(a[11]);
         }
         lineNos.push(line);
@@ -13351,7 +13440,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       modal.showModal();
     }
     function upload(file){
-      if(!info||info['manual_'+k]||busy||report)return;
+      if(!info||(k==='inventory'&&info.versi15!==true)||info['manual_'+k]||busy||report)return;
       return task('Membaca dan memeriksa file…',async()=>{
         const parsed=await parse(file);
         if(!parsed)return;
@@ -13392,16 +13481,20 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       });
     }
     function showDialog(done){
-      const r=done||report;
+      if(!done&&!canApply())return;
+      const r=done||report,verify=!done&&k==='inventory';
+      const approval=verify?`<label class="verify15"><input type="checkbox" id="lengkap15">
+        <span>Saya sudah memeriksa file lengkap site 2310 dan menyetujui perubahan seluruh file, termasuk pengarsipan <b>${num(r.arsip)} bin</b>. ${modeText15(r)} SKU terlindungi tetap disimpan.</span></label>`:'';
       modal.innerHTML=`<div class="band ${done?'done':''}"><span>${ic(done?'tick':'up',24)}</span><div><small>EMOS · Site 2310</small><h2 id="dmTitle">${done?'Update berhasil':'Terapkan perubahan?'}</h2></div></div>
       <div class="dialogBody"><h3>${title(k)}</h3><p>${done?num(r.sesudah)+' baris aktif setelah update. Cadangan sebelumnya tersedia di Riwayat update.':'Pastikan file ini adalah tarikan terbaru dari toko. Cadangan terakhir akan diganti dengan salinan data aktif saat ini.'}</p>
       ${stats(r)}${summaryPosted(r)}${r.tahan?alertBox('Baris yang ditahan tetap menggunakan data lama.'):''}
-      <div class="actions">${done?(k==='inventory'?button('close','Selesai','tick','plain')+button('display','Cek display','next','primary',busy):button('close','Selesai','tick','primary')):button('close','Kembali',null,'plain')+button('apply','Ya, terapkan','tick','primary')}</div></div>`;
-      modal.showModal();
+      ${approval}<div class="actions">${done?(k==='inventory'?button('close','Selesai','tick','plain')+button('display','Cek display','next','primary',busy):button('close','Selesai','tick','primary')):button('close','Kembali',null,'plain')+button('apply','Ya, terapkan','tick','primary',verify)}</div></div>`;
+      modal.showModal();modal.scrollTop=0;
     }
     const apply=()=>task('Menyimpan cadangan dan menerapkan update…',async()=>{
       try{
-        const result=await rpc('terapkan',{...params(),konfirmasi:true,setuju:report.setuju||[]});
+        const proof=k==='inventory'?{lengkap15:true,mode15:report.mode15,bukti15:report.bukti15,arsip15:report.arsip}:{};
+        const result=await rpc('terapkan',{...params(),konfirmasi:true,setuju:report.setuju||[],...proof});
         reset();showDialog(result);
         if(k==='inventory')window.loadDashboardData();
         try{await loadDM()}catch{error='Update berhasil. Muat ulang untuk melihat riwayat terbaru.'}
@@ -13411,18 +13504,43 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
           const hit=info.riwayat.find(r=>r.tiket===job.tiket);
           if(hit){reset();showDialog(hit.hasil);if(k==='inventory')window.loadDashboardData();return}
         }catch{}
+        if(k==='inventory')needsReview15=true;
         if(/fetch|network|load failed|timed out|timeout|gateway|connection/i.test(e.message)){
           unknown=true;throw Error('Hasil belum terkonfirmasi. Muat ulang riwayat sebelum mengunggah lagi. Pengulangan dengan tiket yang sama tidak menerapkan perubahan dua kali.');
         }
         throw e;
       }
     });
-    function detail(f,start){
+    function detail(f,start,q=sku15){
       return task('Membaca rincian…',async()=>{
-        report=await rpc('rincian',{...params(),awal:start,filter:f});filter=f;offset=start;
-      }).then(()=>$('.sub')?.scrollIntoView({block:'nearest'}));
+        const result=await rpc('rincian',{...params(),awal:start,filter:f,...(k==='inventory'?{sku15:q,bukti15:report.bukti15}:{})});
+        if(k==='inventory'&&(!valid15(result)||result.bukti15!==report.bukti15)){
+          needsReview15=true;throw Error('Pratinjau berubah. Tekan Cek ulang.');
+        }
+        report=result;filter=f;offset=start;sku15=q;
+      }).then(()=>{if(!error)$('.sub')?.scrollIntoView({block:'nearest'})});
     }
+    function search15(){
+      const input=$('#sku15');if(!input||busy)return;
+      const v=input.value.trim();
+      if(v&&!/^[1-9]\d{0,17}$/.test(v)){input.setCustomValidity('Masukkan kode SKU lengkap berupa angka.');input.reportValidity();return}
+      input.setCustomValidity('');
+      return detail(filter,0,v);
+    }
+    shadow.addEventListener('keydown',e=>{
+      if(e.target.id==='sku15'&&e.key==='Enter'){e.preventDefault();search15()}
+    });
+    shadow.addEventListener('input',e=>{if(e.target.id==='sku15')e.target.setCustomValidity('')});
     shadow.addEventListener('change',e=>{
+      if(e.target.id==='lengkap15'&&modal.open){
+        const go=modal.querySelector('[data-action="apply"]');
+        if(go)go.disabled=!canApply()||!e.target.checked;
+        return;
+      }
+      if(e.target.id==='mode15'&&!busy&&!unknown&&report&&k==='inventory'){
+        const mode=e.target.value;
+        return task('Menyusun ulang pratinjau…',()=>check(report.setuju||[],mode));
+      }
       if(e.target.matches('[data-posted]')&&!busy&&!unknown&&report){
         const pos=$('.syncList').scrollTop,key=e.target.dataset.posted;
         const selected=Array.from(shadow.querySelectorAll('[data-posted]:checked'),c=>c.dataset.posted);
@@ -13461,8 +13579,13 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
       if(a==='cancel')return task('Menutup pemeriksaan…',clearJob);
       if(a==='prev')return detail(filter,Math.max(0,offset-25));
       if(a==='next')return detail(filter,offset+25);
+      if(a==='cari15')return search15();
+      if(a==='clear15')return detail(filter,0,'');
       if(a==='confirm')return showDialog();
-      if(a==='apply'){modal.close();return apply()}
+      if(a==='apply'){
+        if(!modal.open||!canApply()||(k==='inventory'&&!$('#lengkap15')?.checked))return;
+        modal.close();return apply()
+      }
     });
     window.addEventListener('beforeunload',e=>{if(host.isConnected&&busy&&job){e.preventDefault();e.returnValue=''}});
     return {
