@@ -29,7 +29,7 @@
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.27.1 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
+  <meta name="emos-display" content="14T.28 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3209,7 +3209,7 @@ window.Meruya = (() => {
         !row.alokasi_bin && !String(row.bin||'').trim() && missing(row.no_manifest),
       rowNumber:row.id,matchKey:String(row.revisi),kategori:row.jenis,jenis:row.jenis==='customer'?'CUSTOMER ORDER':row.jenis==='returIn'?'RETUR IN':row.jenis,
       tanggal:row.tanggal,site:row.kode_site,kodeSite:row.kode_site,namaSite:row.nama_site,branch:row.branch,regional:row.regional,
-      noSku:row.sku,skuName:row.nama_artikel,artikel:row.nama_artikel,harga,qty,totalQty:qty,totalHarga:total,totalPrice:total,value:total,
+      noSku:row.sku,skuName:row.nama_artikel,artikel:row.nama_artikel,hargaKosong28:row.harga==null||row.harga==="", harga,qty,totalQty:qty,totalHarga:total,totalPrice:total,value:total,
       noSto:row.no_sto||'-',inbound:row.inbound||'-',noInbound:row.inbound||'-',noManifest:row.no_manifest||'-',noTransaksi:row.no_transaksi||'-',
       status:row.status,keperluan:d.kebutuhan,custName:d.namaCust,noTelp:d.noCust,doneFoto:d.foto?'DONE':'PENDING'};
   }
@@ -3985,7 +3985,7 @@ window.Meruya = (() => {
     const rpc=kind==='blind'?'emos_blind_14t26':kind==='varian'?'emos_varian_14t26':kind==='closing'?'emos_closing_14t26':null;
     if(!rpc)throw Error('Operasi tidak tersedia.');
     const r=await client.rpc(rpc,kind==='blind'?{}:{p_aksi:aksi,p_data:data});
-    if(['42883','PGRST202'].includes(r.error?.code))throw Error('Filter Inventory memerlukan SQL 14T.26 setelah 14T.25. Cetak bin manual tetap bisa digunakan.');
+    if(['42883','PGRST202'].includes(r.error?.code))throw Error(({closing:'Daily Closing',blind:'Inventory dan cetak global',varian:'Catatan varian'})[kind]+' memerlukan SQL EMOS 14T.26 (termasuk dalam paket SQL 14T.28).');
     if(r.error)throw Error(r.error.message||'Data belum terverifikasi.');
     return r.data;
   }
@@ -4421,7 +4421,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">14T.27.1 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
+        <small id="hint14r">14T.28 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk Dashboard 2310</button>
@@ -5703,7 +5703,7 @@ dialog .actions .btn{min-height:44px}
 </style>
 <section id="in20" aria-label="Impor penerimaan STO" hidden>
  <header class="inTop20">
-  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.27.1</span></div>
+  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.28</span></div>
   <h2>Impor Retur In</h2>
   <p>Pilih Inbound All Detail untuk site 2310. Setujui hasilnya untuk membuat kartu IN. Hanya Inbound Type STO yang diproses.</p>
   <label class="inFile20"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Impor Excel Inbound STO<input type="file" id="file20" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Impor Excel Inbound STO"></label>
@@ -5746,7 +5746,7 @@ dialog .actions .btn{min-height:44px}
 <section id="local18" hidden aria-label="Retur Out lokal">
  <div id="edit18">
   <div class="top18">
-   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.27.1</small></div>
+   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.28</small></div>
    <h2>Impor Retur Out</h2>
    <p>Setujui STO dari Excel untuk membuat kartu OUT. Stok berkurang saat kamu mengonfirmasi barang keluar.</p>
    <div class="actions18">
@@ -9449,7 +9449,7 @@ window.EmosResi14L=(()=>{
   return {tag,refreshSite};
 })();
 </script>
-<script>/* EMOS 14T.27.1 - helpers without external services or browser extensions. */
+<script>/* EMOS 14T.28 - helpers without external services or browser extensions. */
 window.Emos26=(()=>{
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9474,16 +9474,80 @@ function barcode(value){
  const b=code128(value);
  return b?'<svg class="barcode26" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Barcode '+esc(value)+'" viewBox="0 0 '+b.width+' 58" width="100%" height="110" preserveAspectRatio="xMidYMid meet"><rect width="100%" height="100%" fill="white"/><path d="'+b.path+'" fill="#000" shape-rendering="crispEdges"/></svg>':'<p class="warning26">Barcode tidak tersedia. Periksa karakter kode.</p>';
 }
-function openPrint(title,html,existing=null){
+function date28(v){
+ const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(v||'');
+ return m?m[3]+' '+('Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[+m[2]-1])+' '+m[1]:String(v||'—');
+}
+function openPrint(title,html,existing=null,mode=''){
  const w=existing||window.open('','_blank');
  if(!w){alert('Izinkan pop-up dari EMOS untuk membuka cetak.');return}
- try{w.opener=null;w.document.open();w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{font:14px system-ui,sans-serif;margin:24px;color:#162238}h1{font-size:23px}h2{font-size:17px}button{padding:12px;background:#123c82;color:#fff;border:0;border-radius:7px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #ced5df;text-align:left;padding:9px 5px;overflow-wrap:anywhere}th{background:#edf2fc}td.num{text-align:right}tr{break-inside:avoid}.note{color:#5a6472}.sign{margin-top:38px;display:flex;justify-content:space-between}@media print{body{margin:0}button{display:none}thead{display:table-header-group}}@page{size:A4;margin:14mm}</style></head><body><button onclick="window.print()">Cetak / Simpan PDF</button>'+html+'</body></html>');w.document.close()}catch(e){w.close();alert('Cetak gagal. Coba lagi.')}
+ const wide=mode==='report',sto=mode==='sto';
+ const css=`
+ *{box-sizing:border-box}body{margin:0;background:#edf2f9;color:#102443;font:14px/1.45 Arial,sans-serif}
+ nav{position:sticky;top:0;padding:12px;background:white;border-bottom:1px solid #dae3ee;display:flex;flex-wrap:wrap;align-items:center;gap:14px;z-index:2}
+ button{background:#114490;color:white;border:0;border-radius:9px;padding:12px 16px;font-weight:bold}label{display:flex;gap:6px;align-items:center}input{accent-color:#164b96}
+ main{max-width:${wide?'1120':'850'}px;margin:18px auto;padding:28px;background:white}
+ .mast,.total,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+ .mast{border-top:5px solid #10458e;border-bottom:1px solid #ccdaeb;padding:14px 0}
+ h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.55px}h2{font-size:16px;margin:20px 0 8px}
+ small,.note,footer{color:#53647a;font-size:12px}small{display:block}strong{color:#0d4388}
+ .stoCode{display:grid;text-align:center;justify-items:center}.stoCode svg{width:165px;height:54px}.stoCode b{letter-spacing:1px}
+ .info{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:16px 0}.info div{overflow-wrap:anywhere}
+ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;border-bottom:1px solid #d8e2ee;padding:9px 6px;vertical-align:middle}
+ th{background:#eaf1fb;color:#153e72;white-space:nowrap}tr{break-inside:avoid}td.num,th.num{text-align:right;white-space:nowrap}.code{white-space:nowrap;font-variant-numeric:tabular-nums}
+ .photo img{width:44px;height:44px;object-fit:contain;display:block}.photo{width:54px}.noPics .photo,.noPrice .price{display:none}
+ .total{padding:14px;background:#eef5ff;font-size:15px;font-weight:bold;margin:12px 0}
+ .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:24px 0;break-inside:avoid}
+ .sign span{text-align:center;padding-bottom:50px;border-bottom:1px solid #66809f}footer{margin-top:16px;border-top:1px solid #dce5ef;padding-top:8px}
+ article+article{margin-top:40px;break-before:page}.wrap,.table26{overflow:auto}.report td{max-width:190px;overflow-wrap:break-word}.report .code{white-space:nowrap}
+ @media screen and (max-width:760px){main{padding:15px;margin:8px auto}h1{font-size:21px}.info{gap:10px;font-size:13px}.sign{gap:10px;font-size:12px}
+ .detail,.detail tbody,.detail tr{display:block}.detail thead{display:none}.detail tr{border:1px solid #d7e2f1;padding:10px;border-radius:12px;margin:10px 0}
+ .detail td{display:flex;justify-content:space-between;gap:10px;text-align:right;max-width:none;padding:6px 0;width:auto;white-space:normal;overflow-wrap:anywhere}
+ .detail td:before{content:attr(data-label);font-weight:bold;text-align:left;color:#486185;flex-shrink:0}.detail td:last-child{border:0}.detail .code{white-space:nowrap}
+ .table26 table{font-size:11px}.table26 td,.table26 th{padding:6px 3px}}
+ @page{size:A4 ${wide?'landscape':'portrait'};margin:12mm;@bottom-right{content:counter(page) ' / ' counter(pages);font:9pt Arial;color:#546582}}
+ @media print{body,main{background:white;margin:0;padding:0;max-width:none;font-size:10pt}nav{display:none}thead{display:table-header-group}article+article{margin-top:0}.wrap,.table26{overflow:visible}
+ td,th{padding:6px 4px;font-size:${wide?'8.5':'9'}pt}.report td{max-width:46mm}.total,.end{break-inside:avoid}h2{break-after:avoid}*{print-color-adjust:exact}}
+ `;
+ try{
+ w.opener=null;const d=w.document;d.open();d.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+css+'</style></head><body class="noPics"><nav><button id="go">Cetak / Simpan PDF</button>'+(sto?'<label><input type="checkbox" checked id="price">Harga</label><label><input type="checkbox" id="photos">Foto produk</label>':'')+'</nav><main>'+html+'</main></body></html>');d.close();
+ for(const table of d.querySelectorAll('.detail')){
+  const headers=Array.from(table.querySelectorAll('thead th'),v=>v.textContent);
+  for(const row of table.tBodies[0].rows)Array.from(row.cells).forEach((c,i)=>c.dataset.label=headers[i]);
+ }
+ if(sto){
+ d.getElementById('price').onchange=e=>d.body.classList.toggle('noPrice',!e.target.checked);
+ d.getElementById('photos').onchange=e=>{
+  d.body.classList.toggle('noPics',!e.target.checked);
+  if(e.target.checked)for(const img of d.querySelectorAll('img[data-photo]')){
+   img.onerror=()=>img.replaceWith(d.createTextNode('—'));img.src=img.dataset.photo;delete img.dataset.photo;
+  }
+ };
+ }
+ d.getElementById('go').onclick=async()=>{
+  if(!d.body.classList.contains('noPics'))await Promise.race([Promise.allSettled([...d.images].map(x=>x.decode())),new Promise(ok=>setTimeout(ok,4000))]);
+  w.focus();w.print();
+ };
+ }catch(e){w.close();alert('Cetak gagal. Coba lagi.')}
 }
 function stoPrint(info,items,existing=null){
  if(!info.sto||info.sto==='-')return alert('Nomor STO belum tersedia.');
- const good=items.every(x=>x.harga!==null&&x.harga!==undefined&&Number.isFinite(Number(x.harga))&&Number(x.harga)>=0);
- const qty=items.reduce((a,x)=>a+Number(x.qty),0),value=items.reduce((a,x)=>a+Number(x.qty)*Number(x.harga),0);
- openPrint('STO '+info.sto,'<h1>EMOS · Ringkasan STO</h1><p class="note">Dokumen operasional pendamping · bukan bukti resmi Eiger Care</p><p><b>No. STO:</b> '+esc(info.sto)+'<br><b>No. OUT:</b> '+esc(info.out||'—')+'<br><b>Tanggal:</b> '+esc(info.day||'—')+'<br><b>From:</b> 2310 · Meruya<br><b>To:</b> '+esc(info.site==='2310'?'Belum terverifikasi (site input 2310)':info.site+' · '+(info.store||''))+'</p><table><thead><tr><th>SKU</th><th>Artikel</th><th>Qty</th><th>Harga satuan</th><th>Subtotal</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+esc(x.sku)+'</td><td>'+esc(x.name)+'</td><td class="num">'+fmt(x.qty)+'</td><td class="num">'+money(x.harga)+'</td><td class="num">'+money(x.harga==null?null:Number(x.qty)*Number(x.harga))+'</td></tr>').join('')+'</tbody></table><p><b>Total: '+fmt(qty)+' pcs · '+(good?money(value):'Nilai belum lengkap')+'</b></p><p class="note">Harga transaksi bila tersedia; harga master terkini untuk kartu Excel. Verifikasi tujuan, barang fisik dan dokumen di Care. Cetak tidak mengubah stok.</p><div class="sign"><span>Disiapkan: __________________</span><span>Diperiksa: __________________</span></div>',existing);
+ const has=x=>x.harga!=null&&x.harga!==''&&Number.isFinite(+x.harga)&&+x.harga>=0;
+ const qty=items.reduce((n,x)=>n+Number(x.qty),0),total=items.every(has)?money(items.reduce((n,x)=>n+x.qty*x.harga,0)):'Nilai belum lengkap';
+ const destination=String(info.site)==='2310'?'Tujuan perlu diverifikasi':info.site+' · '+(info.store||'');
+ const rows=items.map(x=>{
+  const url=window.EmosProducts?.product(x.sku,x.name||'')?.photo?.image||'';
+  const pic=/^https:\/\//i.test(url)?'<img alt="" referrerpolicy="no-referrer" data-photo="'+esc(url)+'">':'—';
+  return '<tr><td class="photo">'+pic+'</td><td class="code">'+esc(x.sku)+'</td><td>'+esc(x.name)+'</td><td class="num">'+fmt(x.qty)+'</td><td class="price num">'+(has(x)?money(+x.harga)+(x.refPrice?'<small>Referensi</small>':''):'—')+'</td><td class="price num">'+(has(x)?money(x.qty*x.harga):'—')+'</td></tr>';
+ });
+ let out='';const pages=Math.ceil(rows.length/10);
+ for(let i=0;i<pages;i++){
+ out+='<article><div class="mast"><div><strong>EMOS · Dokumen Internal</strong><h1>Stock Transfer Order</h1><small>'+esc(date28(info.day))+' · '+esc(info.out||'—')+'</small></div><div class="stoCode">'+barcode(info.sto)+'<b>STO '+esc(info.sto)+'</b></div></div>'+
+ '<div class="info"><div><small>From · Asal</small><b>2310 · Meruya</b></div><div><small>To · Tujuan</small><b>'+esc(destination)+'</b></div><div><small>Manifest</small>'+esc(info.ma&&info.ma!=='-'?info.ma:'Belum tersedia')+'</div><div><small>Halaman dokumen</small>'+(i+1)+' / '+pages+'</div></div>'+
+ '<table class="detail"><thead><tr><th class="photo">Foto</th><th>SKU</th><th>Artikel</th><th class="num">Qty</th><th class="price num">Harga satuan</th><th class="price num">Subtotal</th></tr></thead><tbody>'+rows.slice(10*i,10*i+10).join('')+'</tbody></table>'+
+ (i===pages-1?'<div class="end"><div class="total"><span>'+new Set(items.map(x=>String(x.sku))).size+' SKU · '+fmt(qty)+' pcs</span><strong class="price">'+total+'</strong></div>'+(items.some(x=>x.refPrice&&has(x))?'<small class="price">Referensi = harga Master Artikel saat dicetak.</small>':'')+'<div class="sign"><span>Disiapkan</span><span>Diperiksa</span><span>Diterima</span></div></div>':'')+'</article>';
+ }
+ openPrint('STO-'+info.sto,out,existing,'sto');
 }
 function groupManifest(grid){
  const row=grid[0]||[],keys=row.map(norm),cols=['manifest number','status','manifest for','destination','created at','total order','picked qty','location'];
@@ -9508,7 +9572,7 @@ function manifestCandidates(m,groups){
  const candidates=groups.filter(g=>g.sto&&g.site===m.site&&g.qty===m.qty&&!g.ma&&!['cancelled','draft'].includes(g.status));
  return {tag:m.orders!==1?'Manifest gabungan · cek detail':candidates.length===1?'1 kandidat · belum terverifikasi':candidates.length>1?'Kandidat ganda · jangan cocokkan otomatis':'Belum ada kandidat',candidates:m.orders===1?candidates:[]};
 }
-return {esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManifest,manifestCandidates};
+return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManifest,manifestCandidates};
 })();
 
 (() => {
@@ -12432,7 +12496,7 @@ function groupInboundRows20(grid){
           mode:out?'out':'in',site:String(a.kodeSite),store:r.site,day:r.day,baris:a.baris,
           sto:clean(a.noSto),second,err:a.dokumenPeriksa?(a.dokumenPeriksa==='no_sto'?'sto':'second'):'',
           note:a.alasanDokumen||'',pending:out&&!!a.emosPendingNol,legacy:out&&!a.emosPendingNol&&!a.statusStok&&!second,allocate:a.bisaAlokasi,
-          hasSource:Array.isArray(a.alokasi_bin)&&a.alokasi_bin.length>0,bin:a.rincianBin,stock:a.statusStok,sku:r.ref,name:r.article,qty:r.qty,harga:a.harga,posted:out&&Boolean(a.emosKeluarToko)};
+          hasSource:Array.isArray(a.alokasi_bin)&&a.alokasi_bin.length>0,bin:a.rincianBin,stock:a.statusStok,sku:r.ref,name:r.article,qty:r.qty,harga:a.hargaKosong28?null:a.harga,posted:out&&Boolean(a.emosKeluarToko)};
     }
     // 14D. Pencarian menemukan transfer. Tindakan tetap memakai ID dan revisi setiap baris.
     const shortName=r=>String(r.store||'').trim().replace(/^EIGER\s+(?:STORE|ST\.?)\s+/i,'');
@@ -12864,13 +12928,13 @@ function review(){
           const rows=full.length?full:g;
           for(let start=0;start<rows.length;start+=8){
             await Promise.all(rows.slice(start,start+8).map(async(row,i)=>{
-              let harga=row.harga==null?null:Number(row.harga);
+              let harga=row.harga==null?null:Number(row.harga);const refPrice=harga===null||!Number.isFinite(harga);
               if(harga===null||!Number.isFinite(harga)){try{const a=await window.Meruya.call('getArtikelData',[row.sku]);harga=a?.success&&String(a.sku)===String(row.sku)&&a.harga!=null?Number(a.harga):null}catch{harga=null}}
-              items[start+i]={sku:row.sku,name:row.name,qty:row.qty,harga:Number.isFinite(harga)?harga:null};
+              items[start+i]={refPrice,sku:row.sku,name:row.name,qty:row.qty,harga:Number.isFinite(harga)?harga:null};
             }));
           }
           if(window.Meruya.siteMode){w.close();return}
-          window.Emos26.stoPrint({sto:first.sto,out:first.shipment,site:first.site,store:first.store,day:first.day},items,w);
+          window.Emos26.stoPrint({sto:first.sto,out:first.shipment,site:first.site,store:first.store,day:first.day,ma:[...new Set(rows.map(r=>r.second||""))].length>1?"Periksa per baris":first.second},items,w);
         })().catch(()=>{w.close();alert('Ringkasan cetak gagal. Coba lagi.')});
         return;
       }
@@ -14211,7 +14275,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.27.1</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.28</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
@@ -15409,7 +15473,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         </button><input hidden type="file" id="csv" accept="${tableFormats.map(x=>'.'+x).join(',')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,text/plain,application/json,application/xml,text/html">
         ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Tandai hanya retur yang sudah keluar dan tercakup dalam file.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
         ${k==='inventory'?'<p class="foot">Permintaan tanpa alokasi tetap pending saat stok 0. Buka Transfer Management untuk memprosesnya.</p>':''}
-        <p class="foot">EMOS 14T.27.1 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
+        <p class="foot">EMOS 14T.28 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
     }
     function posted(r){
       if(!r?.pilihan?.length)return '';
@@ -16355,7 +16419,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     return {mount,leave};
   })();
 
-// EMOS 14T.27.1 | tools inside existing authenticated operator dashboard.
+// EMOS 14T.28 | tools inside existing authenticated operator dashboard.
 const tools26=(()=>{
  const H=window.Emos26,esc=H.esc,fmt=H.fmt;
  const wrap=document.createElement('section');wrap.className='tools26';
@@ -16413,7 +16477,7 @@ const tools26=(()=>{
  const el=s=>wrap.querySelector(s),allowed=()=>!window.Meruya.siteMode&&currentCode==='2310'&&['blind26','report26','manifest26'].includes(state.page);
  const valid=()=>allowed()&&state.page===which&&wrap.isConnected;
  const option=(value,title,selected)=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(title)+'</option>';
- const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.27.1 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
+ const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.28 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
  const metric=(label,val)=>'<div class="metric26"><small>'+esc(label)+'</small><b>'+esc(val)+'</b></div>';
  const msg=s=>{const x=el('#message26');if(x)x.textContent=s||''};
  const stamp=v=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Belum tersedia'};
@@ -16452,11 +16516,12 @@ const tools26=(()=>{
   return {html,count:labels.length,pages:Math.ceil(labels.length/cap),css:
    '@page{size:'+(a4?'A4 portrait':w+'mm '+h+'mm')+';margin:0}*{box-sizing:border-box}body{margin:0;font:15px system-ui;background:#edf2f9;color:#193353}header{position:sticky;top:0;background:white;padding:14px;box-shadow:0 1px 5px #16305222}button{font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;border:0;background:#123e92;color:white;margin:8px 8px 0 0}button+button{background:#edf2fa;color:#123e92}small{display:block;margin-top:6px}article{display:grid;grid-template-columns:repeat('+cols+','+w+'mm);grid-auto-rows:'+h+'mm;width:'+(cols*w)+'mm;margin:12px auto;background:white;break-inside:avoid}section{width:'+w+'mm;height:'+h+'mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;color:black;background:white;break-inside:avoid}svg{display:block;width:96%;height:58%}b{font:bold 6mm/1.1 monospace;white-space:pre}@media screen{section{outline:1px dashed #c6d0df;outline-offset:-1px}}@media print{header{display:none}body{background:white}article{margin:0 auto;'+(a4?'padding-top:9mm;':'')+'}article+article{break-before:page;page-break-before:always}}'};
  }
- function printBin27(single){
+ function printBin27(single,global=false){
   if(!valid()||which!=='blind26'||busy||!stockMeta)return;
-  const options=bins27(filteredStock()),codes=single?options.codes.filter(c=>c===single):options.codes;
+  const options=bins27(global?stock:filteredStock()),codes=single?options.codes.filter(c=>c===single):options.codes;
   if(!codes.length)return msg('Tidak ada kode bin yang bisa dicetak.');
   const copies=el('#copies27');if(!copies.reportValidity())return;
+  if(global&&!confirm('Cetak '+codes.length+' bin unik dari seluruh Inventory, termasuk Qty nol, tanpa filter? '+(options.skip?'Kode kosong atau tidak valid dilewati.':'')))return;
   const [w,h]=el('#size27').value.split('x').map(Number),a4=el('#paper27').value==='a4';
   const win=window.open('','_blank');
   if(!win)return msg('Izinkan pop-up EMOS untuk melihat pratinjau cetak.');
@@ -16477,6 +16542,8 @@ const tools26=(()=>{
   for(const x of r){const key=JSON.stringify([x.zone,x.bin]);if(!group.has(key))group.set(key,[]);group.get(key).push(x)}
   const all=[...group.values()],max=Math.max(1,Math.ceil(all.length/4));page=Math.min(page,max-1);
   const batch=bins27(r),printAll=el('#printBins27');
+  const totalBins=bins27(stock).codes.length;
+  el('#global28').disabled=!totalBins;el('#global28').textContent='Cetak global · '+fmt(totalBins)+' bin';
   el('#filter28').disabled=printAll.disabled=!batch.codes.length;
   printAll.textContent='Cetak sesuai filter · '+fmt(batch.codes.length)+' bin';
   el('#printHint27').textContent='Semua halaman hasil filter. Setiap kode bin dicetak sekali per salinan.'+(batch.skip?' Kode kosong atau tidak didukung dilewati.':'');
@@ -16508,18 +16575,103 @@ const tools26=(()=>{
   const codes=[...new Set(lines)];
   return {codes,invalid,duplicates:lines.length-codes.length};
  }
+ function series28(prefix,lo,hi){
+  prefix=prefix.trim().replace(/-+$/,'');lo=lo.trim();hi=hi.trim();
+  if(!/^[A-Za-z0-9_.-]+$/.test(prefix)||!/^\d{1,8}$/.test(lo)||!/^\d{1,8}$/.test(hi)||+hi<+lo)throw Error('Periksa awalan dan urutan nomor awal hingga akhir.');
+  if(+hi-+lo>=25000)throw Error('Buat hingga 25.000 kode per rentang.');
+  const width=Math.max(lo.length,hi.length);
+  if(prefix.length+width+1>64)throw Error('Kode bin terlalu panjang.');
+  return Array.from({length:+hi-Number(lo)+1},(_,i)=>prefix+'-'+String(+lo+i).padStart(width,'0'));
+ }
+ function binExcel28(bytes){
+  const xl=window.XLSX;
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),u16=i=>dv.getUint16(i,true),u32=i=>dv.getUint32(i,true);
+  let end=bytes.length-22;
+  while(end>=Math.max(0,bytes.length-65557)&&u32(end)!==0x06054b50)end--;
+  if(end<Math.max(0,bytes.length-65557))throw Error('Arsip XLSX tidak valid.');
+  let at=u32(end+16),size=0;const n=u16(end+10);
+  if(!n||n>512)throw Error('Gunakan ekspor XLSX sederhana.');
+  for(let i=0;i<n;i++){
+   if(at+46>end||u32(at)!==0x02014b50||(u16(at+8)&1))throw Error('Arsip Excel tidak didukung.');
+   size+=u32(at+24);if(size>48*1024*1024)throw Error('Isi Excel terlalu besar.');
+   at+=46+u16(at+28)+u16(at+30)+u16(at+32);
+  }
+  const wb=xl.read(bytes,{type:'array',sheets:0,sheetRows:25002,cellHTML:false,cellFormula:true});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  if(!ws?.['!ref'])throw Error('Sheet pertama kosong.');
+  const r=xl.utils.decode_range(ws['!fullref']||ws['!ref']);
+  if(r.e.r-r.s.r>25000||r.e.c-r.s.c>255)throw Error('Gunakan maksimal 25.000 baris data dan 256 kolom.');
+  const cell=(row,c)=>ws[xl.utils.encode_cell({r:row,c})],read=c=>String(c?.w??c?.v??'').trim();
+  const cols=[];
+  for(let c=r.s.c;c<=r.e.c;c++)if(['bin','bincode','kodebin','nomorbin','nobin','lokasibin','binlocation'].includes(read(cell(r.s.r,c)).toLowerCase().replace(/[\s_.-]/g,'')))cols.push(c);
+  if(cols.length!==1&&r.s.c!==r.e.c)throw Error('Beri satu kolom judul Bin Code di baris pertama.');
+  const codes=[];
+  for(let i=r.s.r+cols.length;i<=r.e.r;i++){
+   const c=cell(i,cols[0]??r.s.c),v=read(c);
+   if(c?.f||c?.t==='e'||(v&&!H.code128(v)))throw Error('Periksa kode bin pada baris '+(i+1)+'. Gunakan teks tanpa rumus.');
+   if(v)codes.push(v);
+  }
+  if(!codes.length)throw Error('Kolom bin kosong.');
+  return [...new Set(codes)];
+ }
+ function wireBins28(box,get,input,paint){
+  const feedback=get('binMsg28');
+  get('generate28').onclick=()=>{
+   try{const codes=series28(get('prefix28').value,get('lo28').value,get('hi28').value);box.addCodes(codes);feedback.textContent=codes.length+' kode diproses. Cek daftar sebelum mencetak.'}
+   catch(e){feedback.textContent=e.message}
+  };
+  get('file28').onchange=async e=>{
+   const f=e.target.files[0];e.target.value='';if(!f)return;
+   try{
+    if(!/\.xlsx$/i.test(f.name)||f.size>8*1024*1024)throw Error('Gunakan file .xlsx hingga 8 MB.');
+    const codes=binExcel28(new Uint8Array(await f.arrayBuffer()));
+    if(box!==manual28||!valid())return;
+    box.addCodes(codes);feedback.textContent=codes.length+' bin unik dari sheet pertama diproses.';
+   }catch(e){feedback.textContent=e.message}
+  };
+  const list=get('pickList28'),term=get('term28'),picked=new Set();
+  let pageNo=0;
+  const pool=()=>parseBin28(input.value).codes.filter(c=>c.toLowerCase().includes(term.value.trim().toLowerCase()));
+  function draw(){
+   const all=pool(),pages=Math.max(1,Math.ceil(all.length/40));pageNo=Math.min(pageNo,pages-1);
+   list.innerHTML=all.slice(pageNo*40,pageNo*40+40).map(c=>'<label class="check26"><input type="checkbox" value="'+esc(c)+'" '+(picked.has(c)?'checked':'')+'>'+esc(c)+'</label>').join('');
+   get('pickCount28').textContent=picked.size+' dipilih · '+(pageNo+1)+' / '+pages;
+   get('prev28').disabled=!pageNo;get('next28').disabled=pageNo>=pages-1;get('only28').disabled=!picked.size;
+  }
+  term.oninput=()=>{pageNo=0;draw()};
+  list.onchange=e=>{const c=e.target;e.target.checked?picked.add(c.value):picked.delete(c.value);draw()};
+  get('prev28').onclick=()=>{pageNo--;draw()};get('next28').onclick=()=>{pageNo++;draw()};
+  get('pickAll28').onclick=()=>{pool().forEach(c=>picked.add(c));draw()};
+  get('unpick28').onclick=()=>{picked.clear();draw()};
+  get('only28').onclick=()=>{if(picked.size)box.printSelected(parseBin28(input.value).codes.filter(c=>picked.has(c)))};
+  box.resetPick=()=>{picked.clear();term.value='';feedback.textContent='';pageNo=0;draw()};
+  box.resetPick();
+ }
  let manual28=null;
  function editor28(){
   if(manual28)return manual28;
   const box=document.createElement('section');manual28=box;box.className='panel26';
-  box.innerHTML=`<div class="top26"><h3>Cetak bin manual</h3><button type="button" id="clear28">Kosongkan</button></div>
+  box.innerHTML=`<div class="top26"><h3>Label bin</h3><button type="button" id="clear28">Kosongkan</button></div>
+  <details style="border:1px solid #dae3f0;border-radius:12px;padding:12px" open><summary style="font-weight:700;color:#154482;cursor:pointer">Buat nomor berurutan</summary>
+  <div class="filter26" style="margin-top:12px"><label class="all26">Awalan bin, termasuk rak dan tingkat<input id="prefix28" placeholder="WA-02-02" maxlength="62"></label>
+  <label>Nomor awal<input id="lo28" value="01" inputmode="numeric" maxlength="8"></label><label>Nomor akhir<input id="hi28" value="10" inputmode="numeric" maxlength="8"></label>
+  <button type="button" class="primary26 all26" id="generate28">Buat &amp; tambahkan ke daftar</button></div></details>
+  <label>Impor Excel bin (.xlsx)<input type="file" id="file28" accept=".xlsx"></label>
+  <small>Sheet pertama, kolom Bin Code atau satu kolom berisi kode. Kode unik ditambahkan ke daftar di bawah.</small>
+  <small id="binMsg28" role="status"></small>
   <label>Nomor bin · satu kode per baris<textarea id="codes28" rows="3" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="WA-FL-01-00&#10;SX-FL-01-00"></textarea></label>
   <small>Edit hanya berlaku untuk label. Data Inventory tetap.</small>
   <div id="preview28"></div><div class="filter26">
   <label>Kertas<select id="paper28"><option value="label">Label satuan</option><option value="a4">A4</option></select></label>
   <label>Ukuran label<select id="size28"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label>
   <label class="all26">Salinan per bin<input type="number" id="copies28" min="1" max="50" step="1" required value="1" inputmode="numeric"></label></div>
-  <small id="status28" role="status"></small><button type="button" id="print28" class="primary26" disabled>Pratinjau &amp; cetak</button>`;
+  <details><summary style="cursor:pointer;font-weight:700;color:#154482">Pilih sebagian dari daftar</summary>
+  <div style="display:grid;gap:10px;margin-top:12px"><input id="term28" placeholder="Cari kode bin" aria-label="Cari kode bin">
+  <div class="line26"><button id="pickAll28" type="button">Pilih hasil pencarian</button><button id="unpick28" type="button">Batal pilih</button></div>
+  <div id="pickList28" style="max-height:230px;overflow:auto;display:grid;gap:8px"></div>
+  <div class="line26"><button type="button" id="prev28">Kembali</button><small id="pickCount28"></small><button type="button" id="next28">Lanjut</button></div>
+  <button type="button" class="primary26" id="only28">Cetak yang dicentang</button></div></details>
+  <small id="status28" role="status"></small><button type="button" id="print28" class="primary26" disabled>Cetak semua di daftar</button>`;
   const get=id=>box.querySelector('#'+id),input=get('codes28'),preview=get('preview28'),send=get('print28'),status=get('status28');
   const paint=()=>{
    const {codes,invalid,duplicates}=parseBin28(input.value);
@@ -16527,15 +16679,16 @@ const tools26=(()=>{
    preview.innerHTML=send.disabled?'':codes.slice(0,3).map(c=>'<div class="bar26">'+H.barcode(c)+'<strong>'+esc(c)+'</strong></div>').join('');
    status.textContent=invalid?'Periksa kode “'+invalid.slice(0,32)+'”. Gunakan maksimal 64 karakter ASCII per baris.':!codes.length?'Ketik nomor bin untuk menampilkan barcode.':codes.length+' bin unik'+(duplicates?' · '+duplicates+' duplikat dilewati':'')+(codes.length>3?' · 3 contoh ditampilkan':'');
   };
-  input.oninput=paint;
+  wireBins28(box,get,input,paint);input.oninput=()=>{paint();box.resetPick()};
   box.addCodes=arr=>{
    const list=[...new Set([...parseBin28(input.value).codes,...arr])];
-   input.value=list.join('\n');paint();box.scrollIntoView({block:'start'});input.focus({preventScroll:true});
+   input.value=list.join('\n');paint();box.resetPick();input.scrollIntoView({block:'center'});
   };
-  get('clear28').onclick=()=>{input.value='';paint();input.focus()};
-  send.onclick=()=>{
-   paint();if(send.disabled||!get('copies28').reportValidity())return;
-   const {codes}=parseBin28(input.value),[w,h]=get('size28').value.split('x').map(Number),a4=get('paper28').value==='a4';
+  get('clear28').onclick=()=>{input.value='';paint();box.resetPick();input.focus()};
+  send.onclick=()=>box.printSelected(parseBin28(input.value).codes);
+  box.printSelected=codes=>{
+   paint();if(!codes.length||send.disabled||!get('copies28').reportValidity())return;
+   const [w,h]=get('size28').value.split('x').map(Number),a4=get('paper28').value==='a4';
    const out=sheets27(codes,w,h,a4,Number(get('copies28').value));
    showLabels28(out,w,h,a4,status);
   };
@@ -16557,7 +16710,7 @@ const tools26=(()=>{
    '<label>Qty<select data-f26="qty">'+[['positive','Ada stok'],['','Semua Qty'],['one','1 pcs'],['many','Lebih dari 1'],['zero','0 pcs'],['unknown','Perlu cek']].map(x=>option(x[0],x[1],filters.qty)).join('')+'</select></label>'+
    '<label class="all26">Cari SKU, produk, bin<input data-search26 value="'+esc(filters.search||'')+'" placeholder="Masukkan SKU / nama artikel"></label></div>'+
    '<div class="line26"><label class="check26"><input type="checkbox" id="hideQty26" '+(filters.hide?'checked':'')+'> Sembunyikan Qty (Blind)</label><button id="reset26" type="button">Reset filter</button></div>'+
-   '<div id="stats26" class="metrics26"></div><div class="filter26"><label>Kertas<select id="paper27"><option value="label">Label satuan</option><option value="a4">A4</option></select></label><label>Ukuran label<select id="size27"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label><label class="all26">Salinan per bin<input type="number" id="copies27" min="1" max="50" step="1" value="1" required inputmode="numeric"></label></div><button type="button" class="primary26" id="printBins27" disabled>Cetak sesuai filter</button><button id="filter28" type="button" disabled>Salin hasil filter ke editor</button><small id="printHint27"></small><p id="message26" role="status" class="meta26"></p></div><div id="result26" class="list26"></div><dialog class="zoom26" id="modal26"></dialog>';
+   '<div id="stats26" class="metrics26"></div><div class="filter26"><label>Kertas<select id="paper27"><option value="label">Label satuan</option><option value="a4">A4</option></select></label><label>Ukuran label<select id="size27"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label><label class="all26">Salinan per bin<input type="number" id="copies27" min="1" max="50" step="1" value="1" required inputmode="numeric"></label></div><button type="button" class="primary26" id="printBins27" disabled>Cetak sesuai filter</button><button type="button" id="global28" disabled>Cetak global</button><small>Global mencakup seluruh bin Inventory, termasuk Qty nol, tanpa filter.</small><button id="filter28" type="button" disabled>Salin hasil filter ke editor</button><small id="printHint27"></small><p id="message26" role="status" class="meta26"></p></div><div id="result26" class="list26"></div><dialog class="zoom26" id="modal26"></dialog>';
   wrap.firstElementChild.after(editor28());
   populate();
   el('#refresh26').onclick=refreshStock;
@@ -16624,7 +16777,23 @@ const tools26=(()=>{
   '<div class="panel26"><h3>Daily Closing</h3><p class="meta26">Snapshot dokumen tanggal transaksi. Tidak mengunci transaksi atau menyesuaikan Inventory.</p><label>Tanggal<input id="closingDate26" type="date" max="'+today+'" value="'+closingDate+'"></label><button id="closingLoad26" type="button">Periksa ringkasan</button><div id="closing26"></div><p id="message26" role="status" class="meta26"></p></div>';
   el('#reportFrom26').onchange=e=>{reportFrom=e.target.value||today;reportTo=reportTo<reportFrom?reportFrom:reportTo;reportLimit=20;renderReport()};
   el('#reportTo26').onchange=e=>{reportTo=e.target.value||today;reportFrom=reportFrom>reportTo?reportTo:reportFrom;reportLimit=20;renderReport()};
-  el('#printReport26').onclick=()=>{if(!state.ready||state.error)return alert('Muat data dashboard dahulu.');H.openPrint('Laporan operasional','<h1>Laporan Operasional · Site 2310</h1><p>Periode '+esc(reportFrom)+' s.d. '+esc(reportTo)+'</p>'+reportTable(rows)+'<h2>Pending (umur transaksi)</h2><table><thead><tr><th>Dokumen</th><th>Tanggal</th><th>Site</th><th>SKU / DN</th><th>Qty</th><th>Umur</th></tr></thead><tbody>'+age.map(({r,age})=>'<tr><td>'+esc(r.k<2?transferCode(r):r.k===2?ops.orderCode(r):r.ref)+'</td><td>'+esc(r.day)+'</td><td>'+esc(r.site)+'</td><td>'+esc(r.ref)+'</td><td>'+fmt(r.qty)+'</td><td>'+age+' hari</td></tr>').join('')+'</tbody></table>')};
+  el('#printReport26').onclick=()=>{
+   if(!state.ready||state.error)return alert('Muat data dashboard dahulu.');
+   const pending=new Map(age.map(x=>[x.r,x.age]));
+   const clean=v=>['','-','N/A','BELUM ADA','BELUM DIISI'].includes(String(v??'').trim().toUpperCase())?'':String(v).trim();
+   const detail=[...age.map(x=>x.r),...rows.filter(r=>!pending.has(r))].map(r=>{
+    const a=r.source,ea=r.k===0&&window.EmosEA.is(a.kebutuhan),batal=a.status==='BATAL',sto=r.k<2&&!ea;
+    const doc=r.k<2?transferCode(r):r.k===2?ops.orderCode(r):'DN '+r.ref;
+    const site=[a.kodeSite,r.site].filter(Boolean).join(' · '),route=r.k===0?'2310 → '+site:r.k===1?site+' → 2310':site;
+    const first=sto?(clean(a.noSto)||(batal?'—':'Menunggu STO')):ea?clean(a.noSto)||'—':'—';
+    const second=r.k===0?clean(a.noManifest):r.k===1?clean(a.inbound):'';
+    return '<tr><td>'+esc(doc)+'<small>'+esc(catNames[r.k])+'</small></td><td class="code">'+esc(H.date28(r.day))+'</td><td>'+esc(route)+'</td><td>'+esc(first)+(ea?'<small>Order EA</small>':'')+'</td><td>'+esc(second||'—')+'</td><td><b class="code">'+esc(r.ref)+'</b><small>'+esc(r.article)+'</small></td><td class="num">'+fmt(r.qty)+'</td><td>'+esc(ops.status(r))+'</td><td class="num">'+(pending.has(r)?pending.get(r)+' hari':'—')+'</td></tr>';
+   }).join('');
+   H.openPrint('Operasional-2310-'+reportFrom+'-'+reportTo,
+    '<div class="mast"><div><strong>EMOS · Meruya 2310</strong><h1>Laporan Operasional</h1><p>'+esc(H.date28(reportFrom))+' – '+esc(H.date28(reportTo))+'</p></div><div><b>'+live.length+' baris aktif dan selesai</b><small>'+age.length+' pending · '+late.length+' berumur ≥ 3 hari</small></div></div>'+
+    '<h2>Ringkasan periode</h2>'+reportTable(rows)+'<h2>Rincian transaksi</h2><p class="note">Pending terlama ditampilkan lebih dahulu. Umur dihitung sampai '+esc(H.date28(today))+' WIB.</p>'+
+    (detail?'<table class="report detail"><thead><tr><th>Dokumen</th><th>Tanggal</th><th>Asal → Tujuan / Site</th><th>No. STO / EA</th><th>Manifest / Inbound</th><th>SKU / DN · Artikel</th><th>Qty</th><th>Status</th><th>Umur</th></tr></thead><tbody>'+detail+'</tbody></table>':'<p>Tidak ada transaksi pada periode ini.</p>'),null,'report');
+  };
   if(el('#moreAge26'))el('#moreAge26').onclick=()=>{reportLimit+=20;renderReport()};
   el('#closingDate26').onchange=e=>{closingDate=e.target.value||today;closing=null;renderReport()};
   el('#closingLoad26').onclick=()=>loadClosing('baca');
@@ -16708,6 +16877,7 @@ const tools26=(()=>{
  wrap.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!valid())return;
   if(b.dataset.edit28){editor28().addCodes([b.dataset.edit28]);return}
+  if(b.id==='global28'){printBin27(null,true);return}
   if(b.id==='filter28'){editor28().addCodes(bins27(filteredStock()).codes);return}
   if(b.id==='printBins27'||b.dataset.bin27){printBin27(b.dataset.bin27);return}
   if(b.dataset.bzoom)zoom(b.dataset.bzoom,b.dataset.ztype);
@@ -18730,7 +18900,7 @@ window.EmosEAForm14=eaForm14;
       ['box','Jumlah barang',receiptNumber(total)+' pcs'],
       (tab===0 || !payload.noSto || payload.noSto==='-') && ['truck','Ekspedisi',payload.ekspedisi]
     ],tab,'Berhasil disimpan!',tab===0&&!isEA&&!window.Meruya.siteMode&&/^2310\d{6,12}$/.test(payload.noSto||'')?{
-      info:{sto:payload.noSto,out:nomorTransfer,site:payload.kodeSite,store:payload.namaSite,day:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})},
+      info:{ma:payload.noManifest,sto:payload.noSto,out:nomorTransfer,site:payload.kodeSite,store:payload.namaSite,day:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})},
       items:payload.items.map(x=>({sku:x.noSku,name:x.skuName,qty:x.qty,harga:x.harga}))
     }:null);
   }
