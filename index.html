@@ -122,7 +122,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.28.6 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
+  <meta name="emos-display" content="14T.28.7 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -5795,7 +5795,7 @@ dialog .actions .btn{min-height:44px}
 </style>
 <section id="in20" aria-label="Impor penerimaan STO" hidden>
  <header class="inTop20">
-  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.28.6</span></div>
+  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.28.7</span></div>
   <h2>Impor Retur In</h2>
   <p>Pilih Inbound All Detail untuk site 2310. Setujui hasilnya untuk membuat kartu IN. Hanya Inbound Type STO yang diproses.</p>
   <label class="inFile20"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Impor Excel Inbound STO<input type="file" id="file20" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Impor Excel Inbound STO"></label>
@@ -5838,7 +5838,7 @@ dialog .actions .btn{min-height:44px}
 <section id="local18" hidden aria-label="Retur Out lokal">
  <div id="edit18">
   <div class="top18">
-   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.28.6</small></div>
+   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.28.7</small></div>
    <h2>Impor Retur Out</h2>
    <p>Setujui STO dari Excel untuk membuat kartu OUT. Stok berkurang saat kamu mengonfirmasi barang keluar.</p>
    <div class="actions18">
@@ -9541,7 +9541,7 @@ window.EmosResi14L=(()=>{
   return {tag,refreshSite};
 })();
 </script>
-<script>/* EMOS 14T.28.6 - helpers without external services or browser extensions. */
+<script>/* EMOS 14T.28.7 - helpers without external services or browser extensions. */
 window.Emos26=(()=>{
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14389,7 +14389,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.28.6</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.28.7</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
@@ -15587,7 +15587,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         </button><input hidden type="file" id="csv" accept="${tableFormats.map(x=>'.'+x).join(',')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,text/plain,application/json,application/xml,text/html">
         ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Tandai hanya retur yang sudah keluar dan tercakup dalam file.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
         ${k==='inventory'?'<p class="foot">Permintaan tanpa alokasi tetap pending saat stok 0. Buka Transfer Management untuk memprosesnya.</p>':''}
-        <p class="foot">EMOS 14T.28.6 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
+        <p class="foot">EMOS 14T.28.7 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
     }
     function posted(r){
       if(!r?.pilihan?.length)return '';
@@ -16533,7 +16533,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     return {mount,leave};
   })();
 
-// EMOS 14T.28.6 | tools inside existing authenticated operator dashboard.
+// EMOS 14T.28.7 | tools inside existing authenticated operator dashboard.
 const tools26=(()=>{
  const H=window.Emos26,esc=H.esc,fmt=H.fmt;
  const wrap=document.createElement('section');wrap.className='tools26';
@@ -16579,7 +16579,14 @@ const tools26=(()=>{
  .tools26 .mark26{border:1px solid #eac99a;border-radius:10px;background:#fff9ec;padding:10px;display:grid;gap:8px}
  .tools26 .zoom26{border:0;border-radius:15px;width:min(96vw,660px);max-height:95dvh;padding:20px;color:#10223b;background:#fff;box-shadow:0 20px 80px #12234455}
  .tools26 .zoom26::backdrop{background:#0d234bbb}.tools26 .zoom26 svg{width:100%;height:auto;max-height:38vh}
- .tools26 .zoom26 .bar26{margin-top:16px}.tools26 .zoom26 .bar26 strong{font-size:clamp(20px,5vw,34px)}
+ .tools26 .zoomInfo287{display:flex;align-items:center;gap:12px;margin-top:14px;line-height:1.35}
+ .tools26 .zoomInfo287>div{flex:1;min-width:0;overflow-wrap:anywhere}
+ .tools26 .zoomInfo287 strong{display:block;font-size:clamp(16px,4vw,20px);font-weight:750}
+ .tools26 .zoomInfo287 b{background:#ddf3e9;color:#075e4d;border-radius:10px;padding:6px 12px;min-width:60px;text-align:center;font-size:21px;overflow-wrap:anywhere;max-width:45%}
+ .tools26 .zoomInfo287 b small{display:block;color:inherit;font-size:12px}
+ .tools26 .zoom26 .bar26{margin:14px 0}
+ @media(max-width:400px){.tools26 .zoom26{padding:14px}.tools26 .zoom26 .pager26 button{padding-inline:9px}}
+ .tools26 .zoom26 .bar26 strong{font-size:clamp(20px,5vw,34px)}
  .dash26{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
  .dash26 button{display:flex;gap:9px;align-items:center;justify-content:flex-start;text-align:left;border:1px solid #d2dfef;border-radius:13px;padding:14px;background:white;color:#164384;font-weight:650;min-height:60px}
  @media(max-width:540px){.tools26 .panel26{padding:13px}.tools26 .metric26{padding:10px 7px}.tools26 .metric26 b{font-size:21px}.tools26 .hero26{padding:18px}.dash26{grid-template-columns:1fr}.dash26 button{min-height:47px}.tools26 .bar26 svg{height:105px}}
@@ -16591,7 +16598,7 @@ const tools26=(()=>{
  const el=s=>wrap.querySelector(s),allowed=()=>!window.Meruya.siteMode&&currentCode==='2310'&&['blind26','label29','report26','manifest26'].includes(state.page);
  const valid=()=>allowed()&&state.page===which&&wrap.isConnected;
  const option=(value,title,selected)=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(title)+'</option>';
- const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.28.6 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
+ const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.28.7 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
  const metric=(label,val)=>'<div class="metric26"><small>'+esc(label)+'</small><b>'+esc(val)+'</b></div>';
  const msg=s=>{const x=el('#message26');if(x)x.textContent=s||''};
  const stamp=v=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Belum tersedia'};
@@ -16612,7 +16619,9 @@ const tools26=(()=>{
   return [...new Set(stock.filter(r=>before.every(b=>!filters[b]||String(r[b]||'')===filters[b])).map(r=>String(r[k]||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
  }
  function fixFilters(start){for(const k of hierarchy.slice(start)){if(filters[k]&&!optionsFor(k).includes(filters[k]))filters[k]=''}}
- function bar(code,type){return '<button type="button" class="bar26" data-bzoom="'+esc(code)+'" data-ztype="'+type+'"><small>'+type+' · Ketuk untuk perbesar</small>'+H.barcode(code)+'<strong>'+esc(code)+'</strong></button>'}
+ function bar(code,type,info={}){
+  const idx=code?zoomCodes.push({code,type,...info})-1:-1;
+  return '<button type="button" data-zidx="'+idx+'" class="bar26" data-bzoom="'+esc(code)+'" data-ztype="'+type+'"><small>'+type+' · Ketuk untuk perbesar</small>'+H.barcode(code)+'<strong>'+esc(code)+'</strong></button>'}
  function bins27(rows){
   const all=[...new Set(rows.map(x=>String(x.bin??'').trim()))];
   const codes=all.filter(c=>c&&H.code128(c));
@@ -16666,6 +16675,7 @@ const tools26=(()=>{
   el('#result26').innerHTML='<div class="panel26"><h3>'+fmt(batch.codes.length)+' bin sesuai filter</h3>'+batch.codes.slice(0,60).map(c=>'<div class="line26"><b>'+esc(c)+'</b><div><button type="button" data-edit28="'+esc(c)+'">Edit</button> <button type="button" data-bin27="'+esc(c)+'">Cetak</button></div></div>').join('')+(batch.codes.length>60?'<small>60 bin pertama ditampilkan. Gunakan pencarian untuk kode lain. Cetak sesuai filter mencakup semuanya.</small>':'')+'</div>';
   return;
   }
+  zoomCodes=[];
   const hide=filters.hide,stats=el('#stats26');
   stats.innerHTML=metric('Total SKU',fmt(new Set(r.map(x=>x.sku).filter(Boolean)).size))+metric('Total Qty',hide?'•••':unknown.length?'Perlu cek':fmt(ok.reduce((n,x)=>n+val(x),0)))+metric('Total Generic',fmt(new Set(r.map(x=>x.generic).filter(Boolean)).size));
   const gaps=r.filter(x=>!x.generic).length;
@@ -16676,17 +16686,19 @@ const tools26=(()=>{
     for(const x of items)dups.set(x.sku,(dups.get(x.sku)||0)+1);
     return '<div class="panel26"><div class="line26"><h3>'+esc(first.bin||'Bin kosong')+'</h3><span class="chip26">'+esc(first.zone||'Zona belum diketahui')+'</span></div>'+
     (first.bin?bar(first.bin,'Barcode bin'):'<p class="warning26">Kode bin kosong. Periksa Inventory.</p>')+
-    items.map(x=>'<section class="sku26"><div class="line26"><div style="flex:1;min-width:0"><h3>'+esc(x.nama||'Nama belum tersedia')+'</h3><small>'+esc([x.mc2,x.mc3,x.mc4].filter(Boolean).join(' / ')||'MC belum tersedia')+'</small></div>'+
-    (!hide?'<b class="qty26"><small>Qty</small>'+((good(x)&&dups.get(x.sku)===1)?fmt(val(x)):'—')+'</b>':'')+'</div>'+
+    items.map(x=>{
+    const nama=x.nama||'Nama belum tersedia',qty=hide?null:good(x)&&dups.get(x.sku)===1?fmt(val(x)):'—';
+    return '<section class="sku26"><div class="line26"><div style="flex:1;min-width:0"><h3>'+esc(x.nama||'Nama belum tersedia')+'</h3><small>'+esc([x.mc2,x.mc3,x.mc4].filter(Boolean).join(' / ')||'MC belum tersedia')+'</small></div>'+
+    (!hide?'<b class="qty26"><small>Qty</small>'+qty+'</b>':'')+'</div>'+
     (dups.get(x.sku)>1?'<p class="warning26">SKU berulang di bin. Periksa sumber sebelum menghitung.</p>':'')+
-    bar(x.sku,'Barcode SKU')+
+    bar(x.sku,'Barcode SKU',{nama,qty,bin:x.bin})+
     (sx(x)&&!stockMeta.local?'<div class="mark26"><b>Catatan varian SX-FL</b>'+
       (x.note?'<p>'+esc(x.note.stale?'Perlu verifikasi ulang setelah perubahan Inventory.':'Varian fisik tercatat')+' · '+esc(x.note.aktual)+(!hide?' × '+fmt(x.note.qty):'')+'</p><small>'+esc(x.note.catatan||'')+'</small>':'<small>Jika fisik berbeda warna/ukuran, catat SKU aktual tanpa mengubah stok.</small>')+
-      '<button type="button" data-note26="'+esc(x.id)+'">'+(x.note?'Periksa / edit catatan':'Catat varian fisik')+'</button></div>':'')+'</section>').join('')+'</div>';
+      '<button type="button" data-note26="'+esc(x.id)+'">'+(x.note?'Periksa / edit catatan':'Catat varian fisik')+'</button></div>':'')+'</section>'}).join('')+'</div>';
    }).join('')+
    (!all.length?'<div class="panel26"><p>Tidak ada SKU/bin sesuai filter.</p></div>':'')+
    '<div class="pager26"><button data-page26="-1" type="button" '+(page===0?'disabled':'')+'>Kembali</button><small>'+(page+1)+' / '+max+'</small><button data-page26="1" type="button" '+(page+1===max?'disabled':'')+'>Lanjut</button></div>';
-  zoomCodes=all.slice(page*4,page*4+4).flatMap(items=>[{code:items[0].bin,type:'Barcode bin'},...items.map(x=>({code:x.sku,type:'Barcode SKU'}))]).filter(x=>x.code);
+
  }
  function parseBin28(text){
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -16897,12 +16909,16 @@ const tools26=(()=>{
    stock=data.rows.map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,hierarchy.includes(k)||['sku','generic'].includes(k)?String(v??'').trim():v])));stockMeta=data;page=0;fixFilters(0);renderBlind();
   }catch(e){if(valid()&&t===epoch){stock=[];stockMeta=null;renderBlind();msg((e.message||'Inventory gagal dimuat.')+' Alternatif: buka Inventory lokal (.xlsx).')}}finally{if(t===epoch){busy=false;if(el('#refresh26'))el('#refresh26').disabled=false}}
  }
- function zoom(code,type){
+ function zoom(idx){
   const d=el('#modal26');if(!d)return;
-  zoomIdx=zoomCodes.findIndex(x=>x.code===code&&x.type===type);
+  if(!zoomCodes[idx])return;
+  const list=zoomCodes;
+  zoomIdx=idx;
   function paint(){
-   const x=zoomCodes[zoomIdx]||{code,type};
-   d.innerHTML='<div class="top26"><h3>'+esc(x.type)+'</h3><button type="button" data-close26>Tutup</button></div><div class="bar26">'+H.barcode(x.code)+'<strong>'+esc(x.code)+'</strong></div><div class="pager26"><button type="button" data-zstep26="-1" '+(zoomIdx<=0?'disabled':'')+'>Sebelumnya</button><button type="button" data-zstep26="1" '+(zoomIdx<0||zoomIdx>=zoomCodes.length-1?'disabled':'')+'>Berikutnya</button></div>';
+   const x=list[zoomIdx];
+   const info=x.type==='Barcode SKU'?'<div class="zoomInfo287" aria-live="polite" aria-atomic="true"><div><strong>'+esc(x.nama)+'</strong><small>Bin '+esc(x.bin||'—')+'</small></div>'+
+    (x.qty===null||filters.hide?'':'<b><small>Qty</small>'+esc(x.qty)+'</b>')+'</div>':'';
+   d.innerHTML='<div class="top26"><h3>'+esc(x.type)+'</h3><button type="button" data-close26>Tutup</button></div>'+info+'<div class="bar26">'+H.barcode(x.code)+'<strong>'+esc(x.code)+'</strong></div><div class="pager26"><button type="button" data-zstep26="-1" '+(zoomIdx<=0?'disabled':'')+'>Sebelumnya</button><button type="button" data-zstep26="1" '+(zoomIdx<0||zoomIdx>=list.length-1?'disabled':'')+'>Berikutnya</button></div>';
    d.querySelector('[data-close26]').onclick=()=>d.close();
    d.querySelectorAll('[data-zstep26]').forEach(b=>b.onclick=()=>{zoomIdx+=Number(b.dataset.zstep26);paint()});
   }
@@ -17099,7 +17115,7 @@ const tools26=(()=>{
   if(b.id==='global28'){printBin27(null,true);return}
   if(b.id==='filter28'){editor28().addCodes(bins27(filteredStock()).codes);return}
   if(b.id==='printBins27'||b.dataset.bin27){printBin27(b.dataset.bin27);return}
-  if(b.dataset.bzoom)zoom(b.dataset.bzoom,b.dataset.ztype);
+  if(b.dataset.bzoom)zoom(Number(b.dataset.zidx));
   if('page26'in b.dataset){page=Math.max(0,page+Number(b.dataset.page26));stockResult()}
   if(b.dataset.note26)note(b.dataset.note26);
   if(b.dataset.copy26)navigator.clipboard.writeText(b.dataset.copy26).then(()=>msg('Nomor manifest disalin.')).catch(()=>msg('Tidak bisa menyalin. Tekan lama nomor manifest.'));
