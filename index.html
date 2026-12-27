@@ -29,7 +29,7 @@
  }};
 })();
 </script>
-  <meta name="emos-display" content="14T.27 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
+  <meta name="emos-display" content="14T.27.1 · Cetak Barcode Bin, Daily Closing &amp; Laporan">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -3985,7 +3985,7 @@ window.Meruya = (() => {
     const rpc=kind==='blind'?'emos_blind_14t26':kind==='varian'?'emos_varian_14t26':kind==='closing'?'emos_closing_14t26':null;
     if(!rpc)throw Error('Operasi tidak tersedia.');
     const r=await client.rpc(rpc,kind==='blind'?{}:{p_aksi:aksi,p_data:data});
-    if(['42883','PGRST202'].includes(r.error?.code))throw Error('Pasang SQL EMOS 14T.26 setelah 14T.25.');
+    if(['42883','PGRST202'].includes(r.error?.code))throw Error('Filter Inventory memerlukan SQL 14T.26 setelah 14T.25. Cetak bin manual tetap bisa digunakan.');
     if(r.error)throw Error(r.error.message||'Data belum terverifikasi.');
     return r.data;
   }
@@ -4421,7 +4421,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         <label for="key14r">Password</label>
         <input type="password" id="key14r" placeholder="Masukkan password" autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="hint14r" disabled>
         <label class="show14t"><input id="show14t" type="checkbox"> Tampilkan password</label>
-        <small id="hint14r">14T.27 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
+        <small id="hint14r">14T.27.1 · Sesi maksimal 8 jam. Gunakan nama sebelum @ pada email akun resmi atau email lengkap. Tidak perlu ID perangkat.</small>
       </div>
       <button type="submit" aria-live="polite" disabled>Masuk</button>
       <button type="button" class="access-link" id="site4a">Masuk Dashboard 2310</button>
@@ -5703,7 +5703,7 @@ dialog .actions .btn{min-height:44px}
 </style>
 <section id="in20" aria-label="Impor penerimaan STO" hidden>
  <header class="inTop20">
-  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.27</span></div>
+  <div class="inLine20"><span class="inBadge20"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6l8-4 8 4v12l-8 4-8-4zM4 6l8 4 8-4m-8 4v12M8 4l8 4v4"/></svg>Inbound Type · STO</span><span>EMOS 14T.27.1</span></div>
   <h2>Impor Retur In</h2>
   <p>Pilih Inbound All Detail untuk site 2310. Setujui hasilnya untuk membuat kartu IN. Hanya Inbound Type STO yang diproses.</p>
   <label class="inFile20"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M10 9v12"/></svg>Impor Excel Inbound STO<input type="file" id="file20" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Impor Excel Inbound STO"></label>
@@ -5746,7 +5746,7 @@ dialog .actions .btn{min-height:44px}
 <section id="local18" hidden aria-label="Retur Out lokal">
  <div id="edit18">
   <div class="top18">
-   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.27</small></div>
+   <div class="line18"><span class="mark18"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>Di perangkat ini</span><small>EMOS 14T.27.1</small></div>
    <h2>Impor Retur Out</h2>
    <p>Setujui STO dari Excel untuk membuat kartu OUT. Stok berkurang saat kamu mengonfirmasi barang keluar.</p>
    <div class="actions18">
@@ -9449,7 +9449,7 @@ window.EmosResi14L=(()=>{
   return {tag,refreshSite};
 })();
 </script>
-<script>/* EMOS 14T.27 - helpers without external services or browser extensions. */
+<script>/* EMOS 14T.27.1 - helpers without external services or browser extensions. */
 window.Emos26=(()=>{
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14211,7 +14211,7 @@ function review(){
         '<details><summary>Rincian dan riwayat transaksi</summary>'+
         '<p>Ukuran database seluruh site dibandingkan dengan acuan Supabase Free (1 MB = 1.000.000 byte). File di Storage terpisah. Angka dapat berbeda dari dasbor Supabase.</p>'+
         '<div class="qmonths"></div><p>Jumlah baris yang dimuat dari semua site, termasuk yang dibatalkan dan masih diproses. Bulan berjalan tidak dihitung. Pengaturan arsip tersedia di bawah.</p></details></section>'+`<section id="tools14s" aria-label="Pengaturan Dashboard 2310">
-<details><summary>Akses akun · 14T.27</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
+<details><summary>Akses akun · 14T.27.1</summary><p>Dashboard 2310 menggunakan Supabase Auth. Setiap browser masuk dengan akun resmi. Pilih Keluar setelah bekerja di perangkat bersama.</p></details>
 <details class="keys"><summary>Keamanan · Ubah password</summary>
 <p>Gunakan minimal 12 karakter termasuk huruf dan angka. Setelah perubahan, semua sesi petugas ini akan berakhir.</p>
 <form><div class="sgrid">
@@ -15409,7 +15409,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
         </button><input hidden type="file" id="csv" accept="${tableFormats.map(x=>'.'+x).join(',')},application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv,text/tab-separated-values,text/plain,application/json,application/xml,text/html">
         ${hints()}${alertBox(k==='inventory'?(info?.retur?num(info.retur)+' baris retur masih aktif. Tandai hanya retur yang sudah keluar dan tercakup dalam file.':'Gunakan sisa stok terbaru dari toko. Retur yang sudah dikonfirmasi tidak dipotong lagi.'):'Artikel yang tidak ada di file tetap disimpan.')}
         ${k==='inventory'?'<p class="foot">Permintaan tanpa alokasi tetap pending saat stok 0. Buka Transfer Management untuk memprosesnya.</p>':''}
-        <p class="foot">EMOS 14T.27 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
+        <p class="foot">EMOS 14T.27.1 · Excel bisa langsung dipilih. Stok berubah setelah konfirmasi.</p></section>`;
     }
     function posted(r){
       if(!r?.pilihan?.length)return '';
@@ -16355,7 +16355,7 @@ dialog::backdrop{background:#06205080}.band{padding:22px 20px;gap:13px}.band h2{
     return {mount,leave};
   })();
 
-// EMOS 14T.27 | tools inside existing authenticated operator dashboard.
+// EMOS 14T.27.1 | tools inside existing authenticated operator dashboard.
 const tools26=(()=>{
  const H=window.Emos26,esc=H.esc,fmt=H.fmt;
  const wrap=document.createElement('section');wrap.className='tools26';
@@ -16413,7 +16413,7 @@ const tools26=(()=>{
  const el=s=>wrap.querySelector(s),allowed=()=>!window.Meruya.siteMode&&currentCode==='2310'&&['blind26','report26','manifest26'].includes(state.page);
  const valid=()=>allowed()&&state.page===which&&wrap.isConnected;
  const option=(value,title,selected)=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(title)+'</option>';
- const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.27 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
+ const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 14T.27.1 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
  const metric=(label,val)=>'<div class="metric26"><small>'+esc(label)+'</small><b>'+esc(val)+'</b></div>';
  const msg=s=>{const x=el('#message26');if(x)x.textContent=s||''};
  const stamp=v=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Belum tersedia'};
@@ -16477,7 +16477,7 @@ const tools26=(()=>{
   for(const x of r){const key=JSON.stringify([x.zone,x.bin]);if(!group.has(key))group.set(key,[]);group.get(key).push(x)}
   const all=[...group.values()],max=Math.max(1,Math.ceil(all.length/4));page=Math.min(page,max-1);
   const batch=bins27(r),printAll=el('#printBins27');
-  printAll.disabled=!batch.codes.length;
+  el('#filter28').disabled=printAll.disabled=!batch.codes.length;
   printAll.textContent='Cetak sesuai filter · '+fmt(batch.codes.length)+' bin';
   el('#printHint27').textContent='Semua halaman hasil filter. Setiap kode bin dicetak sekali per salinan.'+(batch.skip?' Kode kosong atau tidak didukung dilewati.':'');
   const hide=filters.hide,stats=el('#stats26');
@@ -16489,7 +16489,7 @@ const tools26=(()=>{
     const first=items[0],dups=new Map();
     for(const x of items)dups.set(x.sku,(dups.get(x.sku)||0)+1);
     return '<div class="panel26"><div class="line26"><h3>'+esc(first.bin||'Bin kosong')+'</h3><span class="chip26">'+esc(first.zone||'Zona belum diketahui')+'</span></div>'+
-    (first.bin?bar(first.bin,'Barcode bin')+(H.code128(first.bin)?'<button type="button" data-bin27="'+esc(first.bin)+'">Cetak bin ini</button>':''):'<p class="warning26">Kode bin kosong. Periksa Inventory.</p>')+
+    (first.bin?bar(first.bin,'Barcode bin')+(H.code128(first.bin)?'<button type="button" data-bin27="'+esc(first.bin)+'">Cetak bin ini</button><button type="button" data-edit28="'+esc(first.bin)+'">Edit untuk cetak</button>':''):'<p class="warning26">Kode bin kosong. Periksa Inventory.</p>')+
     items.map(x=>'<section class="sku26"><div class="line26"><div style="flex:1;min-width:0"><h3>'+esc(x.nama||'Nama belum tersedia')+'</h3><small>'+esc([x.mc2,x.mc3,x.mc4].filter(Boolean).join(' / ')||'MC belum tersedia')+'</small></div>'+
     (!hide?'<b class="qty26"><small>Qty</small>'+((good(x)&&dups.get(x.sku)===1)?fmt(val(x)):'—')+'</b>':'')+'</div>'+
     (dups.get(x.sku)>1?'<p class="warning26">SKU berulang di bin. Periksa sumber sebelum menghitung.</p>':'')+
@@ -16502,15 +16502,63 @@ const tools26=(()=>{
    '<div class="pager26"><button data-page26="-1" type="button" '+(page===0?'disabled':'')+'>Kembali</button><small>'+(page+1)+' / '+max+'</small><button data-page26="1" type="button" '+(page+1===max?'disabled':'')+'>Lanjut</button></div>';
   zoomCodes=all.slice(page*4,page*4+4).flatMap(items=>[{code:items[0].bin,type:'Barcode bin'},...items.map(x=>({code:x.sku,type:'Barcode SKU'}))]).filter(x=>x.code);
  }
+ function parseBin28(text){
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const invalid=lines.find(x=>!H.code128(x));
+  const codes=[...new Set(lines)];
+  return {codes,invalid,duplicates:lines.length-codes.length};
+ }
+ let manual28=null;
+ function editor28(){
+  if(manual28)return manual28;
+  const box=document.createElement('section');manual28=box;box.className='panel26';
+  box.innerHTML=`<div class="top26"><h3>Cetak bin manual</h3><button type="button" id="clear28">Kosongkan</button></div>
+  <label>Nomor bin · satu kode per baris<textarea id="codes28" rows="3" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="WA-FL-01-00&#10;SX-FL-01-00"></textarea></label>
+  <small>Edit hanya berlaku untuk label. Data Inventory tetap.</small>
+  <div id="preview28"></div><div class="filter26">
+  <label>Kertas<select id="paper28"><option value="label">Label satuan</option><option value="a4">A4</option></select></label>
+  <label>Ukuran label<select id="size28"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label>
+  <label class="all26">Salinan per bin<input type="number" id="copies28" min="1" max="50" step="1" required value="1" inputmode="numeric"></label></div>
+  <small id="status28" role="status"></small><button type="button" id="print28" class="primary26" disabled>Pratinjau &amp; cetak</button>`;
+  const get=id=>box.querySelector('#'+id),input=get('codes28'),preview=get('preview28'),send=get('print28'),status=get('status28');
+  const paint=()=>{
+   const {codes,invalid,duplicates}=parseBin28(input.value);
+   send.disabled=!codes.length||!!invalid;
+   preview.innerHTML=send.disabled?'':codes.slice(0,3).map(c=>'<div class="bar26">'+H.barcode(c)+'<strong>'+esc(c)+'</strong></div>').join('');
+   status.textContent=invalid?'Periksa kode “'+invalid.slice(0,32)+'”. Gunakan maksimal 64 karakter ASCII per baris.':!codes.length?'Ketik nomor bin untuk menampilkan barcode.':codes.length+' bin unik'+(duplicates?' · '+duplicates+' duplikat dilewati':'')+(codes.length>3?' · 3 contoh ditampilkan':'');
+  };
+  input.oninput=paint;
+  box.addCodes=arr=>{
+   const list=[...new Set([...parseBin28(input.value).codes,...arr])];
+   input.value=list.join('\n');paint();box.scrollIntoView({block:'start'});input.focus({preventScroll:true});
+  };
+  get('clear28').onclick=()=>{input.value='';paint();input.focus()};
+  send.onclick=()=>{
+   paint();if(send.disabled||!get('copies28').reportValidity())return;
+   const {codes}=parseBin28(input.value),[w,h]=get('size28').value.split('x').map(Number),a4=get('paper28').value==='a4';
+   const out=sheets27(codes,w,h,a4,Number(get('copies28').value));
+   showLabels28(out,w,h,a4,status);
+  };
+  paint();return box;
+ }
+ function showLabels28(out,w,h,a4,status){
+  const win=window.open('','_blank');
+  if(!win){status.textContent='Izinkan pop-up untuk membuka pratinjau cetak.';return}
+  win.opener=null;
+  const d=win.document;d.open();d.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Label bin</title><style>'+out.css+'</style></head><body><header><strong>'+out.count+' label · '+out.pages+' halaman</strong><small>'+(a4?'Kertas A4':'Kertas label')+' · '+w+' × '+h+' mm. Gunakan skala 100%, margin nol, matikan header dan footer.</small><button id="print">Cetak / Simpan PDF</button><button id="close">Kembali ke editor</button></header>'+out.html+'</body></html>');d.close();
+  d.getElementById('print').onclick=()=>{win.focus();win.print()};
+  d.getElementById('close').onclick=()=>win.close();
+ }
  function renderBlind(){
   const opts=[['zone','Zona'],['bin','Bin'],['mc2','MC LV2'],['mc3','MC LV3'],['mc4','MC LV4']];
-  wrap.innerHTML=head('Blind Count','Barcode Inventory · baca saja, hitung melalui Honeywell di sistem internal.')+
+  wrap.innerHTML=head('Blind Count','Ketik nomor bin untuk mencetak label atau pilih dari Inventory.')+
    '<div class="panel26"><div class="top26"><b>Inventory View</b><button id="refresh26" type="button">↻ Muat stok</button></div><small id="stamp26"></small>'+
    '<div class="filter26">'+opts.map(([k,l])=>'<label>'+l+'<select data-f26="'+k+'"></select></label>').join('')+
    '<label>Qty<select data-f26="qty">'+[['positive','Ada stok'],['','Semua Qty'],['one','1 pcs'],['many','Lebih dari 1'],['zero','0 pcs'],['unknown','Perlu cek']].map(x=>option(x[0],x[1],filters.qty)).join('')+'</select></label>'+
    '<label class="all26">Cari SKU, produk, bin<input data-search26 value="'+esc(filters.search||'')+'" placeholder="Masukkan SKU / nama artikel"></label></div>'+
    '<div class="line26"><label class="check26"><input type="checkbox" id="hideQty26" '+(filters.hide?'checked':'')+'> Sembunyikan Qty (Blind)</label><button id="reset26" type="button">Reset filter</button></div>'+
-   '<div id="stats26" class="metrics26"></div><div class="filter26"><label>Kertas<select id="paper27"><option value="label">Label satuan</option><option value="a4">A4</option></select></label><label>Ukuran label<select id="size27"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label><label class="all26">Salinan per bin<input type="number" id="copies27" min="1" max="50" step="1" value="1" required inputmode="numeric"></label></div><button type="button" class="primary26" id="printBins27" disabled>Cetak sesuai filter</button><small id="printHint27"></small><p id="message26" role="status" class="meta26"></p></div><div id="result26" class="list26"></div><dialog class="zoom26" id="modal26"></dialog>';
+   '<div id="stats26" class="metrics26"></div><div class="filter26"><label>Kertas<select id="paper27"><option value="label">Label satuan</option><option value="a4">A4</option></select></label><label>Ukuran label<select id="size27"><option value="50x30">50 × 30 mm</option><option selected value="70x40">70 × 40 mm</option><option value="100x50">100 × 50 mm</option></select></label><label class="all26">Salinan per bin<input type="number" id="copies27" min="1" max="50" step="1" value="1" required inputmode="numeric"></label></div><button type="button" class="primary26" id="printBins27" disabled>Cetak sesuai filter</button><button id="filter28" type="button" disabled>Salin hasil filter ke editor</button><small id="printHint27"></small><p id="message26" role="status" class="meta26"></p></div><div id="result26" class="list26"></div><dialog class="zoom26" id="modal26"></dialog>';
+  wrap.firstElementChild.after(editor28());
   populate();
   el('#refresh26').onclick=refreshStock;
   el('#reset26').onclick=()=>{filters={qty:'positive',hide:filters.hide};page=0;renderBlind()};
@@ -16659,6 +16707,8 @@ const tools26=(()=>{
  }
  wrap.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!valid())return;
+  if(b.dataset.edit28){editor28().addCodes([b.dataset.edit28]);return}
+  if(b.id==='filter28'){editor28().addCodes(bins27(filteredStock()).codes);return}
   if(b.id==='printBins27'||b.dataset.bin27){printBin27(b.dataset.bin27);return}
   if(b.dataset.bzoom)zoom(b.dataset.bzoom,b.dataset.ztype);
   if('page26'in b.dataset){page=Math.max(0,page+Number(b.dataset.page26));stockResult()}
@@ -16666,7 +16716,7 @@ const tools26=(()=>{
   if(b.dataset.copy26)navigator.clipboard.writeText(b.dataset.copy26).then(()=>msg('Nomor manifest disalin.')).catch(()=>msg('Tidak bisa menyalin. Tekan lama nomor manifest.'));
  });
  function leave(){
-  epoch++;busy=false;stock=[];stockMeta=null;manifest=null;monitor=[];closing=null;filters={qty:'positive',hide:false};page=0;reportLimit=20;reportFrom=reportTo=closingDate='';which='';wrap.remove();
+  epoch++;busy=false;stock=[];stockMeta=null;manifest=null;monitor=[];closing=null;filters={qty:'positive',hide:false};page=0;reportLimit=20;reportFrom=reportTo=closingDate='';which='';manual28=null;wrap.remove();
  }
  function mount(target,key){
   if(!allowed())return;
