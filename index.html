@@ -3554,8 +3554,12 @@ window.Meruya = (() => {
       [r.kebutuhan,r.keperluan,r.detail?.kebutuhan,r.detail?.keperluan].some(v=>['TUKER SIZE','TUKAR PRODUK'].includes(String(v||'').trim().toUpperCase())));
     Object.assign(data.customer.summary,{tukarSizeQty:0,tukarSizeValue:0});
     data.dibatalkan=[];
-    for(const r of await records()){
+    const [rows16,x16]=await Promise.all([records(),Promise.resolve(client.rpc('emos16_details',{})).catch(()=>({error:true}))]);
+    window.awb16=new Map();
+    for(const r of rows16){
+      if(x16?.data?.[r.requestId])r.extra16=x16.data[r.requestId];
       if(r.status==='BATAL'){data.dibatalkan.push(r);continue}
+      if(r.kategori==='returIn'&&r.nomorTransfer&&r.extra16?.tracking)window.awb16.set(r.nomorTransfer,r.extra16.tracking);
       const group=data[r.kategori],s=group.summary;
       group.records.push(r);s.totalQty+=r.qty;s.totalTrans++;
       // Qty mencakup seluruh aktivitas. Nilai tukar dicatat terpisah.
@@ -3618,7 +3622,7 @@ window.Meruya = (() => {
     }
   }
   async function save(kind,payload){
-    const {foto,video,...data}=payload;
+    const {foto,video,extra16,...data}=payload;
     const siteCode = String(data.kodeSite ?? data.site ?? '').trim();
     if (!activeSite) throw new Error('Sign in with a site code first.');
     if (!dashboardAllowed && kind !== 'retur') throw new Error('This site can only submit returns and EA requests.');
@@ -3652,7 +3656,7 @@ window.Meruya = (() => {
     }
     // Keep the same UUID on a retry with identical contents, including attachments.
     const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-    const parts=[kind,user,JSON.stringify(data)];
+    const parts=[kind,user,JSON.stringify(data)];if(extra16)parts.push(JSON.stringify(extra16));
     if(withDn)parts.push(JSON.stringify(filenames));
     for(const file of Object.values(files))if(file)parts.push(await digest(await file.arrayBuffer()));
     const signature=await digest(new TextEncoder().encode(JSON.stringify(parts)));
@@ -3664,7 +3668,7 @@ window.Meruya = (() => {
     pending.set(signature,request);
     try{sessionStorage.setItem(retryKey,request);}catch(e){}
     const complete = count => {
-      if(kind==='retur') void showPostedBins(request,data.kebutuhan);
+      if(kind==='retur'&&dashboardAllowed) void showPostedBins(request,data.kebutuhan);
       pending.delete(signature);
       try{sessionStorage.removeItem(retryKey);}catch(e){}
       return {success:true,rowsSaved:count,message:kind==='datangBarang'?'Receipt saved.':'Transaction saved.'};
@@ -3696,7 +3700,7 @@ window.Meruya = (() => {
         data[name]=path;staged.push(path);
       }
       const transfer=kind==='retur'||kind==='returIn';
-      const result=kind==='retur'
+      const result=extra16&&['customer','returIn'].includes(kind)?await client.rpc('emos16_submit',{p_request:request,p_kind:kind,p_data:data,p_info:extra16}):kind==='retur'
         ? (dashboardAllowed&&siteCode!==dashboardSite
           ? await client.rpc('emos_out_owner_14t26',{p_request:request,p_data:data})
           : await sendOut10(request,data))
@@ -3715,6 +3719,7 @@ window.Meruya = (() => {
         return {dibatalkan:true};
       }
       if(result.error){
+        if(extra16)throw Error(result.error.message+" · Check EMOS 16.0 SQL and history before retrying.");
         if(kind==='retur'&&dashboardAllowed&&siteCode!==dashboardSite&&['PGRST202','42883'].includes(result.error.code))
           throw Error('Install EMOS SQL 14T.26 before cross-site returns.');
         // A SQL rejection rolls back every line. An uncertain network response may have committed.
@@ -4085,7 +4090,7 @@ window.Meruya = (() => {
         if(panel){panel.hidden=true;panel.inert=true;}
       }
     }
-    window.EmosEAForm14?.refresh();
+    window.setup16();
     if(dashboardAllowed)gateBusy('Loading dashboard…');
     await window.meruyaPanel.setupSiteNavigation(site,dashboardAllowed);
     $('accessGate').hidden=true;
@@ -4364,7 +4369,8 @@ window.Meruya = (() => {
  if(!dashboardAllowed||!client||!owner15)throw Error('Sign in as Meruya operator')
  return unwrap(await client.rpc('emos159',{p_action:action,p_data:data}))
  }
- return {rpc159,get owner15(){return dashboardAllowed?owner15:''},get until15(){return until15},audit15,init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,resi14,tools26,get project18(){return dashboardAllowed&&akunT5Url?.url?new URL(akunT5Url.url).hostname:''},get siteMode(){return !dashboardAllowed;}};
+ async function perf16(sku){if(!client||!user||!activeSite)throw Error('Session expired');return unwrap(await client.rpc('emos16_performance',{p_sku:sku}))}
+ return {perf16,rpc159,get owner15(){return dashboardAllowed?owner15:''},get until15(){return until15},audit15,init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,resi14,tools26,get project18(){return dashboardAllowed&&akunT5Url?.url?new URL(akunT5Url.url).hostname:''},get siteMode(){return !dashboardAllowed;}};
 })();
 </script>
 <style>
@@ -4849,7 +4855,18 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
               <div role="radiogroup" id="eaTypes14" aria-labelledby="eaTitle14"></div>
               <p id="eaShopNote14" hidden></p>
             </div>
-            <!-- EMOS 12. Artikel dan stok -->
+            <section id="sto1591" hidden class="mf-section">
+<h2 class="mf-section-title">STO Details</h2>
+<style>
+#sto1591[hidden]{display:none!important}
+#sto1591 .stoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+#sto1591 label{display:block;font-size:13px;font-weight:650;color:#354663;margin-bottom:6px}
+#sto1591 :is(select,input){width:100%;min-width:0;box-sizing:border-box;border-radius:12px;border:1px solid #cbd5e1;background:white;color:#142e4f;padding:11px;font:inherit;font-size:16px;min-height:46px}
+#sto1591 .stoGrid>div{min-width:0}
+#sto1591 output{display:block;font-size:13px;color:#174782;line-height:1.6;margin-top:12px;overflow-wrap:anywhere}
+</style>
+<div class="stoGrid"><div><label for="stoType1591">STO Type</label><select id="stoType1591"><option value="">Select STO Type</option><option>Store to Store</option><option>Store to DC</option><option>Consignment</option></select></div><div><label for="stoReason1591">Reason</label><select id="stoReason1591"><option value="">Select Reason</option><option>Transfer</option><option>Other</option><option>Voucher Buy</option></select></div><div style="grid-column:1/-1"><label for="stoRemark1591">Remark</label><select id="stoRemark1591"><option value="">Select Remark</option><option>Partner request / Abnormal warehouse STO</option><option>Recall Aging</option><option>Recall Damage</option><option>Recall HO</option><option>Rolling for Customers</option><option>Rolling Non FG</option><option>Rolling Stock Event/Bazaar</option><option>Rolling Stock Opening/Closing Store</option><option>Rolling Stock Product Performance</option></select></div><div style="grid-column:1/-1"><label for="purpose16">Request Purpose *</label><select id="purpose16"><option value="">Select purpose</option><option value="Rolling for Customers">Customer Request</option><option value="Rolling Stock Event/Bazaar">Event / Bazaar</option><option value="Rolling Non FG">Non-Selling Goods</option><option value="Rolling Stock Product Performance">Product Performance</option><option value="Rolling Stock Opening/Closing Store">Store Opening / Closing</option></select></div></div>
+<output id="stoSummary1591"></output></section><!-- EMOS 12. Artikel dan stok -->
             <div class="mf-section arts12">
               <div class="mf-toolbar">
                 
@@ -4887,7 +4904,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
             <!-- BARIS 3: KEBUTUHAN, KETERANGAN, REQ BY NAME, EKSPEDISI -->
             <div id="ec9Details" class="mf-section mf-fields mf-pair">
               <div id="ec9Field">
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" id="ec9Label" for="returEkspedisi">Carrier</label>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" id="ec9Label" for="returEkspedisi">Courier *</label>
                 <select id="returEkspedisi" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white" required></select>
                 <button type="button" id="ec9Pick" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="ec9Label ec9Value" hidden></button>
                 <p id="ec9Error" role="alert" hidden>Select a carrier to save the return.</p>
@@ -4895,9 +4912,9 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
               <p id="ec9Pickup" role="status" hidden>Endless Aisle Pickup needs no carrier.</p>
               <h2 class="mf-section-title">Return details</h2>
               <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returKeterangan">Notes</label>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returKeterangan">Priority (optional)</label>
                 <select id="returKeterangan" onchange="handleKeteranganChange()" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
-                  <option value="" selected disabled>Select notes…</option>
+                  <option value="" selected disabled>Select priority…</option>
                   <option value="RETUR ANTAR TOKO">INTER-STORE RETURN</option>
                   <option value="URGENT BORONGAN">URGENT BULK ORDER</option>
                   <option value="URGEN EA">URGENT EA</option>
@@ -4905,8 +4922,8 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
                 </select>
                 <input type="text" id="returKeteranganManual" value="" placeholder="Enter notes…" class="hidden w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
               </div>
-              <div id="ec9Name">
-                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returReqByName">Requester name</label>
+              <details class="add16" id="notes16"><summary>＋ Add Notes</summary><input id="outNotes16" maxlength="120" placeholder="Additional notes"></details><div id="ec9Name">
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="returReqByName">Requester *</label>
                 <input type="text" id="returReqByName" placeholder="Enter name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
               </div>
               
@@ -4919,28 +4936,25 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 <form id="formReturIn" onsubmit="submitIncoming(event)" class="mf-form" autocomplete="off" slot="formReturIn">
 <!-- Informasi Header / Site & Dokumen -->
 <div class="mf-section mf-fields">
-<h2 class="mf-section-title">Site and documents</h2><div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inKodeSite">Source site code</label>
+<h2 class="mf-section-title">Site Information<span class="state161">Requested</span></h2><div><label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inKodeSite">Origin Site</label>
 <input type="text" id="inKodeSite" name="kodeSite" required placeholder="Enter code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="next" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
 </div>
 <div>
 <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inNamaSite">Site name</label>
 <input type="text" id="inNamaSite" name="namaSite" readonly placeholder="Auto-filled…" class="w-full px-4 py-3 rounded-xl bg-slate-200/70 border border-slate-300 text-slate-600 text-xs font-medium">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inNoSto">STO No.</label>
-<input type="text" id="inNoSto" name="noSto" placeholder="STO number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inInbound">Inbound</label>
-<input type="text" id="inInbound" name="inbound" placeholder="Inbound number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
+</div><div><label>Destination</label><input readonly value="2310 Meruya"></div><div><label for="inPurpose16">Request Purpose</label><select id="inPurpose16"><option value="">Use transfer category</option><option>Customer Request</option><option>Event / Bazaar</option><option>Non-Selling Goods</option><option>Product Performance</option><option>Store Opening / Closing</option></select></div><div><label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crKebutuhan">Transfer category</label>
+<select id="crKebutuhan" name="keperluan" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
+<option value="STOCK" selected>STOCK</option>
+<option value="BORONGAN">BULK ORDER</option>
+<option value="TUKER MODEL/SIZE">MODEL/SIZE EXCHANGE</option>
+</select>
 </div>
 </div>
 
 <!-- BARIS 2: ARTIKEL -->
 <div class="mf-section">
 <div class="mf-toolbar">
-<h2 class="mf-section-title">Items / SKUs</h2>
+<h2 class="mf-section-title">Product Details</h2>
 <button type="button" onclick="addIncomingRow(this.form)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition">+ Add item</button>
 </div>
 
@@ -4954,25 +4968,24 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 
 <!-- Kebutuhan dan pengiriman -->
 <div class="mf-section mf-fields">
-<h2 class="mf-section-title">Purpose and shipping</h2><div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crKebutuhan">Purpose</label>
-<select id="crKebutuhan" name="keperluan" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
-<option value="STOCK" selected>STOCK</option>
-<option value="BORONGAN">BULK ORDER</option>
-<option value="TUKER MODEL/SIZE">MODEL/SIZE EXCHANGE</option>
-</select>
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crEkspedisi">Carrier</label>
+<h2 class="mf-section-title">Shipping Details</h2><div>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crEkspedisi">Courier</label>
 <select id="crEkspedisi" name="ekspedisi" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
-<option value="" selected disabled>Select carrier…</option>
+<option value="" selected disabled>Select courier…</option>
 <option value="JNE">JNE</option>
 <option value="SELFSHIFT">SELFSHIFT</option>
 <option value="GOSEND">GOSEND</option>
 </select>
+</div><div>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inNoSto">STO No.</label>
+<input type="text" id="inNoSto" name="noSto" placeholder="STO number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
 </div>
 <div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crPIC">PIC</label>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="inInbound">Inbound</label>
+<input type="text" id="inInbound" name="inbound" placeholder="Inbound number" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-xs font-semibold bg-white">
+</div><div><label for="inTrack16">Tracking Number</label><input id="inTrack16" maxlength="80" placeholder="Optional"><small>Confirm in Tracking after saving.</small></div>
+<div>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crPIC">Requester</label>
 <select id="crPIC" name="pic" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
 <option value="" selected disabled>Select staff…</option>
 <option value="BAYU">BAYU</option>
@@ -4986,13 +4999,20 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 </div>
 
 <div class="mf-actions">
-<button type="submit" id="btnSubmitCustomerReturIn" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-lg transition uppercase tracking-wider">Save Return In</button>
+<button type="submit" id="btnSubmitCustomerReturIn" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-lg transition uppercase tracking-wider">Save Request</button>
 </div>
 </form>
-<form id="formCustomerOrder" onsubmit="submitIncoming(event)" class="mf-form" autocomplete="off" slot="formCustomerOrder">
+<form id="formCustomerOrder" onsubmit="submitIncoming(event)" class="mf-form" autocomplete="off" slot="formCustomerOrder"><div class="mf-section mf-fields info161"><h2 class="mf-section-title">Customer Information<span class="state161">Pending</span></h2><div>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crNamaCustomer">Customer name</label>
+<input type="text" id="crNamaCustomer" name="namaCustomer" required placeholder="Customer name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crNoCustomer">WhatsApp</label>
+<input type="tel" id="crNoCustomer" name="noCustomer" required placeholder="08xxxxxxxxxx" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
+</div></div>
 <div id="exSwitch" role="group" aria-label="Request type">
   <button type="button" data-ex-mode="order" aria-pressed="true" aria-controls="coRegular">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3L4 8zm4 1V7a4 4 0 0 1 8 0v2"/></svg>New Orders
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3L4 8zm4 1V7a4 4 0 0 1 8 0v2"/></svg>Regular / Special Order
   </button>
   <button type="button" data-ex-mode="exchange" aria-pressed="false" aria-controls="coTukar">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4 4-4-4 4-4"/></svg>Product Exchange
@@ -5044,7 +5064,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
     <p>Saving rechecks stock. Exchanges do not deduct stock or increase sales value.</p>
   </div>
 </fieldset>
-<fieldset id="coRegular" class="mf-section co-order">
+<fieldset id="coRegular" class="mf-section co-order"><div class="mf-section mf-fields"><div><label for="order16">Order Type</label><select required id="order16"><option>Regular Order</option><option>Special Order</option></select></div></div>
 
   <div class="mf-toolbar">
     <h2 class="mf-section-title">Supplier store</h2>
@@ -5068,7 +5088,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
         </div>
       </div>
       <div class="co-articles">
-        <h3>Item / SKU</h3>
+        <h3>Product Details</h3>
         <button type="button" data-add-sku onclick="addIncomingRow(this.form,this.closest('[data-co-site]'),true)">+ Add item</button>
       </div>
       <div data-incoming-rows></div>
@@ -5081,26 +5101,18 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
   </div>
 </fieldset>
 <div class="mf-section mf-fields">
-<h2 class="mf-section-title">Customer and shipping</h2>
+<h2 class="mf-section-title">Order Details</h2>
 <div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crNamaCustomer">Customer name</label>
-<input type="text" id="crNamaCustomer" name="namaCustomer" required placeholder="Customer name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="crNoCustomer">Phone number</label>
-<input type="tel" id="crNoCustomer" name="noCustomer" required placeholder="08xxxxxxxxxx" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
-</div>
-<div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coEkspedisi">Carrier</label>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coEkspedisi">Courier</label>
 <select id="coEkspedisi" name="ekspedisi" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
-<option value="" selected disabled>Select carrier…</option>
+<option value="" selected disabled>Select courier…</option>
 <option value="JNE">JNE</option>
 <option value="SELFSHIFT">SELFSHIFT</option>
 <option value="GOSEND">GOSEND</option>
 </select>
 </div>
 <div>
-<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coPIC">PIC</label>
+<label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="coPIC">Sales Assistant</label>
 <select id="coPIC" name="pic" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-xs font-semibold bg-white">
 <option value="" selected disabled>Select staff…</option>
 <option value="BAYU">BAYU</option>
@@ -5111,7 +5123,7 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
 <option value="PUTRA">PUTRA</option>
 </select>
 </div>
-<p id="exDelivery" hidden></p>
+<div><label for="fulfill16">Fulfillment Method</label><select required id="fulfill16"><option value="">Select option</option><option>Store Pickup</option><option>Home Delivery</option></select></div><details class="add16"><summary>＋ Add Notes</summary><input id="coNotes16" maxlength="200" placeholder="Additional notes"></details><p id="exDelivery" hidden></p>
 </div>
 
 <div class="mf-actions">
@@ -5184,9 +5196,9 @@ html:has(body[data-desk="on"]:not(.meruya-locked)){
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="datangEkspedisi">Carrier</label>
+        <label class="block text-xs font-bold text-slate-600 uppercase mb-2" for="datangEkspedisi">Courier</label>
         <select id="datangEkspedisi" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-xs font-semibold bg-white">
-          <option value="">Select carrier…</option>
+          <option value="">Select courier…</option>
           <option value="JKE">JKE</option>
           <option value="JNT">JNT</option>
           <option value="CITO EXPRESS">CITO EXPRESS</option>
@@ -6281,7 +6293,7 @@ const marks={
 'J&T':logo('164 76','<g fill="#e30b22" transform="skewX(-10) translate(10 0)"><text x="73" y="49" font-weight="900" font-size="64" letter-spacing="-5" text-anchor="middle">J&amp;T</text><text x="78" y="70" font-weight="700" font-size="19" letter-spacing="3" text-anchor="middle">EXPRESS</text></g>'),
 'INTERNAL':icon('truck',23),'LAINNYA':icon('box',22)
 };
-const couriers=[['JNE','JNE'],['GOSEND','GoSend'],['ANTERAJA','Anteraja'],['GRAB','Grab'],['J&T','J&T Express'],['INTERNAL','Internal'],['LAINNYA','Lainnya']];
+const couriers=[['JNE','JNE'],['GOSEND','GoSend'],['ANTERAJA','Anteraja'],['GRAB','Grab'],['J&T','J&T Express'],['INTERNAL','Internal'],['LAINNYA','Other']];
 const names=Object.fromEntries(couriers);
 let mc=0;const mark=k=>'<span aria-hidden="true" class="ec9-mark'+(['INTERNAL','LAINNYA'].includes(k)?' local':'')+'">'+marks[k].replaceAll('markGrab','markGrab'+(++mc))+'</span>';
 
@@ -6312,7 +6324,7 @@ function sync(){
  pick.disabled=select.disabled;
  const key=select.value,known=Object.hasOwn(names,key);
  pick.innerHTML=(known?mark(key):icon('truck',21))+'<span id="ec9Value"'+(key?'':' class="ec9-empty"')+'></span>'+icon('chev',18);
- $('ec9Value').textContent=known?names[key]:key||'Select carrier';
+ $('ec9Value').textContent=known?names[key]:key||'Select courier';
  for(const b of choices.children)b.setAttribute('aria-pressed',String(b.value===key));
  if(key||pickup)clearError();
 }
@@ -6350,7 +6362,7 @@ dialog{overflow:auto}
 @media(min-width:590px){dialog{margin:auto;border-radius:22px;border:1px solid var(--line)}}
 @media(max-width:370px){.couriers button{gap:10px;padding-right:11px}}
 @media(max-height:670px){.couriers{gap:4px;padding-top:8px}.couriers button{min-height:51px;padding-block:4px}.dhead{padding-block:10px}}
-</style><dialog id="choice" aria-labelledby="courierTitle"><div class="dhead"><h2 id="courierTitle">Select carrier</h2><button class="close" type="button" aria-label="Close options"></button></div>
+</style><dialog id="choice" aria-labelledby="courierTitle"><div class="dhead"><h2 id="courierTitle">Select courier</h2><button class="close" type="button" aria-label="Close options"></button></div>
 <div id="list" class="couriers"></div></dialog>
 `;
  dialog=root.querySelector('dialog');
@@ -9847,7 +9859,7 @@ window.EmosResi14L=(()=>{
       }
       this.root.appendChild(modal);
       const el=s=>modal.querySelector(s),num=el('#resi'),error=el('.error');
-      num.value=row.resi||'';
+      num.value=row.resi||window.awb16?.get(row.nomor)||'';
       const phone=addSuffix(modal,row,true);
       let busy=false;
       modal.oncancel=e=>{if(busy)e.preventDefault()};
@@ -10068,7 +10080,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     {key:'customer',title:'Orders & Exchanges',icon:'cart',color:'#5266d9',pale:'#e7eaff'},
     {key:'datangBarang',title:'Goods Receipt',icon:'truck',color:'#da5d1e',pale:'#fff0e5'}
   ];
-  const formNav=[['form-retur','box','New Return / EA'],['form-returIn','incoming','New Return In'],['form-customer','cart','Orders & Exchanges'],['form-datang','truck','New Goods Receipt']];
+  const formNav=[['form-retur','box','Stock Transfer Out'],['form-returIn','incoming','Stock Transfer In'],['form-customer','cart','Customer Order'],['form-datang','truck','New Goods Receipt']];
   const tabs=[['dashboard','home','Dashboard'],['pending','clock','Pending Monitor'],['tracking','cart','Order Tracking'],
     ...(production?[['search15','search','Smart Search'],['notice15','clock','Notifications'],['audit15','history','Activity Log'],['move159','bars','Stock Movement'],['close159','check','Daily Closing'],['backup159','database','Backup & Recovery'],['motion159','bars','Motion Settings'],['count15','check','Stock Count'],['analytics15','bars','Inventory Analytics'],['dokumen','transfer','Transfer Management'],['data','database','Data Management'],['inventory','stock14','Inventory'],['blind26','barcode26','Blind Counting'],['label29','file','Bin Labels'],['report26','bars','Reports & Daily Closing'],['manifest26','file','Manifest Center'],['display','hanger','Display Management']]:[]),
     ['activity','history','History']];
@@ -10107,7 +10119,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
   }
   const menuContent=nav('dashboard','home')+nav('search15','search')+nav('pending','clock')+nav('notice15','clock')+
     navGroup('New transactions',nav('form-retur','outgoing','Return Out / EA')+nav('form-returIn','incoming','Return In')+
-      nav('form-customer','cart','Orders & Exchanges')+nav('form-datang','truck','Goods Receipt'),true)+
+      nav('form-customer','cart','Customer Order')+nav('form-datang','truck','Goods Receipt'),true)+
     navGroup('Tracking',nav('tracking','route')+nav('dokumen','transfer')+nav('manifest26','file')+nav('activity','history','Transaction History')+nav('report26','bars')+nav('audit15','history'))+
     navGroup('Stock &amp; Data',nav('move159','bars')+nav('inventory','stock14')+nav('count15','check')+nav('analytics15','bars')+nav('blind26','barcode26')+nav('label29','file')+nav('display','hanger')+nav('data','database'))+navGroup('Workspace',nav('close159','check')+nav('backup159','database')+nav('motion159','bars'));
   const node=document.createElement('div');
@@ -10547,7 +10559,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     const when=strong(date)+small(time);
     const storeName=r.site.replace(/^eiger\s+store\s+/i,'').trim()||r.site;
     const store=strong(a.kodeSite||a.site)+small(storeName);
-    const item=k===3?strong('DN '+(a.noDn||'—'))+small('STO '+(a.noSto||'—')):'<div class="opsProduct13">'+productTag(r.ref,r.article,'mini')+'<div>'+strong(r.ref)+small(r.article)+(k===0?window.mv159(r.ref):'')+'</div></div>';
+    const item=k===3?strong('DN '+(a.noDn||'—'))+small('STO '+(a.noSto||'—')):'<div class="opsProduct13">'+productTag(r.ref,r.article,'mini')+'<div>'+strong(r.ref)+small(r.article)+(k===0?window.mv159(r.ref):a.extra16?small([a.extra16.purpose,a.extra16.fulfillment,a.extra16.tracking].filter(Boolean).join(' · ')):'')+'</div></div>';
     const qty=strong(count.format(r.qty))+'<span class="op-uom"> pcs</span>';
     const who=a.reqByName||a.reqBy||'—';
     const cust=displayValue(r,'namaCust');
@@ -12239,7 +12251,7 @@ function groupStoRows19(grid){
   const extra=(!d.kurir&&fresh)||!d.awb;
   if(!d.kurir&&fresh){
    carrier.setAttribute('aria-label','STO carrier '+d.sto);
-   for(const k of ['','JNE','J&T','GOSEND','GRAB','ANTERAJA','LAINNYA','INTERNAL'])carrier.add(new Option(k||'Select carrier',k));
+   for(const k of ['','JNE','J&T','GOSEND','GRAB','ANTERAJA','LAINNYA','INTERNAL'])carrier.add(new Option(k||'Select courier',k));
    foot.append(carrier);
   }
   if(!d.awb){
@@ -14454,6 +14466,7 @@ function review(){
           ['Original color',coDataE(r).warnaAwal],['Replacement color',coDataE(r).warnaBaru]]:[]),
         ['Ekspedisi',a.ekspedisi],['PIC',a.pic||a.yangBertugas],
         ['Putaway',a.putaway],['Package condition',a.kondisiKoli],['Kesesuaian',a.kesesuaian],['Pengirim',a.namaKurir],['No. plat',a.noPlatKendaraan],['Keterangan',a.keterangan],
+        ['Order type',a.extra16?.orderType],['Fulfillment',a.extra16?.fulfillment],['Notes',a.extra16?.notes],['Tracking at entry',a.extra16?.tracking],['Request purpose',a.extra16?.purpose],
         ['Cancellation reason',a.alasanBatal],['Stock restored',a.emosBatalUji?.akhir?.map(b=>b.bin+' +'+b.qty+' pcs').join(', ')]
       ];
       const progress=r.k===2&&!cancelled(r)?'<ol class="mx-steps">'+['Dipesan','Diproses','Siap','Selesai'].map((n,i,ls)=>
@@ -15289,7 +15302,7 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
     doc.append(custom);
     const sheet=document.createElement('dialog');
     sheet.id='ivSheet';sheet.setAttribute('aria-labelledby','ivHeading');
-    sheet.innerHTML='<div class="ivBar"><button type="button" aria-label="Close bin list" autofocus>'+icon('close',22)+'</button><h2 id="ivHeading">Item details</h2></div><div class="ivBody"></div>';
+    sheet.innerHTML='<div class="ivBar"><button type="button" aria-label="Close bin list" autofocus>'+icon('close',22)+'</button><h2 id="ivHeading">Product Details</h2></div><div class="ivBody"></div>';
     doc.append(sheet);
     const bar=$('#query'),finder=$('.finder'),compact=window.matchMedia('(max-width:760px)');
     function placeSearch(){
@@ -18127,11 +18140,11 @@ return {render,sync,reminder,ageTag}
               <button type="button" id="storeSwitch" aria-expanded="false" aria-controls="storeLogout"><span>EG</span></button>
             </div>
           </div>
-          <h1>Return Out / EA</h1><p id="storeName"></p>
+          <h1>New Request</h1><p id="storeName"></p>
         </header>
         <div id="storeTabs" role="tablist" aria-label="Return Out / EA">
           <button type="button" role="tab" id="storeInputTab" data-go="form-retur" aria-controls="operational">
-            <i>${icon('box',19)}</i><span><b>New return</b><small>Create request</small></span>
+            <i>${icon('box',19)}</i><span><b>New Request</b><small>Create request</small></span>
           </button>
           <button type="button" role="tab" id="storeTrackTab" data-go="tracking-retur" aria-controls="view">
             <i>${icon('route',19)}</i><span><b>Return Tracking</b><small>STO &amp; Manifest</small></span>
@@ -18704,7 +18717,7 @@ return {render,sync,reminder,ageTag}
             <div><label>STO No.</label><input id="historyFilterSto" type="text" placeholder="STO number" oninput="applyHistoryFilters()"></div>
             <div><label>No. SKU</label><input id="historyFilterSku" type="text" placeholder="SKU number" oninput="applyHistoryFilters()"></div>
             <div><label>Type / Purpose</label><select id="historyFilterJenis" onchange="applyHistoryFilters()"><option value="">All</option><option value="RETUR">RETURN</option><option value="EA">EA</option></select></div>
-            <div><label>Carrier</label><input id="historyFilterEkspedisi" type="text" placeholder="Carrier" oninput="applyHistoryFilters()"></div>
+            <div><label>Courier</label><input id="historyFilterEkspedisi" type="text" placeholder="Carrier" oninput="applyHistoryFilters()"></div>
           </div>
           <div class="history-filter-actions"><button type="button" class="history-clear-btn" onclick="clearHistoryFilters()">Clear</button><span id="historyFilterInfo">Showing all records</span></div>
         </div>
@@ -18912,7 +18925,7 @@ return {render,sync,reminder,ageTag}
 
     const list = ["JNE", "GOSEND", "ANTERAJA", "GRAB", "J&T", "INTERNAL", "LAINNYA"];
     select.innerHTML =
-      '<option value="" selected disabled>Select carrier…</option>' +
+      '<option value="" selected disabled>Select courier…</option>' +
       list.map(e => `<option value="${safeText(e)}">${safeText(e)}</option>`).join("");
     window.EmosCourier.sync();
   }
@@ -19119,7 +19132,7 @@ function renderDashboardReturIn(records) {
     const row=document.createElement('div');
     row.className='artikel-row';
     row.innerHTML=`<section class="detail12">
-  <div class="rowHead12"><h2 class="mf-section-title">Item details</h2>
+  <div class="rowHead12"><h2 class="mf-section-title">Product Details</h2>
     <button type="button" data-remove aria-label="Remove item" onclick="removeArtikelRow(this)">×</button>
   </div>
   <label class="skuLabel12"><span>No. SKU</span>
@@ -19271,7 +19284,12 @@ function renderDashboardReturIn(records) {
           title(result.skuName,true);window.fx152.fill(desc);
           if(cleanArticleCode(result.sku)===cleanArticleCode(sku))
             desc.innerHTML=window.EmosProducts.tag(result.sku,result.skuName,'card');
-          if(row.closest('#formRetur'))desc.insertAdjacentHTML('beforeend',window.mv159(sku));
+          if(row.closest('#formRetur')){
+ if(window.Meruya.siteMode){
+ const badge=document.createElement('span');badge.style.cssText='display:inline-block;margin:6px 0;padding:5px 10px;background:#edf2fa;color:#334966;border-radius:9px;font-weight:700;font-size:13px';badge.textContent='Checking performance…';desc.append(badge);
+ window.Meruya.perf16(sku).then(v=>{if(!isCurrent())return;badge.textContent=v||'Unclassified';let c={'Fast Moving':['#dcfae6','#07663c'],'Moving':['#deeeff','#184eb2'],'Slow Moving':['#fff2db','#935006'],'Dead Stock':['#fee7e7','#991b1b']}[v];if(c){badge.style.background=c[0];badge.style.color=c[1]}}).catch(()=>badge.textContent='Performance unavailable')
+ }else desc.insertAdjacentHTML('beforeend',window.mv159(sku))
+}
           price.value = result.harga;
         } else {
           title('SKU missing from Item Master.');window.fx152.bad(input);
@@ -19505,7 +19523,7 @@ function renderDashboardReturIn(records) {
       carrier.value=other?remoteCarrier:'SELFSHIFT';
       byId('exDelivery').hidden=false;
       byId('exDelivery').textContent=other?
-        'Select carrier for other sites. Site 2310 uses SELFSHIFT.':
+        'Select courier for other sites. Site 2310 uses SELFSHIFT.':
         'Meruya replacements use SELFSHIFT. Select another carrier only if 2310 is out of stock.';
     }
     function validate(){
@@ -19809,6 +19827,11 @@ function renderDashboardReturIn(records) {
       input.id=key+'-field-'+i;
       input.parentElement.querySelector('label').htmlFor=input.id;
     });
+    const scan16=document.createElement('button');scan16.type='button';scan16.className='scan16';scan16.textContent='Scan';
+    const code16=row.querySelector('[name="inSku[]"]');scan16.onclick=()=>window.emosScanInventory14?window.emosScanInventory14(code16):code16.focus();code16.before(scan16);
+    const unit=document.createElement('span');unit.className='unit161';unit.hidden=true;row.querySelector('.in-subtotal-formatted').after(unit);
+    const q16=row.querySelector('.in-qty'),g16=document.createElement('div');g16.className='q16';q16.before(g16);g16.append(q16);
+    for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',delta===1?'Increase quantity':'Decrease quantity');b.textContent=delta===1?'+':'−';b.onclick=()=>{q16.value=Math.max(1,(Number(q16.value)||0)+delta);q16.dispatchEvent(new Event('input',{bubbles:true}))};delta===1?g16.append(b):g16.prepend(b)}
     calculateIncomingTotal(form);
     if(focus)row.querySelector('[name="inSku[]"]').focus();
   }
@@ -19827,6 +19850,8 @@ function renderDashboardReturIn(records) {
       const data=incomingMaster.get(row);
       const qty=Number(row.querySelector('.in-qty').value);
       const out=row.querySelector('.in-subtotal-formatted');
+      const unit=row.querySelector('.unit161');
+      if(unit){unit.hidden=!data;unit.textContent=data?'Unit price · '+formatRupiah(data.price):''}
       if(!data || data.code!==row.querySelector('[name="inSku[]"]').value.trim() || !Number.isSafeInteger(qty) || qty<=0){
         out.value='—';
         complete=false;
@@ -19843,6 +19868,64 @@ function renderDashboardReturIn(records) {
   // FORM RETUR OUT
   // ==========================================
 // Pilihan kebutuhan memakai kode lama agar permintaan antar-site tetap kompatibel.
+function stoDetails1591(){
+ const $=byId,box=$('sto1591'),need=$('returKebutuhan'),form=$('formRetur'),shop=form.hasAttribute('data-shop');
+ const type=$('stoType1591'),reason=$('stoReason1591'),remark=$('stoRemark1591'),req=$('purpose16');
+ const show=['RETUR','ROLLING STOCK','STORE TO DC'].includes(need.value);
+ box.hidden=!show;
+ $('eaTitle14').textContent=shop?'Request Type':'Transaction Type';
+ box.querySelector('h2').hidden=shop;
+ for(const el of [type,reason,remark,req]){
+  const visible=show&&(el===req?shop:!shop);
+  el.parentElement.hidden=!visible;el.disabled=!visible;el.required=visible;
+ }
+ const list=$('eaTypes14').querySelectorAll('label');
+ for(const l of list){
+  const v=l.dataset.method;
+  l.hidden=shop&&['ROLLING STOCK','STORE TO DC'].includes(v);
+  l.querySelector('input').disabled=l.hidden;
+  l.querySelector('span').textContent=({'RETUR':shop?'Store to Store':'Return','ROLLING STOCK':'Rolling Stock','STORE TO DC':'Store to DC','EA DELIVER':'EA Deliver','EA PICKUP':'EA Pickup'})[v]
+ }
+ if(!shop&&show){
+ if(need.value==='STORE TO DC')type.value='Store to DC';
+ else if(type.value==='Store to DC')type.value='';
+ }
+ const note=$('returKeterangan'),manual=$('returKeteranganManual');
+ note.parentElement.hidden=shop;
+ for(const el of [note,manual]){el.required=false;el.disabled=shop||(el===manual?!['ROLLING STOCK','STORE TO DC'].includes(need.value):['ROLLING STOCK','STORE TO DC'].includes(need.value))}
+ $('notes16').hidden=shop;
+ $('returReqByName').required=true;
+ $('stoSummary1591').hidden=true;
+ $('btnSubmitRetur').textContent=shop?'Submit Request':window.EmosEA.is(need.value)?'Save EA':'Save Transfer';
+ if(!show)return '';
+ return ['STO: '+(shop?'Store to Store':type.value),'Reason: '+(shop?'Transfer':reason.value),'Remark: '+(shop?req.value:remark.value)].join(' | ');
+}
+byId('stoType1591').addEventListener('change',()=>{
+ const n=byId('returKebutuhan'),t=byId('stoType1591');
+ if(t.value==='Store to DC'||n.value==='STORE TO DC'){
+ n.value=t.value==='Store to DC'?'STORE TO DC':'RETUR';n.dispatchEvent(new Event('change',{bubbles:true}))
+ }
+});
+byId('sto1591').addEventListener('change',stoDetails1591);
+function setup16(){
+ const f=byId('formRetur'),n=byId('returKebutuhan');
+ if(f.hasAttribute('data-shop')&&!window.EmosEA.is(n.value))n.value='RETUR';
+ handleKeteranganChange()
+}
+window.setup16=setup16;
+function review16(form,payload,info){
+ const d=document.createElement('dialog');d.className='check16';
+ const add=(tag,t)=>{let el=document.createElement(tag);el.textContent=t;d.append(el);return el};
+ add('h2','Review transaction');
+ add('p',[payload.namaCustomer||payload.namaSite,payload.kodeSite,payload.reqByName||payload.pic].filter(Boolean).join(' · '));
+ for(const x of payload.items)add('div',(x.skuName||x.noSku||x.sku||'Item')+' × '+x.qty);
+ for(const v of Object.values(info||{}))if(v)add('p',v);
+ if(payload.ekspedisi&&payload.ekspedisi!=='-')add('p','Courier · '+payload.ekspedisi);
+ if(payload.reqByName)add('p','Meruya stock may be allocated when you submit.');
+ add('button','Back').onclick=()=>d.close();
+ add('button','Confirm').onclick=()=>d.close('ok');
+ document.body.append(d);d.showModal();return new Promise(resolve=>d.onclose=()=>{d.remove();resolve(d.returnValue==='ok')})
+}
 const eaForm14=(()=>{
   const form=byId('formRetur'),need=byId('returKebutuhan'),types=byId('eaTypes14'),
     first=byId('returNoSto'),second=byId('returNoManifest'),panel=first.closest('.doc12'),
@@ -19887,17 +19970,17 @@ const eaForm14=(()=>{
     const hint=byId('eaShopNote14');
     hint.hidden=!shop||!isEA;
     hint.textContent=shop&&isEA?'Team 2310 enters Order Number and Ext. Order No. View both in Return Tracking.':'';
-    details.querySelector('h2').textContent=isEA?'Endless Aisle details':'Return details';
+    details.querySelector('h2').textContent=isEA?'Endless Aisle Details':'Shipping Details';
     byId('ec9Error').textContent=isEA?'Choose a carrier for Endless Aisle Deliver.':'Select a carrier to save the return.';
     if(!submit.disabled)submit.textContent=isEA?'Save EA':'Save return';
-    form.dataset.eaMethod=k;
+    form.dataset.eaMethod=k;stoDetails1591();
   }
   form.addEventListener('reset',()=>{
     resetting=true;active='';drafts.clear();
-    queueMicrotask(()=>{resetting=false;refresh()});
+    queueMicrotask(()=>{resetting=false;setup16();byId('notes16').open=false});
   });
   refresh();
-  return Object.freeze({refresh,action:()=>ea.is(need.value)?'Save EA':'Save return'});
+  return Object.freeze({refresh,action:()=>form.hasAttribute('data-shop')?'Submit Request':ea.is(need.value)?'Save EA':'Save Transfer'});
 })();
 
 window.EmosEAForm14=eaForm14;
@@ -19939,7 +20022,7 @@ window.EmosEAForm14=eaForm14;
         ekspedisi.required = true;
       }
     }
-    window.EmosCourier.sync();
+    window.EmosCourier.sync();stoDetails1591();
   }
 
   // Setiap konfirmasi menampilkan data dari kiriman yang sudah diterima server.
@@ -20307,6 +20390,10 @@ window.EmosEAForm14=eaForm14;
 
     const btn = byId("btnSubmitRetur");
     if (btn?.disabled) return;
+    const stoText1591=stoDetails1591();
+    if(!byId('returReqByName').value.trim()){byId('returReqByName').focus();return}
+    if(!byId('formRetur').reportValidity())return;
+    if(stoText1591&&![...byId('sto1591').querySelectorAll('input,select')].every(el=>el.reportValidity()))return;
     const need=byId('returKebutuhan').value;
     if(!need){byId('eaTypes14').querySelector('input').reportValidity();return}
     const [doc1,doc2]=window.EmosEA.docs(need);
@@ -20380,6 +20467,8 @@ window.EmosEAForm14=eaForm14;
       ekspedisi: byId("returEkspedisi")?.value || "-"
     };
 
+    if(window.Meruya.siteMode)payload.keterangan=stoText1591||need;
+    else payload.keterangan=[stoText1591,payload.keterangan==='-'?'':payload.keterangan,byId('outNotes16').value.trim()].filter(Boolean).join(' | ')||need;
     if(!window.Meruya.siteMode&&payload.kodeSite!=='2310'){
       if(!isStoInboundClientMissing(payload.noManifest)){alert('Leave manifest blank. Confirm dispatch in Transfer Management.');if(btn){btn.disabled=false;btn.innerText=eaForm14.action()}return}
       if(!window.review159&&!confirm('Save Return Out from 2310 to '+payload.kodeSite+' · '+payload.namaSite+'? Total stock will not decrease. Available stock may be allocated.')){
@@ -20394,6 +20483,7 @@ window.EmosEAForm14=eaForm14;
       form10.removeAttribute('aria-busy');
       if(btn){btn.disabled=false;btn.innerText=eaForm14.action();}
     };
+    if(window.Meruya.siteMode&&!await review16(form10,payload,{purpose:byId('purpose16').disabled?need:byId('purpose16').selectedOptions[0].text})){release10();return}
     if(!window.Meruya.siteMode&&window.review159){
       try{if(!await window.review159(payload)){release10();return}}catch(err){release10();alert(err.message||'Please verify stock and retry.');return}
     }
@@ -20484,6 +20574,8 @@ window.EmosEAForm14=eaForm14;
         return;
       }
     }
+    payload.extra16=customer?{orderType:swapping?'Product Exchange':byId('order16').value,fulfillment:byId('fulfill16').value,notes:byId('coNotes16').value.trim()}:{tracking:byId('inTrack16').value.trim(),purpose:byId('inPurpose16').value||byId('crKebutuhan').selectedOptions[0].text};
+    if(!await review16(form,payload,payload.extra16))return;
     const normal = button.textContent;
     button.disabled = true;
     button.textContent = 'Saving…';
@@ -21252,5 +21344,60 @@ window.EmosEAForm14=eaForm14;
 #meruyaDesk .sxWarning26 p{margin:0 0 5px}
 #receiptPrint26{width:100%;min-height:42px;border:1px solid #b9cde9;border-radius:10px;background:#eff5ff;color:#193e85;font-weight:650;margin:10px 0}
 @media(prefers-reduced-motion:no-preference){#meruyaDesk #formRetur .stock12{animation:stock26 .24s ease-out}@keyframes stock26{from{opacity:.8;transform:translateY(3px)}to{opacity:1;transform:none}}}
+</style><style>
+#meruyaDesk #formRetur[data-shop] :is(.stock12,#hasilBinRetur,#infoBinSite,#ec9Pickup),#meruyaDesk #formRetur [hidden],#meruyaDesk #formRetur #eaTypes14 label[hidden]{display:none!important}
+#meruyaDesk #formRetur[data-shop] .artikel-row{grid-template-columns:1fr!important}
+#meruyaDesk #formRetur[data-shop] #eaTypes14{grid-template-columns:1.35fr 1fr 1fr!important}
+#meruyaDesk #formRetur[data-shop] #eaTypes14 label{grid-column:auto!important}
+#meruyaDesk #formRetur[data-shop] #eaTypes14 span{font-size:13px!important;padding-inline:3px!important}
+#meruyaDesk #formRetur #sto1591 .stoGrid{display:grid!important;gap:12px!important}
+#meruyaDesk #formRetur #sto1591:not([hidden]){display:block!important}
+#meruyaDesk #formRetur #sto1591 select{width:100%!important;display:block!important;max-width:100%;padding:10px!important;color:#122545!important;background:white!important;min-height:45px!important;border:1px solid #cbd7e8!important;border-radius:10px!important}
+#meruyaDesk .mf-form .mf-section{border-radius:18px!important;border-color:#d9e2ef!important}
+#meruyaDesk .mf-form :is(.mf-section-title,.rowHead12 h2){color:#10203b!important;font-weight:760!important;letter-spacing:-.025em}
+#meruyaDesk .mf-form .mf-actions{position:sticky!important;bottom:0;z-index:4;background:#f4f7fcf5;padding:9px 0!important}
+#meruyaDesk .mf-form .mf-actions button[type=submit]{background:#0739a9!important;color:white!important;border-radius:12px!important;min-height:49px!important}
+#meruyaDesk .mf-form .scan16{color:#073699!important;float:right;display:inline-flex!important;min-height:0!important;padding:0 3px!important;background:none!important;border:0!important;font-size:13px!important}
+#meruyaDesk .mf-form .q16{display:flex;align-items:center;border:1px solid #d0dbea;border-radius:10px;overflow:hidden}
+#meruyaDesk .mf-form .q16 button{background:#f2f6ff!important;color:#07389f!important;padding:0!important;flex:0 0 28%;font-size:18px!important;border:none!important;min-width:0!important;min-height:41px!important}
+#meruyaDesk .mf-form .q16 input{min-width:0;width:44%!important;padding:0!important;text-align:center!important;border:none!important;-moz-appearance:textfield}
+#meruyaDesk .mf-form details.add16{grid-column:1/-1;color:#073a9a;font-size:14px;font-weight:bold}
+.add16 summary{cursor:pointer;padding-block:8px}
+.check16{color:#152644;width:min(410px,92vw);max-height:80vh;overflow:auto;border:none;border-radius:20px;padding:24px;margin:auto;font:15px/1.5 Inter,system-ui}
+.check16::backdrop{background:#08193799}
+.check16 h2{font-size:22px;margin-bottom:12px;font-weight:750}
+.check16 p,.check16 div{padding:7px 0;overflow-wrap:anywhere}
+.check16 button{width:47%;border-radius:12px;padding:12px;color:#123673;background:#edf3fd;cursor:pointer;font-weight:700;margin-top:14px}
+.check16 button:last-child{background:#0739aa;color:white;margin-left:6%}
+@media(prefers-reduced-motion:no-preference){.check16[open],.add16[open] input{animation:open16 .25s ease-out}@keyframes open16{from{opacity:0;transform:translateY(10px)}}}
+#meruyaDesk .mf-form select,#meruyaDesk #formRetur #sto1591 select{appearance:auto!important;background-image:none!important;padding-right:6px!important}
+#meruyaDesk .mf-form .q16 input{font-size:15px!important;color:#112641!important;height:42px!important}#meruyaDesk #formCustomerOrder #coRegular .mf-fields{grid-template-columns:1fr!important}#meruyaDesk #formReturIn small{font-size:11px;color:#5e6c80}#meruyaDesk .mf-form #inPurpose16{font-size:13px!important}#meruyaDesk #formRetur #ec9Details #ec9Field[hidden]{display:none!important}
+</style><style>
+#meruyaDesk .mf-form .state161{float:right;display:inline-block;padding:5px 11px;border-radius:20px;color:#774800;background:#ffefc4;font:700 12px/1.3 Inter,system-ui;letter-spacing:0;margin-left:auto}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) .mf-section-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#meruyaDesk .mf-form .info161{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#meruyaDesk .mf-form .unit161{font-size:12px;line-height:1.4;color:#48607d;font-weight:550}
+#meruyaDesk .mf-form .unit161:not([hidden]){display:block;margin-top:5px}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 38px!important;gap:12px 8px!important;align-items:start!important;border-radius:16px!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in>div:nth-child(-n+2){grid-column:1/-1!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in>div:nth-child(3){grid-column:1!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in>div:nth-child(4){grid-column:2!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in>div:last-of-type{grid-column:3!important;align-self:start!important;padding-top:19px!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in .q16{display:grid!important;grid-template-columns:28% 44% 28%!important;max-width:200px;min-width:0;background:white}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in .q16 :is(input.in-qty,button){min-width:0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;padding:0!important;margin:0!important;appearance:textfield!important;text-align:center!important;font:700 17px/1.25 system-ui!important;color:#10294b!important;height:44px!important}
+.q16 input::-webkit-inner-spin-button,.q16 input::-webkit-outer-spin-button{appearance:none;margin:0}
+#meruyaDesk #formRetur #ec9Details #ec9Field{order:0}
+#meruyaDesk #formRetur #ec9Details #notes16{order:5}
+#meruyaDesk :is(#formRetur,#formCustomerOrder,#formReturIn) .mf-section{box-shadow:0 3px 12px #173b7006!important}
+#meruyaDesk #formRetur .art12:not(.hint12) emos-product{--sz:78px}
+@media(min-width:901px){
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(125px,.85fr) minmax(145px,1fr) 40px!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) :is(#coSites,#containerArtikelReturIn) .artikel-row-in>div:nth-child(n){grid-column:auto!important}
+}
+@media(max-width:480px){
+#meruyaDesk .mf-form .info161,#meruyaDesk #formCustomerOrder .mf-fields:has(#fulfill16){grid-template-columns:1fr!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) .mf-section-title{font-size:17px!important}
+#meruyaDesk :is(#formCustomerOrder,#formReturIn) .artikel-row-in .in-subtotal-formatted{font-size:13px!important;padding-inline:2px!important}
+}
 </style></body>
 </html>
