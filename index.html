@@ -17740,8 +17740,8 @@ const v15=(()=>{
  async function audit(p){
   try{
    const rows=await window.Meruya.audit15();if(!p.isConnected)return;
-   p.innerHTML='<small>100 latest changes since SQL 15.0 installation · WIB</small>'+rows.map(x=>'<div class="item15"><b>'+E(x.aksi+' · '+x.jenis+' #'+x.baris)+'</b><small>'+E(stamp(x.waktu)+' · '+x.petugas)+'</small>'+Object.entries(x.ubah).map(([k,v])=>'<div>'+E(k)+' · '+E(v[0]??'—')+' → '+E(v[1]??'—')+'</div>').join('')+'</div>').join('')+(!rows.length?'No changes.':'')
-  }catch{p.textContent='History unavailable. Check connection, session and SQL 15.0.'}
+   p.innerHTML='<small>Latest 100 Activities · WIB</small>'+rows.map(x=>'<div class="item15"><b>'+E(x.aksi+' · '+x.jenis+' #'+x.baris)+'</b><small>'+E(stamp(x.waktu)+' · '+x.petugas)+'</small>'+Object.entries(x.ubah).map(([k,v])=>'<div>'+E(k)+' · '+E(v[0]??'—')+' → '+E(v[1]??'—')+'</div>').join('')+'</div>').join('')+(!rows.length?'No changes.':'')
+  }catch{p.textContent='History unavailable. Check your connection and sign-in session, then try again.'}
  }
  function render(){
   stop();status();if(!shown()||!hub.includes(state.page))return false;
