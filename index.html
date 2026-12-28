@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><script>
+<head><script>
+(()=>{const sheets=new WeakMap();window.setMotion159=i=>{
+ window.motion159=i;try{localStorage.setItem('emos.motion159',String(i))}catch{}
+ const apply=r=>{let s=sheets.get(r);if(!s){s=document.createElement('style');(r.head||r).append(s);sheets.set(r,s)}
+ s.textContent=i?'*,*::before,*::after{animation:none!important;transition:'+(i===1?'opacity .12s':'none')+'!important;scroll-behavior:auto!important}':''
+ for(let x of r.querySelectorAll('*'))if(x.shadowRoot)apply(x)}
+ apply(document)}
+ let mode=0;try{mode=Number(localStorage.getItem('emos.motion159'))||0}catch{}window.motion159=mode
+ document.addEventListener('DOMContentLoaded',()=>window.setMotion159(mode))
+})()
+</script><meta charset="utf-8"><script>
 (()=>{
  const labels=new Map(Object.entries({"Abaikan": "Ignore", "abaikan": "ignore", "ABAIKAN": "IGNORE", "Aktif": "Active", "aktif": "active", "AKTIF": "ACTIVE", "Arsipkan": "Archive", "arsipkan": "archive", "ARSIPKAN": "ARCHIVE", "Artikel": "Item", "artikel": "item", "ARTIKEL": "ITEM", "Baru": "New", "baru": "new", "BARU": "NEW", "Batal": "Cancel", "batal": "cancel", "BATAL": "CANCELLED", "Bawaan": "Default", "bawaan": "default", "BAWAAN": "DEFAULT", "Cari": "Search", "cari": "search", "CARI": "SEARCH", "Catatan": "Notes", "catatan": "notes", "CATATAN": "NOTES", "Datang": "Incoming", "datang": "incoming", "DATANG": "INCOMING", "Diabaikan": "Ignored", "diabaikan": "ignored", "DIABAIKAN": "IGNORED", "Dialokasikan": "Allocated", "dialokasikan": "allocated", "DIALOKASIKAN": "ALLOCATED", "Diarsipkan": "Archived", "diarsipkan": "archived", "DIARSIPKAN": "ARCHIVED", "Dibatalkan": "Cancelled", "dibatalkan": "cancelled", "DIBATALKAN": "CANCELLED", "Dikembalikan": "Returned", "dikembalikan": "returned", "DIKEMBALIKAN": "RETURNED", "Dilewati": "Skipped", "dilewati": "skipped", "DILEWATI": "SKIPPED", "Diperbarui": "Updated", "diperbarui": "updated", "DIPERBARUI": "UPDATED", "Dipesan": "Ordered", "dipesan": "ordered", "DIPESAN": "ORDERED", "Diproses": "Processing", "diproses": "processing", "DIPROSES": "PROCESSING", "Disembunyikan": "Hidden", "disembunyikan": "hidden", "DISEMBUNYIKAN": "HIDDEN", "Disimpan": "Saved", "disimpan": "saved", "DISIMPAN": "SAVED", "Ditahan": "Held", "ditahan": "held", "DITAHAN": "HELD", "Diterima": "Received", "diterima": "received", "DITERIMA": "RECEIVED", "Diubah": "Edited", "diubah": "edited", "DIUBAH": "EDITED", "Dokumen": "Documents", "dokumen": "documents", "DOKUMEN": "DOCUMENTS", "Draf": "Draft", "draf": "draft", "DRAF": "DRAFT", "Ekspedisi": "Carrier", "ekspedisi": "carrier", "EKSPEDISI": "CARRIER", "Fisik": "Physical", "fisik": "physical", "FISIK": "PHYSICAL", "Foto": "Photo", "foto": "photo", "FOTO": "PHOTO", "Gudang": "Warehouse", "gudang": "warehouse", "GUDANG": "WAREHOUSE", "Hapus": "Delete", "hapus": "delete", "HAPUS": "DELETE", "Harga": "Price", "harga": "price", "HARGA": "PRICE", "Hasil": "Results", "hasil": "results", "HASIL": "RESULTS", "Informasi": "Information", "informasi": "information", "INFORMASI": "INFORMATION", "Jenis": "Type", "jenis": "type", "JENIS": "TYPE", "Jumlah": "Quantity", "jumlah": "quantity", "JUMLAH": "QUANTITY", "Kategori": "Category", "kategori": "category", "KATEGORI": "CATEGORY", "Kebutuhan": "Purpose", "kebutuhan": "purpose", "KEBUTUHAN": "PURPOSE", "Kelola": "Manage", "kelola": "manage", "KELOLA": "MANAGE", "Kelompok": "Group", "kelompok": "group", "KELOMPOK": "GROUP", "Kemarin": "Yesterday", "kemarin": "yesterday", "KEMARIN": "YESTERDAY", "Kembali": "Back", "kembali": "back", "KEMBALI": "BACK", "Keperluan": "Purpose", "keperluan": "purpose", "KEPERLUAN": "PURPOSE", "Kesesuaian": "Match", "kesesuaian": "match", "KESESUAIAN": "MATCH", "Keterangan": "Notes", "keterangan": "notes", "KETERANGAN": "NOTES", "Kirim": "Send", "kirim": "send", "KIRIM": "SEND", "Koreksi": "Correction", "koreksi": "correction", "KOREKSI": "CORRECTION", "Lainnya": "Other", "lainnya": "other", "LAINNYA": "OTHER", "Lampiran": "Attachments", "lampiran": "attachments", "LAMPIRAN": "ATTACHMENTS", "Lanjut": "Continue", "lanjut": "continue", "LANJUT": "CONTINUE", "Lengkap": "Complete", "lengkap": "complete", "LENGKAP": "COMPLETE", "Lihat": "View", "lihat": "view", "LIHAT": "VIEW", "Luring": "Offline", "luring": "offline", "LURING": "OFFLINE", "Masuk": "Sign in", "masuk": "sign in", "MASUK": "SIGN IN", "Memeriksa": "Checking", "memeriksa": "checking", "MEMERIKSA": "CHECKING", "Memuat": "Loading", "memuat": "loading", "MEMUAT": "LOADING", "Mencari": "Searching", "mencari": "searching", "MENCARI": "SEARCHING", "Menghapus": "Deleting", "menghapus": "deleting", "MENGHAPUS": "DELETING", "Menunggu": "Awaiting", "menunggu": "awaiting", "MENUNGGU": "AWAITING", "Menyimpan": "Saving", "menyimpan": "saving", "MENYIMPAN": "SAVING", "Nama": "Name", "nama": "name", "NAMA": "NAME", "Natal": "Christmas", "natal": "christmas", "NATAL": "CHRISTMAS", "Notifikasi": "Notifications", "notifikasi": "notifications", "NOTIFIKASI": "NOTIFICATIONS", "Operasional": "Operations", "operasional": "operations", "OPERASIONAL": "OPERATIONS", "Opsional": "Optional", "opsional": "optional", "OPSIONAL": "OPTIONAL", "Otomatis": "Automatic", "otomatis": "automatic", "OTOMATIS": "AUTOMATIC", "Pelacakan": "Tracking", "pelacakan": "tracking", "PELACAKAN": "TRACKING", "Pelanggan": "Customer", "pelanggan": "customer", "PELANGGAN": "CUSTOMER", "Peminta": "Requester", "peminta": "requester", "PEMINTA": "REQUESTER", "Pencarian": "Smart Search", "pencarian": "smart search", "PENCARIAN": "SMART SEARCH", "Pengirim": "Sender", "pengirim": "sender", "PENGIRIM": "SENDER", "Perbarui": "Refresh", "perbarui": "refresh", "PERBARUI": "REFRESH", "Perhatian": "Attention", "perhatian": "attention", "PERHATIAN": "ATTENTION", "Periode": "Period", "periode": "period", "PERIODE": "PERIOD", "Persiapan": "Preparation", "persiapan": "preparation", "PERSIAPAN": "PREPARATION", "Perubahan": "Changes", "perubahan": "changes", "PERUBAHAN": "CHANGES", "Pesanan": "Orders", "pesanan": "orders", "PESANAN": "ORDERS", "Pilih": "Choose", "pilih": "choose", "PILIH": "CHOOSE", "Pindai": "Scan", "pindai": "scan", "PINDAI": "SCAN", "Prioritas": "Priority", "prioritas": "priority", "PRIORITAS": "PRIORITY", "Pulihkan": "Restore", "pulihkan": "restore", "PULIHKAN": "RESTORE", "Retur": "Return", "retur": "return", "RETUR": "RETURN", "Rincian": "Details", "rincian": "details", "RINCIAN": "DETAILS", "Ringkas": "Collapse", "ringkas": "collapse", "RINGKAS": "COLLAPSE", "Riwayat": "History", "riwayat": "history", "RIWAYAT": "HISTORY", "Salin": "Copy", "salin": "copy", "SALIN": "COPY", "Sama": "Unchanged", "sama": "unchanged", "SAMA": "UNCHANGED", "Sebagian": "Partial", "sebagian": "partial", "SEBAGIAN": "PARTIAL", "Sebelumnya": "Previous", "sebelumnya": "previous", "SEBELUMNYA": "PREVIOUS", "Berikutnya": "Next", "berikutnya": "next", "BERIKUTNYA": "NEXT", "Selesai": "Completed", "selesai": "completed", "SELESAI": "COMPLETED", "Selesaikan": "Complete", "selesaikan": "complete", "SELESAIKAN": "COMPLETE", "Selisih": "Difference", "selisih": "difference", "SELISIH": "DIFFERENCE", "Sembunyikan": "Hide", "sembunyikan": "hide", "SEMBUNYIKAN": "HIDE", "Semua": "All", "semua": "all", "SEMUA": "ALL", "Siap": "Ready", "siap": "ready", "SIAP": "READY", "Tanggal": "Date", "tanggal": "date", "TANGGAL": "DATE", "Telepon": "Phone", "telepon": "phone", "TELEPON": "PHONE", "Tempel": "Paste", "tempel": "paste", "TEMPEL": "PASTE", "Tercatat": "Recorded", "tercatat": "recorded", "TERCATAT": "RECORDED", "Terdisplay": "On display", "terdisplay": "on display", "TERDISPLAY": "ON DISPLAY", "Terhubung": "Connected", "terhubung": "connected", "TERHUBUNG": "CONNECTED", "Terima": "Receive", "terima": "receive", "TERIMA": "RECEIVE", "Tersalin": "Copied", "tersalin": "copied", "TERSALIN": "COPIED", "Tersedia": "Available", "tersedia": "available", "TERSEDIA": "AVAILABLE", "Tersimpan": "Saved", "tersimpan": "saved", "TERSIMPAN": "SAVED", "Tersinkron": "Synced", "tersinkron": "synced", "TERSINKRON": "SYNCED", "Tetap": "Unchanged", "tetap": "unchanged", "TETAP": "UNCHANGED", "Tindakan": "Actions", "tindakan": "actions", "TINDAKAN": "ACTIONS", "Transaksi": "Transactions", "transaksi": "transactions", "TRANSAKSI": "TRANSACTIONS", "Tutup": "Close", "tutup": "close", "TUTUP": "CLOSE", "Ukuran": "Size", "ukuran": "size", "UKURAN": "SIZE", "Urutan": "Sort", "urutan": "sort", "URUTAN": "SORT", "Warna": "Color", "warna": "color", "WARNA": "COLOR", "Zona": "Zone", "zona": "zone", "ZONA": "ZONE", "Kosongkan": "Clear", "kosongkan": "clear", "KOSONGKAN": "CLEAR", "Sesuai": "Matched", "sesuai": "matched", "SESUAI": "MATCHED", "SOBEK": "TORN", "sobek": "torn", "RUSAK": "DAMAGED", "rusak": "damaged", "KURANG": "SHORT", "kurang": "short", "BASAH": "WET", "basah": "wet", "BORONGAN": "BULK ORDER", "borongan": "bulk order", "KEDUANYA": "BOTH", "keduanya": "both", "KELUAR": "DISPATCHED", "keluar": "dispatched", "Keluar": "Sign out", "DIHAPUS": "DELETED", "dihapus": "deleted", "Ubah": "Edit", "ubah": "edit", "UBAH": "EDIT", "Sampai": "To", "sampai": "to", "SAMPAI": "TO", "Cetak": "Print", "cetak": "print", "CETAK": "PRINT", "Kertas": "Paper", "kertas": "paper", "KERTAS": "PAPER", "Tambah": "Add", "tambah": "add", "TAMBAH": "ADD", "Simpan": "Save", "simpan": "save", "SIMPAN": "SAVE", "Buka": "Open", "buka": "open", "BUKA": "OPEN", "Isi": "Enter", "isi": "enter", "ISI": "ENTER", "Tinjau": "Review", "tinjau": "review", "TINJAU": "REVIEW", "Tidak": "No", "tidak": "no", "TIDAK": "NO", "Belum": "Missing", "belum": "missing", "BELUM": "MISSING", "Cek": "Check", "cek": "check", "CEK": "CHECK", "Hari": "Day", "hari": "day", "HARI": "DAY", "Toko": "Store", "toko": "store", "TOKO": "STORE", "Baris": "Rows", "baris": "rows", "BARIS": "ROWS", "Kolom": "Columns", "kolom": "columns", "KOLOM": "COLUMNS", "Sisa": "Remaining", "sisa": "remaining", "SISA": "REMAINING", "Pemakaian": "Usage", "pemakaian": "usage", "PEMAKAIAN": "USAGE", "Alokasi": "Allocation", "alokasi": "allocation", "ALOKASI": "ALLOCATION", "Proses": "Processing", "proses": "processing", "PROSES": "PROCESSING", "Konfirmasi": "Confirm", "konfirmasi": "confirm", "KONFIRMASI": "CONFIRM", "Disalin": "Copied", "disalin": "copied", "DISALIN": "COPIED", "Lagi": "More", "lagi": "more", "LAGI": "MORE", "Kode": "Code", "kode": "code", "KODE": "CODE", "Tujuan": "Destination", "tujuan": "destination", "TUJUAN": "DESTINATION", "Pengiriman": "Shipping", "pengiriman": "shipping", "PENGIRIMAN": "SHIPPING", "Nilai": "Value", "nilai": "value", "NILAI": "VALUE", "Kartu": "Cards", "kartu": "cards", "KARTU": "CARDS", "Laporan": "Reports", "laporan": "reports", "LAPORAN": "REPORTS", "Penerimaan": "Receipt", "penerimaan": "receipt", "PENERIMAAN": "RECEIPT", "Sumber": "Source", "sumber": "source", "SUMBER": "SOURCE", "Kondisi": "Condition", "kondisi": "condition", "KONDISI": "CONDITION", "Kuantitas": "Quantity", "kuantitas": "quantity", "KUANTITAS": "QUANTITY", "Barang": "Goods", "barang": "goods", "BARANG": "GOODS", "Kosong": "Empty", "kosong": "empty", "KOSONG": "EMPTY", "Tersisa": "Remaining", "tersisa": "remaining", "TERSISA": "REMAINING", "Terbaru": "Latest", "terbaru": "latest", "TERBARU": "LATEST", "Alasan": "Reason", "alasan": "reason", "ALASAN": "REASON", "Diperiksa": "Checked", "diperiksa": "checked", "DIPERIKSA": "CHECKED", "Permintaan": "Request", "permintaan": "request", "PERMINTAAN": "REQUEST", "Rupiah": "IDR", "rupiah": "idr", "RUPIAH": "IDR", "Lacak": "Track", "lacak": "track", "LACAK": "TRACK", "Penyedia": "Supplier", "penyedia": "supplier", "PENYEDIA": "SUPPLIER", "Penerima": "Recipient", "penerima": "recipient", "PENERIMA": "RECIPIENT", "Satuan": "Unit", "satuan": "unit", "SATUAN": "UNIT", "Produk": "Product", "produk": "product", "PRODUK": "PRODUCT", "Nomor": "Number", "nomor": "number", "NOMOR": "NUMBER", "Pemulihan": "Recovery", "pemulihan": "recovery", "PEMULIHAN": "RECOVERY", "Gagal": "Failed", "gagal": "failed", "GAGAL": "FAILED", "Waktu": "Time", "waktu": "time", "WAKTU": "TIME", "Halaman": "Page", "halaman": "page", "HALAMAN": "PAGE", "Peringatan": "Warning", "peringatan": "warning", "PERINGATAN": "WARNING", "Dibatalkan.": "Cancelled.", "dibatalkan.": "cancelled.", "DIBATALKAN.": "CANCELLED.", "Kembali.": "Back.", "kembali.": "back.", "KEMBALI.": "BACK.", "Keluar toko": "Store dispatch", "keluar toko": "store dispatch", "KELUAR TOKO": "STORE DISPATCH", "Semua data": "All data", "semua data": "all data", "SEMUA DATA": "ALL DATA", "Pilih site": "Choose site", "pilih site": "choose site", "PILIH SITE": "CHOOSE SITE", "WhatsApp pelanggan": "Customer WhatsApp", "whatsapp pelanggan": "customer whatsapp", "WHATSAPP PELANGGAN": "CUSTOMER WHATSAPP", "Buka WhatsApp": "Open WhatsApp", "buka whatsapp": "open whatsapp", "BUKA WHATSAPP": "OPEN WHATSAPP", "Kirim WhatsApp": "Send WhatsApp", "kirim whatsapp": "send whatsapp", "KIRIM WHATSAPP": "SEND WHATSAPP", "WhatsApp tidak tersedia": "WhatsApp unavailable", "whatsapp tidak tersedia": "whatsapp unavailable", "WHATSAPP TIDAK TERSEDIA": "WHATSAPP UNAVAILABLE", "Salin pesan": "Copy message", "salin pesan": "copy message", "SALIN PESAN": "COPY MESSAGE", "Edit Pesan": "Edit message", "edit pesan": "edit message", "EDIT PESAN": "EDIT MESSAGE", "Tampilkan": "Show", "tampilkan": "show", "TAMPILKAN": "SHOW", "Periksa": "Check", "periksa": "check", "PERIKSA": "CHECK", "Bagikan": "Share", "bagikan": "share", "BAGIKAN": "SHARE", "Tandai": "Mark", "tandai": "mark", "TANDAI": "MARK", "Ganti": "Change", "ganti": "change", "GANTI": "CHANGE", "Pindah": "Move", "pindah": "move", "PINDAH": "MOVE", "Kirim ulang": "Resend", "kirim ulang": "resend", "KIRIM ULANG": "RESEND", "Berhasil": "Success", "berhasil": "success", "BERHASIL": "SUCCESS", "Nama SKU": "SKU name", "nama sku": "sku name", "NAMA SKU": "SKU NAME", "Label Bin": "Bin Labels", "label bin": "bin labels", "LABEL BIN": "BIN LABELS", "Pilih...": "Select…", "pilih...": "select…", "PILIH...": "SELECT…", "Mis. L": "e.g. L", "mis. l": "e.g. l", "MIS. L": "E.G. L", "Mis. M": "e.g. M", "mis. m": "e.g. m", "MIS. M": "E.G. M", "per site": "by site", "PER SITE": "BY SITE", "Pengganti": "Replacement", "pengganti": "replacement", "PENGGANTI": "REPLACEMENT", "Awal": "Original", "awal": "original", "AWAL": "ORIGINAL", "Sedang": "In progress", "sedang": "in progress", "SEDANG": "IN PROGRESS", "Bulan": "Month", "bulan": "month", "BULAN": "MONTH", "Akun": "Account", "akun": "account", "AKUN": "ACCOUNT", "Penerimaan barang": "Goods receipt", "penerimaan barang": "goods receipt", "PENERIMAAN BARANG": "GOODS RECEIPT", "SKU awal": "Original SKU", "sku awal": "original sku", "SKU AWAL": "ORIGINAL SKU", "Total barang": "Total units", "total barang": "total units", "TOTAL BARANG": "TOTAL UNITS", "Foto barang": "Item photo", "foto barang": "item photo", "FOTO BARANG": "ITEM PHOTO", "Pegawai": "Staff", "pegawai": "staff", "PEGAWAI": "STAFF", "Cocok": "Match", "cocok": "match", "COCOK": "MATCH", "Terakhir": "Last", "terakhir": "last", "TERAKHIR": "LAST", "Hapus semua": "Clear all", "hapus semua": "clear all", "HAPUS SEMUA": "CLEAR ALL", "Kapasitas": "Capacity", "kapasitas": "capacity", "KAPASITAS": "CAPACITY", "Di luar": "Outside", "di luar": "outside", "DI LUAR": "OUTSIDE", "Cadangan": "Backup", "cadangan": "backup", "CADANGAN": "BACKUP", "Khusus": "Only", "khusus": "only", "KHUSUS": "ONLY", "Disetujui": "Approved", "disetujui": "approved", "DISETUJUI": "APPROVED", "Dipilih": "Selected", "dipilih": "selected", "DIPILIH": "SELECTED", "Terpilih": "Selected", "terpilih": "selected", "TERPILIH": "SELECTED", "sebelum": "before", "SEBELUM": "BEFORE", "setelah": "after", "SETELAH": "AFTER", "adalah": "is", "ADALAH": "IS", "entri": "entries", "ENTRI": "ENTRIES", "artikel lain": "other items", "ARTIKEL LAIN": "OTHER ITEMS", "Momen": "Occasion", "momen": "occasion", "MOMEN": "OCCASION", "Isi pesan WhatsApp": "WhatsApp message", "isi pesan whatsapp": "whatsapp message", "ISI PESAN WHATSAPP": "WHATSAPP MESSAGE", "Periksa nomor dan pesan. Tekan Kirim di WhatsApp untuk mengirimkannya.": "Check the number and message. Tap Send in WhatsApp to deliver it.", "periksa nomor dan pesan. tekan kirim di whatsapp untuk mengirimkannya.": "check the number and message. tap send in whatsapp to deliver it.", "PERIKSA NOMOR DAN PESAN. TEKAN KIRIM DI WHATSAPP UNTUK MENGIRIMKANNYA.": "CHECK THE NUMBER AND MESSAGE. TAP SEND IN WHATSAPP TO DELIVER IT.", "Hari Kemerdekaan": "Independence Day", "hari kemerdekaan": "independence day", "HARI KEMERDEKAAN": "INDEPENDENCE DAY", "Resi": "Tracking", "resi": "tracking", "RESI": "TRACKING", "Hari ini": "Today", "hari ini": "today", "HARI INI": "TODAY", "Kontak": "Contact", "kontak": "contact", "KONTAK": "CONTACT", "Pembatalan": "Cancellation", "pembatalan": "cancellation", "PEMBATALAN": "CANCELLATION", "Tahan": "Hold", "tahan": "hold", "TAHAN": "HOLD", "Pilihan": "Selection", "pilihan": "selection", "PILIHAN": "SELECTION", "Ringkasan": "Overview", "ringkasan": "overview", "RINGKASAN": "OVERVIEW", "Lama": "Previous", "lama": "previous", "LAMA": "PREVIOUS", "Mulai": "Start", "mulai": "start", "MULAI": "START", "Unduh": "Download", "unduh": "download", "UNDUH": "DOWNLOAD", "Verifikasi": "Verify", "verifikasi": "verify", "VERIFIKASI": "VERIFY", "Varian": "Variant", "varian": "variant", "VARIAN": "VARIANT", "Tertaut": "Linked", "tertaut": "linked", "TERTAUT": "LINKED", "Ditandai": "Flagged", "ditandai": "flagged", "DITANDAI": "FLAGGED", "Batalkan": "Cancel", "batalkan": "cancel", "BATALKAN": "CANCEL", "Terapkan": "Apply", "terapkan": "apply", "TERAPKAN": "APPLY", "Harian": "Daily", "harian": "daily", "HARIAN": "DAILY", "Aktual": "Actual", "aktual": "actual", "AKTUAL": "ACTUAL", "Absen": "Absent", "absen": "absent", "ABSEN": "ABSENT", "Periksa ulang": "Recheck", "periksa ulang": "recheck", "PERIKSA ULANG": "RECHECK", "Terapkan update": "Apply update", "terapkan update": "apply update", "TERAPKAN UPDATE": "APPLY UPDATE", "Lanjutkan": "Continue", "lanjutkan": "continue", "LANJUTKAN": "CONTINUE", "Nomor resi": "Tracking number", "nomor resi": "tracking number", "NOMOR RESI": "TRACKING NUMBER", "No. STO": "STO No.", "no. sto": "sto no.", "NO. STO": "STO NO.", "No. Manifest": "Manifest No.", "no. manifest": "manifest no.", "NO. MANIFEST": "MANIFEST NO.", "Nama Artikel": "Item name", "nama artikel": "item name", "NAMA ARTIKEL": "ITEM NAME", "Ada stok": "In stock", "ada stok": "in stock", "ADA STOK": "IN STOCK", "Asal": "Origin", "asal": "origin", "ASAL": "ORIGIN", "Pilih tanggal": "Select date", "pilih tanggal": "select date", "PILIH TANGGAL": "SELECT DATE", "Tampilkan semua": "Show all", "tampilkan semua": "show all", "TAMPILKAN SEMUA": "SHOW ALL", "Sebelum": "Before", "Sesudah": "After", "sesudah": "after", "SESUDAH": "AFTER", "Setuju": "Agree", "setuju": "agree", "SETUJU": "AGREE", "Jam": "Time", "jam": "time", "JAM": "TIME", "dikirim": "sent", "DIKIRIM": "SENT", "Jadwal": "Schedule", "jadwal": "schedule", "JADWAL": "SCHEDULE", "Keamanan": "Security", "keamanan": "security", "KEAMANAN": "SECURITY", "Dikoreksi": "Corrected", "dikoreksi": "corrected", "DIKOREKSI": "CORRECTED", "Lain": "Other", "lain": "other", "LAIN": "OTHER", "Ditemukan": "Found", "ditemukan": "found", "DITEMUKAN": "FOUND", "Pemeriksaan": "Check", "pemeriksaan": "check", "PEMERIKSAAN": "CHECK", "Tekan": "Press", "tekan": "press", "TEKAN": "PRESS", "Selesai edit": "Finish editing", "selesai edit": "finish editing", "SELESAI EDIT": "FINISH EDITING", "Ganti Ucapan": "Change greeting", "ganti ucapan": "change greeting", "GANTI UCAPAN": "CHANGE GREETING", "Hubungi": "Contact", "hubungi": "contact", "HUBUNGI": "CONTACT", "Pilih File": "Choose file", "pilih file": "choose file", "PILIH FILE": "CHOOSE FILE", "Perangkat": "Device", "perangkat": "device", "PERANGKAT": "DEVICE", "Jenis retur": "Return type", "jenis retur": "return type", "JENIS RETUR": "RETURN TYPE", "Berubah": "Changed", "berubah": "changed", "BERUBAH": "CHANGED", "Pembaruan": "Update", "pembaruan": "update", "PEMBARUAN": "UPDATE", "Daftar": "List", "daftar": "list", "DAFTAR": "LIST", "Nama site": "Site name", "nama site": "site name", "NAMA SITE": "SITE NAME", "Bagikan ke WhatsApp": "Share via WhatsApp", "bagikan ke whatsapp": "share via whatsapp", "BAGIKAN KE WHATSAPP": "SHARE VIA WHATSAPP", "Aktifkan JavaScript di browser untuk masuk.": "Enable JavaScript to sign in.", "aktifkan javascript di browser untuk masuk.": "enable javascript to sign in.", "AKTIFKAN JAVASCRIPT DI BROWSER UNTUK MASUK.": "ENABLE JAVASCRIPT TO SIGN IN.", "Pilih video MP4, MOV, WebM, 3GP atau M4V.": "Choose an MP4, MOV, WebM, 3GP or M4V video.", "pilih video mp4, mov, webm, 3gp atau m4v.": "choose an mp4, mov, webm, 3gp or m4v video.", "PILIH VIDEO MP4, MOV, WEBM, 3GP ATAU M4V.": "CHOOSE AN MP4, MOV, WEBM, 3GP OR M4V VIDEO.", "Hasil belum tersedia. Cek pemasangan dan proses di GitHub Actions.": "No results yet. Check setup and GitHub Actions runs.", "hasil belum tersedia. cek pemasangan dan proses di github actions.": "no results yet. check setup and github actions runs.", "HASIL BELUM TERSEDIA. CEK PEMASANGAN DAN PROSES DI GITHUB ACTIONS.": "NO RESULTS YET. CHECK SETUP AND GITHUB ACTIONS RUNS.", "Hasil terakhir lebih dari 48 jam lalu. Periksa jadwal di GitHub Actions.": "Last result is over 48 hours old. Check the GitHub Actions schedule.", "hasil terakhir lebih dari 48 jam lalu. periksa jadwal di github actions.": "last result is over 48 hours old. check the github actions schedule.", "HASIL TERAKHIR LEBIH DARI 48 JAM LALU. PERIKSA JADWAL DI GITHUB ACTIONS.": "LAST RESULT IS OVER 48 HOURS OLD. CHECK THE GITHUB ACTIONS SCHEDULE.", "Mengambil hasil terbaru dari GitHub…": "Fetching latest results from GitHub…", "mengambil hasil terbaru dari github…": "fetching latest results from github…", "MENGAMBIL HASIL TERBARU DARI GITHUB…": "FETCHING LATEST RESULTS FROM GITHUB…", "No. transfer": "Transfer No.", "no. transfer": "transfer no.", "NO. TRANSFER": "TRANSFER NO.", "No. transfer, site, inbound, SKU…": "Transfer, site, inbound, SKU…", "no. transfer, site, inbound, sku…": "transfer, site, inbound, sku…", "NO. TRANSFER, SITE, INBOUND, SKU…": "TRANSFER, SITE, INBOUND, SKU…", "Salin nomor": "Copy number", "salin nomor": "copy number", "SALIN NOMOR": "COPY NUMBER", "1 foto": "1 photo", "1 FOTO": "1 PHOTO", "1–2 hari": "1–2 days", "1–2 HARI": "1–2 DAYS", "3–7 hari": "3–7 days", "3–7 HARI": "3–7 DAYS", "8–14 hari": "8–14 days", "8–14 HARI": "8–14 DAYS", "≥ 3 hari": "≥ 3 days", "≥ 3 HARI": "≥ 3 DAYS", "> 7 hari": "Over 7 days", "> 7 HARI": "OVER 7 DAYS", "3+ hari": "3+ days", "3+ HARI": "3+ DAYS", "baris lain": "more rows", "BARIS LAIN": "MORE ROWS", "baris pending.": "pending rows.", "BARIS PENDING.": "PENDING ROWS.", "SKU lain": "other SKUs", "sku lain": "other skus", "SKU LAIN": "OTHER SKUS", "Buka tautan": "Open link", "buka tautan": "open link", "BUKA TAUTAN": "OPEN LINK", "Proses order": "Process order", "proses order": "process order", "PROSES ORDER": "PROCESS ORDER", "Januari": "January", "januari": "january", "JANUARI": "JANUARY", "Februari": "February", "februari": "february", "FEBRUARI": "FEBRUARY", "Maret": "March", "maret": "march", "MARET": "MARCH", "Juni": "June", "juni": "june", "JUNI": "JUNE", "Juli": "July", "juli": "july", "JULI": "JULY", "Agustus": "August", "agustus": "august", "AGUSTUS": "AUGUST", "Oktober": "October", "oktober": "october", "OKTOBER": "OCTOBER", "Desember": "December", "desember": "december", "DESEMBER": "DECEMBER", "Senin": "Monday", "senin": "monday", "SENIN": "MONDAY", "Selasa": "Tuesday", "selasa": "tuesday", "SELASA": "TUESDAY", "Rabu": "Wednesday", "rabu": "wednesday", "RABU": "WEDNESDAY", "Kamis": "Thursday", "kamis": "thursday", "KAMIS": "THURSDAY", "Jumat": "Friday", "jumat": "friday", "JUMAT": "FRIDAY", "Sabtu": "Saturday", "sabtu": "saturday", "SABTU": "SATURDAY", "Minggu": "Sunday", "minggu": "sunday", "MINGGU": "SUNDAY", "Kertas A4": "A4 paper", "kertas a4": "a4 paper", "KERTAS A4": "A4 PAPER", "Pilih semua": "Select all", "pilih semua": "select all", "PILIH SEMUA": "SELECT ALL", "Tahap": "Step", "tahap": "step", "TAHAP": "STEP", "Cek ulang": "Recheck", "cek ulang": "recheck", "CEK ULANG": "RECHECK", "TUKER SIZE": "SIZE EXCHANGE", "TUKAR PRODUK": "PRODUCT EXCHANGE", "BELUM DIISI": "NOT ENTERED", "BELUM ADA": "NONE", "Selesaikan koreksi melalui Dokumen Retur terlebih dahulu.": "Resolve the return document issue first.", "Belum dialokasikan": "Unallocated", "Keluar di toko": "Dispatched in store", "Belum tercatat": "Not recorded", "RETUR IN": "RETURN IN", "Menunggu STO": "Awaiting STO", "Menunggu manifest": "Awaiting manifest", "Perlu koreksi": "Needs correction", "Pesanan Baru": "New order", "KODE SITE": "SITE CODE", "TOTAL HARGA": "TOTAL PRICE", "NAMA PEMINTA": "REQUESTER", "No. Transaksi": "Transaction No.", "penukaran produk": "product exchange", "Tanggal transaksi": "Transaction date", "Belum diisi": "Not entered", "Master Artikel": "Item Master", "Sudah keluar": "Dispatched", "Menunggu inbound": "Awaiting inbound", "No. transaksi": "Transaction No.", "Penukaran Produk": "Product Exchange", "Tukar Ukuran": "Size exchange", "Tukar Warna": "Color exchange", "Tukar Ukuran & Warna": "Size & color exchange", "SKU pengganti": "Replacement SKU", "TUKER MODEL/SIZE": "MODEL/SIZE EXCHANGE", "TIDAK SESUAI": "MISMATCH", "Harga SKU": "SKU price", "Jumlah barang": "Total units", "Nomor STO": "STO number", "Nama Pengirim": "Sender name", "Kode Site": "Site code", "RETUR ANTAR TOKO": "INTER-STORE RETURN", "URGENT BORONGAN": "URGENT BULK ORDER", "URGEN EA": "URGENT EA", "URGENT TUKER SIZE": "URGENT SIZE EXCHANGE", "No Telepon": "Phone number", "Kondisi Koli": "Package condition", "DASHBOARD DATANG BARANG": "GOODS RECEIPT DASHBOARD", "INPUT RETUR/EA, CUSTOMER & RETUR IN": "RETURN / EA, CUSTOMER & RETURN IN ENTRY", "MONITORING OPERASIONAL": "OPERATIONS MONITOR", "DATA AKTIF": "ACTIVE DATA", "TOTAL TRANSAKSI": "TOTAL TRANSACTIONS", "TOP KEPERLUAN": "TOP PURPOSE", "TOP EKSPEDISI": "TOP CARRIER", "📝 RIWAYAT RETUR IN FULL KETERANGAN": "📝 RETURN IN HISTORY AND NOTES", "Sistem": "System", "Di toko": "In store", "Retur Out": "Return Out", "Retur In": "Return In", "Retur Out / EA": "Return Out / EA", "Done TRX": "Transaction complete"}));
  function translate(t){
@@ -82,7 +92,7 @@ window.pop151=(root,content)=>{
 })();
 
 (()=>{
- const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=()=>window.motion159||matchMedia('(prefers-reduced-motion: reduce)').matches;
  function play(node,frames,duration=370,id='feedback'){
    if(!node?.animate||reduced()||!node.isConnected)return;
    node.getAnimations().forEach(a=>{if(a.id===id)a.cancel()});
@@ -324,7 +334,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }};
 })();
 </script>
-  <meta name="emos-display" content="15.2 · Aurora Motion Plus">
+  <meta name="emos-display" content="15.9 · Aurora Intelligence">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -4228,7 +4238,7 @@ window.Meruya = (() => {
         langkahPetugas=false;$('entrySite').value='';
         $('site4a').onclick=()=>{
           const card=form.closest('.access-card'),panel=card.querySelector('.gatePanel');
-          const move=!!card.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const move=!!card.animate&&!window.motion159&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
           const nodes=[panel,card.querySelector('.access-brand'),$('modeToko6'),$('accessTitle'),form.querySelector('[type=submit]'),$('site4a'),$('changeProject')];
           const before=move?nodes.map(n=>n.getBoundingClientRect()):[];
           langkahPetugas=!langkahPetugas;
@@ -4341,6 +4351,7 @@ window.Meruya = (() => {
   async function resi14(aksi,p_data){
     const site=String(activeSite?.kode_site||'');
     if(!site||!user||!client||(!dashboardAllowed&&aksi!=='baca'))throw Error('Sign in to EMOS again.');
+    if(aksi==='simpan'&&window.checkTracking159&&!window.checkTracking159(p_data))throw Error('Save cancelled.');
     const r=await client.rpc('emos_resi_14s',{p_aksi:aksi,p_data});
     if(['PGRST202','42883'].includes(r.error?.code))throw Error('Install SQL 14S in Supabase.');
     if(r.error?.code==='42501')throw Error('Session expired or access restricted. Sign in again.');
@@ -4349,7 +4360,11 @@ window.Meruya = (() => {
     if(!Array.isArray(out?.data)||String(out.site)!==site||String(activeSite?.kode_site)!==site)throw Error('Site changed. Sign in again.');
     return out;
   }
-  return {get owner15(){return dashboardAllowed?owner15:''},get until15(){return until15},audit15,init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,resi14,tools26,get project18(){return dashboardAllowed&&akunT5Url?.url?new URL(akunT5Url.url).hostname:''},get siteMode(){return !dashboardAllowed;}};
+  async function rpc159(action,data={}){
+ if(!dashboardAllowed||!client||!owner15)throw Error('Sign in as Meruya operator')
+ return unwrap(await client.rpc('emos159',{p_action:action,p_data:data}))
+ }
+ return {rpc159,get owner15(){return dashboardAllowed?owner15:''},get until15(){return until15},audit15,init,call,logout,documentLink,bindOrderSite,orderSource,dataManagement,displayInventory13,resi14,tools26,get project18(){return dashboardAllowed&&akunT5Url?.url?new URL(akunT5Url.url).hostname:''},get siteMode(){return !dashboardAllowed;}};
 })();
 </script>
 <style>
@@ -10055,7 +10070,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
   ];
   const formNav=[['form-retur','box','New Return / EA'],['form-returIn','incoming','New Return In'],['form-customer','cart','Orders & Exchanges'],['form-datang','truck','New Goods Receipt']];
   const tabs=[['dashboard','home','Dashboard'],['pending','clock','Pending Monitor'],['tracking','cart','Order Tracking'],
-    ...(production?[['search15','search','Smart Search'],['notice15','clock','Notifications'],['audit15','history','Activity Log'],['count15','check','Stock Count'],['analytics15','bars','Inventory Analytics'],['dokumen','transfer','Transfer Management'],['data','database','Data Management'],['inventory','stock14','Inventory'],['blind26','barcode26','Blind Counting'],['label29','file','Bin Labels'],['report26','bars','Reports & Daily Closing'],['manifest26','file','Manifest Center'],['display','hanger','Display Management']]:[]),
+    ...(production?[['search15','search','Smart Search'],['notice15','clock','Notifications'],['audit15','history','Activity Log'],['move159','bars','Stock Movement'],['close159','check','Daily Closing'],['backup159','database','Backup & Recovery'],['motion159','bars','Motion Settings'],['count15','check','Stock Count'],['analytics15','bars','Inventory Analytics'],['dokumen','transfer','Transfer Management'],['data','database','Data Management'],['inventory','stock14','Inventory'],['blind26','barcode26','Blind Counting'],['label29','file','Bin Labels'],['report26','bars','Reports & Daily Closing'],['manifest26','file','Manifest Center'],['display','hanger','Display Management']]:[]),
     ['activity','history','History']];
   const count=new Intl.NumberFormat('id-ID');
   const dates=new Intl.DateTimeFormat('en-GB',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -10094,7 +10109,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     navGroup('New transactions',nav('form-retur','outgoing','Return Out / EA')+nav('form-returIn','incoming','Return In')+
       nav('form-customer','cart','Orders & Exchanges')+nav('form-datang','truck','Goods Receipt'),true)+
     navGroup('Tracking',nav('tracking','route')+nav('dokumen','transfer')+nav('manifest26','file')+nav('activity','history','Transaction History')+nav('report26','bars')+nav('audit15','history'))+
-    navGroup('Stock &amp; Data',nav('inventory','stock14')+nav('count15','check')+nav('analytics15','bars')+nav('blind26','barcode26')+nav('label29','file')+nav('display','hanger')+nav('data','database'));
+    navGroup('Stock &amp; Data',nav('move159','bars')+nav('inventory','stock14')+nav('count15','check')+nav('analytics15','bars')+nav('blind26','barcode26')+nav('label29','file')+nav('display','hanger')+nav('data','database'))+navGroup('Workspace',nav('close159','check')+nav('backup159','database')+nav('motion159','bars'));
   const node=document.createElement('div');
   node.className='stage';
   node.innerHTML='<div class="shell"><aside class="rail" id="deskNav"><div class="wordmark"><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span></div><nav class="rail-list menu-list" id="meruyaRailLinks" aria-label="Main menu">'+menuContent+'</nav><div class="account"><span class="avatar" aria-hidden="true">EG</span><div><b>Eiger Meruya</b><small>'+(production?'Site 2310':'Preview · Sample data')+'</small></div></div></aside><main class="work"><div class="mobile-brand" role="banner"><button type="button" data-cmd="menu" aria-expanded="false" aria-controls="mobileMeruyaNav" aria-haspopup="dialog" aria-label="Open menu"><span class="burger152" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="mpi-logo" role="img" aria-label="Eigerindo MPI"></span><span aria-hidden="true" class="avatar">EG</span></div><header class="top"><div><div class="breadcrumb">Meruya '+icon('chevron',11)+' <span id="crumb"></span></div><h1 id="title"></h1></div><button type="button" class="pill" id="operationHistory" hidden>'+icon('history',15)+'History</button><div class="top-right"><label><select id="range" aria-label="Overview and analytics period" title="Overview and analytics period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All time</option></select></label><button type="button" class="op-refresh" aria-label="Refresh transactions" title="Refresh transactions" data-cmd="refresh">'+icon('refresh',17)+'<span>Refresh</span></button><button type="button" class="pill dark" data-go="form-retur">'+icon('plus',15)+'Input Data</button></div></header><div id="status" aria-live="polite"></div><div id="view"></div><div id="operational" hidden><slot id="operationContent" name="inactive"></slot><slot id="operationSummary" name="inactive-summary"></slot></div></main></div>';
@@ -10532,7 +10547,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     const when=strong(date)+small(time);
     const storeName=r.site.replace(/^eiger\s+store\s+/i,'').trim()||r.site;
     const store=strong(a.kodeSite||a.site)+small(storeName);
-    const item=k===3?strong('DN '+(a.noDn||'—'))+small('STO '+(a.noSto||'—')):'<div class="opsProduct13">'+productTag(r.ref,r.article,'mini')+'<div>'+strong(r.ref)+small(r.article)+'</div></div>';
+    const item=k===3?strong('DN '+(a.noDn||'—'))+small('STO '+(a.noSto||'—')):'<div class="opsProduct13">'+productTag(r.ref,r.article,'mini')+'<div>'+strong(r.ref)+small(r.article)+(k===0?window.mv159(r.ref):'')+'</div></div>';
     const qty=strong(count.format(r.qty))+'<span class="op-uom"> pcs</span>';
     const who=a.reqByName||a.reqBy||'—';
     const cust=displayValue(r,'namaCust');
@@ -13058,7 +13073,7 @@ function groupInboundRows20(grid){
         '<div class="tmRefs'+(r.mode==='in'?' refsIn25':'')+'">'+ref('sto')+ref('second')+'</div>'+
         '<div class="tmActions"><button type="button" class="link" aria-expanded="'+show+'" data-details="'+i+'">'+(show?'Hide details':more?'Detail ('+rows.length+')':'Detail')+ico(show?'up':'down',16)+'</button>'+edit+'</div>'+
         (show?'<div class="expanded"><div class="info23">'+esc((r.od23?(r.in24?'DN ':'OD ')+r.od23+' · ':'')+(r.issue23?'Check STO Monitor for details.':r.note23))+'</div>'+rows.map(row=>
-         '<div class="item" data-row="'+esc(row.id)+'">'+productTag(row.sku,row.name)+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="sku">'+esc(row.sku)+'</div>'+esc(row.name)+'</div><b class="units">'+count.format(row.qty)+' pcs</b></div>').join('')+'</div>':'')+'</article>';
+         '<div class="item" data-row="'+esc(row.id)+'">'+productTag(row.sku,row.name)+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="sku">'+esc(row.sku)+'</div>'+esc(row.name)+window.mv159(row.sku)+'</div><b class="units">'+count.format(row.qty)+' pcs</b></div>').join('')+'</div>':'')+'</article>';
     }
     function card(rows,i,match){
       const r=rows[0],st=stage(r),more=rows.length-1,show=expanded.has(r.id),step=stepOf(r);
@@ -13083,7 +13098,7 @@ function groupInboundRows20(grid){
         '<div class="tmCardHead"><div><h3>'+esc(r.shipment)+'</h3><div class="tmStore">'+esc(storeName(r))+'</div></div>'+
         '<span class="pill '+st+'">'+esc(draft286(rows)?'Draft manifest':stepLabel(step,mode))+'</span></div>'+
         '<div class="tmWhen">'+(r.need?'<span class="tmEAType">'+esc(transferName(r))+'</span>':'')+icon('calendar',14)+'<span>'+esc(stamp)+'</span>'+(st!=='done'?'<span class="tmAge '+age.key+'">'+icon('clock',13)+esc(age.text)+'</span>':'')+'</div>'+
-        '<div class="tmProduct">'+productTag(match.sku,match.name,'mini')+'<div><b>'+esc(match.name)+'</b><small>SKU '+esc(match.sku)+(more?' · +'+more+' more rows':'')+'</small></div><strong>'+count.format(total(rows))+' pcs</strong></div>'+
+        '<div class="tmProduct">'+productTag(match.sku,match.name,'mini')+'<div><b>'+esc(match.name)+'</b><small>SKU '+esc(match.sku)+(more?' · +'+more+' more rows':'')+'</small>'+window.mv159(match.sku)+'</div><strong>'+count.format(total(rows))+' pcs</strong></div>'+
         (st==='check'||r.legacy?'<div class="warning">'+ico('alert',15)+esc(r.legacy?'Existing return has no allocation.':r.note||'Check the flagged number.')+'</div>':'')+
         (!r.past23&&r.pending?'<div class="tip">Stock unallocated. Enter '+esc(promptDoc(r,'second'))+' only when dispatched in store. Otherwise allocate when available.'+extra+'</div>':'')+
         '<div class="tmRefs'+(r.mode==='in'?' refsIn25':'')+'">'+ref('sto')+ref('second')+'</div>'+
@@ -13308,6 +13323,7 @@ function review(){
       const button=dialog.querySelector('[data-save]'),old=button.textContent;
       if(flag)data.kolom=docKey(bad);
       else if(!allocation)for(const key of ['sto','second'])if(r[key]!==ctx[key])data[docKey(key)]=ctx[key];
+      if(!flag&&!allocation&&r.mode==='out'&&window.dup159&&!window.dup159(r.sto===ctx.sto?'':ctx.sto,r.second===ctx.second?'':ctx.second,ids.map(String)))return
       waiting=true;dialog.inert=true;button.textContent='Saving…';
       try{
         if(allocation)await window.Meruya.call('alokasiLama',[r.id,r.rev]);
@@ -13501,7 +13517,7 @@ function review(){
     }
     const shortSite=r=>'<strong>'+escape(r.source.kodeSite)+'</strong> · '+escape(r.site);
     const article=r=>r.k===3?'<b>'+escape('DN '+r.ref)+'</b><span>'+escape(r.source.ekspedisi)+'</span>':
-      '<div class="opsProduct13">'+productTag(r.ref,r.article)+'<div><b>'+escape(r.ref)+'</b><span>'+escape(r.article)+'</span></div></div>';
+      '<div class="opsProduct13">'+productTag(r.ref,r.article)+'<div><b>'+escape(r.ref)+'</b><span>'+escape(r.article)+'</span>'+(r.k===0?window.mv159(r.ref):'')+'</div></div>';
     const qty=r=>'<strong>'+count.format(r.qty)+' pcs</strong>';
     const searchable=r=>[transferCode(r),legacyTransfer(r),orderCode(r),r.k===2?oldCode(r):'',r.k===2?skuOrderCode(r.source.noSku):'',orderKey(r),r.ref,r.site,r.article,r.source.kodeSite,r.source.namaCust,r.source.noCust,
         r.source.noTransaksi,r.source.pic,r.source.reqByName,r.source.noSto,r.source.noManifest,r.source.inbound,
@@ -13590,7 +13606,7 @@ function review(){
         (compact?'':'<span>'+escape(siteTitle14(site,store))+'</span>')+'</button>';
       const pill='<span class="p14age p14-'+age.key+'" title="'+escape(dateLabel)+'">'+icon('clock',14)+escape(age.text)+'</span>';
       const thumb=dn?'<span class="p14truck">'+icon('truck',23)+'</span>':productTag(r.ref,r.article,'mini');
-      const name='<div class="p14name">'+(aisle?'<small class="eaType">'+escape(kind)+'</small>':'')+'<b>'+escape(subject)+'</b>'+(showSku?'<small>'+escape(sku)+'</small>':'')+person+'</div>';
+      const name='<div class="p14name">'+(aisle?'<small class="eaType">'+escape(kind)+'</small>':'')+'<b>'+escape(subject)+'</b>'+(r.k===0?window.mv159(r.ref):'')+(showSku?'<small>'+escape(sku)+'</small>':'')+person+'</div>';
       const action='<button type="button" class="p14action'+(isDetail?' view':'')+'" data-mx="'+(isDetail?'detail':'p14act')+'" data-key="'+key+'" aria-label="'+escape(title+' for '+code+', '+sku)+'">'+escape(title)+icon('chevron',14)+'</button>';
       const units='<strong class="p14units">'+count.format(r.qty)+' pcs</strong>';
       const info=hint?'<div class="p14hint">'+escape(hint)+(!current(r)?' · '+escape(dateLabel):'')+'</div>':'';
@@ -14729,7 +14745,7 @@ function review(){
         '<details><summary>Transaction details and history</summary>'+
         '<p>Database usage across all sites compared with the Supabase Free plan (1 MB = 1,000,000 bytes). Storage files are separate. Figures may differ from the Supabase dashboard.</p>'+
         '<div class="qmonths"></div><p>Rows across all sites, including cancelled and pending transactions. Current month excluded. Archive settings below.</p></details></section>'+`<section id="tools14s" aria-label="Dashboard 2310 settings">
-<details><summary>Account access · 15.2</summary><p>Dashboard 2310 uses Supabase Auth. Sign in with an official account in each browser. Sign out on shared devices.</p></details>
+<details><summary>Account access · 15.9</summary><p>Dashboard 2310 uses Supabase Auth. Sign in with an official account in each browser. Sign out on shared devices.</p></details>
 <details class="keys"><summary>Security · Change password</summary>
 <p>Use at least 12 characters including letters and numbers. Changing your password ends all your sessions.</p>
 <form><div class="sgrid">
@@ -15007,7 +15023,7 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
      const sales=b.area==='SALES AREA';
      const qty=sales?b.total:b.avail;
      return '<div class="where"><div><b>'+esc(b.bin||'Empty bin')+'</b> <span class="area">· '+(sales?'Sales Area':'Gudang')+'</span>'+
-     '<small class="sku">SKU '+esc(b.sku||'—')+(b.size?' · Uk. '+esc(b.size):'')+'</small></div>'+
+     '<small class="sku">SKU '+esc(b.sku||'—')+(b.size?' · Uk. '+esc(b.size):'')+'</small>'+window.mv159(b.sku)+'</div>'+
      '<div class="amount"><strong>'+fmt(qty)+' pcs</strong><small>'+(sales?'on shelf':'tersedia')+'</small></div></div>';
    }).join('')+'</div>';
  }
@@ -15338,12 +15354,12 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
     const qtyField=()=>scope==='wh'?'whFree':scope==='sa'?'saFree':'available';
     function identity(x){
       const name=x.label||x.name||x.sku;
-      return '<div class="ivTop"><strong>'+esc(x.sku)+'</strong><span>Total Qty <b>'+fmt(x.total)+'</b></span></div><div class="ivName">'+esc(name)+'</div>';
+      return '<div class="ivTop"><strong>'+esc(x.sku)+'</strong><span>Total Qty <b>'+fmt(x.total)+'</b></span></div><div class="ivName">'+esc(name)+'</div>'+window.mv159(x.sku);
     }
     function row(x){
       const free=x[qtyField()];
       const caption=x.invalid?'Verify quantity':(scope==='wh'?'Warehouse · ':scope==='sa'?'Sales Area · ':'')+fmt(free)+' available';
-      return '<button type="button" class="stockCard" data-quick="'+esc(x.sku)+'" aria-haspopup="dialog"><span translate="no"><strong>'+esc(x.label||x.name||x.sku)+'</strong><small>'+esc(x.sku)+'</small></span><span translate="no">'+esc([...new Set(x.bins.map(b=>b.bin||'—'))].join(', '))+'</span><span class="qty151" aria-label="Total Qty '+fmt(x.total)+'">'+fmt(x.total)+'</span>'+icon('chevron',16)+
+      return '<button type="button" class="stockCard" data-quick="'+esc(x.sku)+'" aria-haspopup="dialog"><span translate="no"><strong>'+esc(x.label||x.name||x.sku)+'</strong><small>'+esc(x.sku)+'</small>'+window.mv159(x.sku)+'</span><span translate="no">'+esc([...new Set(x.bins.map(b=>b.bin||'—'))].join(', '))+'</span><span class="qty151" aria-label="Total Qty '+fmt(x.total)+'">'+fmt(x.total)+'</span>'+icon('chevron',16)+
         (scope!=='all'||x.total!==free||x.invalid?'<span class="ivSub">'+esc(caption)+'</span>':'')+'</button>';
     }
     function showBins(sku){
@@ -15368,7 +15384,7 @@ article .other{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top
        const [prev,next]=d.querySelectorAll('.pages151 button');
        function show(){
         const y=choices[i];
-        d.querySelector('.code151').innerHTML='<strong translate="no">'+esc(y.label||y.name||y.sku)+'</strong><p>Bin '+esc(y.bins.map(z=>z.bin||'—').join(', '))+' · Total Qty '+fmt(y.total)+'</p>'+window.Emos26.barcode(y.sku)+'<strong>'+esc(y.sku)+'</strong>';
+        d.querySelector('.code151').innerHTML='<strong translate="no">'+esc(y.label||y.name||y.sku)+'</strong>'+window.mv159(y.sku)+'<p>Bin '+esc(y.bins.map(z=>z.bin||'—').join(', '))+' · Total Qty '+fmt(y.total)+'</p>'+window.Emos26.barcode(y.sku)+'<strong>'+esc(y.sku)+'</strong>';
         prev.disabled=i===0;next.disabled=i===choices.length-1;
        }
        const area=d.querySelector('.code151');
@@ -16960,7 +16976,7 @@ const tools26=(()=>{
  const el=s=>wrap.querySelector(s),allowed=()=>!window.Meruya.siteMode&&currentCode==='2310'&&['blind26','label29','report26','manifest26'].includes(state.page);
  const valid=()=>allowed()&&state.page===which&&wrap.isConnected;
  const option=(value,title,selected)=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(title)+'</option>';
- const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 15.2 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
+ const head=(title,sub)=>'<div class="panel26 hero26"><small>EMOS 15.9 · Site 2310</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>';
  const metric=(label,val)=>'<div class="metric26"><small>'+esc(label)+'</small><b>'+esc(val)+'</b></div>';
  const msg=s=>{const x=el('#message26');if(x)x.textContent=s||''};
  const stamp=v=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString('en-GB',{timeZone:'Asia/Jakarta'})+' WIB':'Unavailable'};
@@ -17278,7 +17294,7 @@ const tools26=(()=>{
   zoomIdx=idx;
   function paint(){
    const x=list[zoomIdx];
-   const info=x.type==='SKU barcode'?'<div class="zoomInfo287" aria-live="polite" aria-atomic="true"><div><strong>'+esc(x.nama)+'</strong><small>Bin '+esc(x.bin||'—')+'</small></div>'+
+   const info=x.type==='SKU barcode'?'<div class="zoomInfo287" aria-live="polite" aria-atomic="true"><div><strong>'+esc(x.nama)+'</strong>'+window.mv159(x.code)+'<small>Bin '+esc(x.bin||'—')+'</small></div>'+
     (x.qty===null||filters.hide?'':'<b><small>Qty</small>'+esc(x.qty)+'</b>')+'</div>':'';
    d.innerHTML='<div class="top26"><h3>'+esc(x.type)+' · '+(zoomIdx+1)+' / '+list.length+'</h3><button type="button" data-close26>Close</button></div>'+info+'<div class="bar26">'+H.barcode(x.code)+'<strong>'+esc(x.code)+'</strong></div><div class="pager26"><button type="button" data-zstep26="-1" '+(zoomIdx<=0?'disabled':'')+'>Previous</button><button type="button" data-zstep26="1" '+(zoomIdx<0||zoomIdx>=list.length-1?'disabled':'')+'>Next</button></div>';
    d.querySelector('[data-close26]').onclick=()=>d.close();
@@ -17547,6 +17563,21 @@ const v15=(()=>{
  const line=document.createElement('section');line.className='v15 strip15';line.hidden=true;q('#status').before(line);
  const css=document.createElement('style');css.textContent=`
 
+.plus159{max-width:1050px;margin:auto}.plus159 .box15,.review159 .box15{border-radius:19px;box-shadow:0 5px 20px #102e6507}
+.plus159 .box15:first-child{border-top:4px solid #1546ba}
+.plus159 h2,.review159 h2{font-weight:750;letter-spacing:-.55px}.plus159 textarea{width:100%;min-height:106px;resize:vertical;border:1px solid #ccd9ed;border-radius:12px;padding:13px;font:inherit;color:#173767}
+.plus159 .grid159{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px}
+.plus159 .grid159 select{width:100%}.plus159 .grid159 span{min-height:32px}
+.v15 button.main159{color:white;background:linear-gradient(120deg,#08349f,#0d52cf);border:0;min-height:46px}.plus159 .scroll159{max-height:330px;overflow:auto}
+.plus159 .event159{border-left:3px solid #aac5ff;padding-left:16px}.plus159 .event159>div{background:#f5f9ff;padding:14px;border-radius:10px}
+.plus159 .task159{display:flex;align-items:center;gap:10px}.plus159 .task159 input{flex:0 0 21px;min-height:21px;accent-color:#093ba8}
+.review159{width:min(92vw,470px);max-height:89dvh;padding:0;border-radius:20px;border:0;margin:auto;background:white}.review159::backdrop{background:#041939aa}.review159 .box15{margin:0}
+.plus159 .item15{content-visibility:auto;contain-intrinsic-size:auto 88px}
+@keyframes lift159{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+.plus159 .box15,.review159[open],.plus159 details[open]>div,.plus159 #review159,.plus159 #saved159,.plus159 .item15:nth-child(-n+8),[data-move159]>span{animation:lift159 .38s cubic-bezier(.2,.75,.2,1) backwards}
+.plus159 .box15:nth-child(2){animation-delay:.07s}.plus159 .item15:nth-child(even){animation-delay:.045s}}
+
  .v15{color:#122849;font:500 14px/1.5 BinInter,Inter,system-ui,sans-serif;min-width:0;overflow-wrap:anywhere;--b:#dce5f1}
  .v15[hidden],.v15 [hidden]{display:none!important}
  .v15 button,.v15 input,.v15 select{font:inherit;color:#133d81;border-radius:11px;background:white;border:1px solid #ccdaed;min-height:42px;padding:9px 13px;max-width:100%;min-width:0}
@@ -17642,7 +17673,7 @@ const v15=(()=>{
  const tid=r=>[ref(r),r.ref,r.article,r.site,r.source.kodeSite,r.source.noManifest,r.source.noSto,r.source.inbound,r.source.noTransaksi,r.source.noDn,r.source.rincianBin,awb.get(ref(r))].filter(x=>!blank(x));
  function card(r){
   const a=r.source,doc=[a.noSto,a.noManifest,a.inbound,awb.get(ref(r)),a.noTransaksi].filter(x=>!blank(x)).join(' · ');
-  return '<div class="item15"><div class="flex15"><b>'+E(ref(r)||cats[r.k].title)+'</b><span class="tag15">'+E(ops.status(r))+'</span></div><span>'+E(r.ref+' · '+r.article)+' · '+F(r.qty)+' pcs</span><small>'+E([r.day,a.kodeSite,r.site,doc].filter(Boolean).join(' · '))+'</small><div class="flex15"><small>'+E(reasons(r).join(' · '))+'</small>'+(r.k<2&&a.status!=='BATAL'&&r.day.slice(0,7)===today.slice(0,7)?'<button data-row15="'+E(a.rowNumber)+'">Open transfer</button>':'<button data-go="'+(r.k===2?'tracking':'activity')+'">View '+(r.k===2?'pesanan':'riwayat')+'</button>')+'</div></div>';
+  return '<div class="item15"><div class="flex15"><b>'+E(ref(r)||cats[r.k].title)+'</b><span class="tag15">'+E(ops.status(r))+'</span></div><span>'+E(r.ref+' · '+r.article)+' · '+F(r.qty)+' pcs</span>'+(r.k===0?window.mv159(r.ref):'')+(state.page==='notice15'?ext159.reminder(r):'')+'<small>'+E([r.day,a.kodeSite,r.site,doc].filter(Boolean).join(' · '))+'</small><div class="flex15"><small>'+E(reasons(r).join(' · '))+'</small>'+(r.k<2&&a.status!=='BATAL'&&r.day.slice(0,7)===today.slice(0,7)?'<button data-row15="'+E(a.rowNumber)+'">Open transfer</button>':'<button data-go="'+(r.k===2?'tracking':'activity')+'">View '+(r.k===2?'pesanan':'riwayat')+'</button>')+'</div></div>';
  }
  const match=text=>query.toLowerCase().trim().split(/\s+/).every(t=>text.toLowerCase().includes(t));
  function results(){
@@ -17650,7 +17681,7 @@ const v15=(()=>{
   const search=state.page==='search15';
   const rows=(search?state.history||[]:alerts).filter(r=>(search||!category||reasons(r).includes(category))&&match(tid(r).join(' ')));
   const inv=search&&query.trim()?(stock||[]).filter(x=>match([x.bin,x.zone,x.sku,x.generic,x.nama].join(' '))):[];
-  out.innerHTML='<small>'+F(rows.length)+' transaction rows · '+E(awbInfo)+'</small>'+(inv.length?'<details open><summary>'+F(inv.length)+' stock rows</summary>'+inv.slice(0,offset+20).map(x=>'<div class="item15"><b>'+E(x.nama||x.sku)+'</b><small>'+E([x.sku,x.zone,x.bin].join(' · '))+' · Qty '+(x.qty??'—')+'</small></div>').join('')+'</details>':'')+rows.slice(0,offset+20).map(card).join('')+(Math.max(inv.length,rows.length)>offset+20?btn('more','Show more'):'');
+  out.innerHTML='<small>'+F(rows.length)+' transaction rows · '+E(awbInfo)+'</small>'+(inv.length?'<details open><summary>'+F(inv.length)+' stock rows</summary>'+inv.slice(0,offset+20).map(x=>'<div class="item15"><b>'+E(x.nama||x.sku)+'</b>'+window.mv159(x.sku)+'<small>'+E([x.sku,x.zone,x.bin].join(' · '))+' · Qty '+(x.qty??'—')+'</small></div>').join('')+'</details>':'')+rows.slice(0,offset+20).map(card).join('')+(Math.max(inv.length,rows.length)>offset+20?btn('more','Show more'):'');
  }
  const stockKey=x=>JSON.stringify([x.zone,x.bin,x.sku]);
  function analyze(data,records,limit){
@@ -17736,6 +17767,194 @@ const v15=(()=>{
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else status()});
  window.addEventListener('pagehide',stop);
+const ext159=(()=>{
+const api=(a,d={})=>window.Meruya.rpc159(a,d),esc=v=>E(String(v??'')),all=(p,s)=>[...p.querySelectorAll(s)],get=(p,id)=>p.querySelector('#'+id),norm=s=>String(s??'').trim().toUpperCase().replace(/\s+/g,' '),statuses=['Fast Moving','Moving','Slow Moving','Dead Stock','Unclassified'],colors=[['#dcf8ee','#006952'],['#e7f1ff','#1249ae'],['#fff0cf','#885000'],['#ffe7ec','#b0233c'],['#edf1f7','#475978']]
+const tag=(s,i=statuses.indexOf(s))=>{let [bg,fg]=colors[i]||colors[4];return '<span style="display:inline-flex;align-items:center;white-space:normal;gap:4px;margin:4px 0;border-radius:9px;padding:4px 9px;font:700 12px/1.4 Inter,Arial,sans-serif;background:'+bg+';color:'+fg+'">● '+esc(s)+'</span>'}
+let db=null,scopeId='',syncing=null,gen=0
+function allowed(){return shown()&&!!window.Meruya?.owner15}
+function chip(s){return db?tag(db.map[s]||'Unclassified'):''}
+window.mv159=s=>allowed()&&/^\d{12}$/.test(String(s))?'<span data-move159="'+s+'" style="display:block">'+chip(s)+'</span>':''
+function repaint(r){for(let el of all(r,'[data-move159]')){let value=chip(el.dataset.move159);if(el.dataset.val159!==value){el.innerHTML=value;el.dataset.val159=value}}
+ for(let el of all(r,'*'))if(el.shadowRoot)repaint(el.shadowRoot)}
+function accept(data){if(!allowed()||!data?.map)return;if(db&&data.rev<db.rev)return;let changed=!db||db.rev!==data.rev;db=data;if(changed)repaint(document)}
+function reset(){q('#alarm159')?.remove();gen++;db=null;scopeId='';syncing=null;repaint(document)}
+window.addEventListener('emos:inbox-exit',reset)
+function sync(){if(!allowed())return;let id=key('profile');if(scopeId!==id){reset();scopeId=id}if(syncing)return syncing;let g=gen;syncing=api('read').then(x=>{if(g===gen)accept(x)}).catch(()=>{}).finally(()=>{if(g===gen)syncing=null});return syncing}
+setInterval(()=>{if(!document.hidden&&allowed()){sync();notify()}},60000)
+window.addEventListener('focus',sync)
+const sec=(t,h)=>'<section class="box15">'+(t?'<h2>'+esc(t)+'</h2>':'')+h+'</section>',row=(a,b)=>'<div class="flex15">'+a+b+'</div>',button=(id,t,cls='')=>'<button type="button" id="'+id+'" class="'+cls+'">'+esc(t)+'</button>',small=t=>'<small>'+esc(t)+'</small>',sel=(id,label,opts)=>'<select aria-label="'+label+'" id="'+id+'"><option value="">'+label+'</option>'+opts.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>',error=(p,e)=>{if(p.isConnected)p.textContent=e?.message||'Unavailable. Check connection and EMOS 15.9 installation.'}
+function act(p,id,fn){const b=get(p,id);if(!b)return;b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}}}
+function download(file,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
+function excel(file,rows){let X=window.XLSX,w=X.utils.book_new();X.utils.book_append_sheet(w,X.utils.aoa_to_sheet(rows),'Movement');X.writeFile(w,file+'.xlsx')}
+const color=v=>({BLACK:'BLK',NAV:'NAVY',NVY:'NAVY',OLIVE:'OLI',OLIV:'OLI',GREY:'GRY',GRAY:'GRY','DARK GREY':'DGR','DARK GRAY':'DGR',WHITE:'WHT',BLUE:'BLU',KHAKI:'KHK',BROWN:'BRW'}[norm(v)]||norm(v))
+function catalog(data){
+ let items=new Map(),byKey=new Map()
+ for(let [raw,label,g,bin,zone,total,av,master,cat] of data){
+ const sku=norm(raw);if(!/^\d{12}$/.test(sku))continue
+ let x=items.get(sku)||{sku,name:master||label||sku,bin:new Set(),qty:0,available:0,display:0,cat:cat||'',size:'',colors:new Set(),known:false}
+ items.set(sku,x)
+ for(let name of [master,label]){let f=String(name||'').split(',').map(norm);if(f.length<2)continue
+ let col=color(f.length===2?f.at(-1):f.at(-2));if(col&&/^[A-Z][A-Z0-9 -]{1,15}$/.test(col))x.colors.add(col);if(f.length>2)x.size=f.at(-1)}
+ if(/^\d{9}$/.test(norm(g))&&norm(g)!==sku.slice(0,9))x.bad=true
+ if(bin)x.bin.add(bin);if(zone){x.known=true;if(total==null||av==null)x.unknown=true;x.qty+=Number(total);x.available+=Number(av);if(norm(zone)==='SALES AREA')x.display+=Number(total)}
+ }
+ for(let x of items.values()){x.bins=[...x.bin].join(', ');x.color=[...x.colors][0]||'';if(x.colors.size!==1||x.bad)continue;let key=x.sku.slice(0,9)+'.'+x.color;if(!byKey.has(key))byKey.set(key,[]);byKey.get(key).push(x)}
+ return {items:[...items.values()],byKey}
+}
+function compare(rows,cat,base){
+ let [head,...lines]=rows;if(!head||norm(head[0])!=='SKU'||norm(head[1])!=='STATUS'||rows.length>50001)throw Error('Use SKU and Status as the first two headers. Maximum 50,000 rows.')
+ const groups=new Map(),out=[],changes={},old=base.map
+ for(let r of lines){
+ let code=norm(r[0]),v=norm(r[1]);if(!code&&!v)continue
+ let match=code.match(/^(\d{9})\.([A-Z][A-Z0-9 -]{1,15})$/),i=['LAKU SEKALI','LAKU','KURANG LAKU','TIDAK LAKU'].indexOf(v)
+ if(i<0)i=statuses.slice(0,4).map(norm).indexOf(v)
+ if(!match){out.push([code,'',v,'Invalid SKU']);continue}
+ let k=match[1]+'.'+color(match[2]);let set=groups.get(k)||[];set.push(i);groups.set(k,set)
+ }
+ for(let [k,a] of groups){
+ if(new Set(a).size>1||a[0]<0){out.push([k,'','',a.length>1?'Conflict':'Invalid status']);continue}
+ let s=statuses[a[0]],matched=cat.byKey.get(k)
+ if(a.length>1)out.push([k,'',s,'Duplicate × '+a.length])
+ if(!matched){out.push([k,'',s,'Unmatched']);continue}
+ for(let x of matched){let before=old[x.sku],change=!before?'New':before===s?'Unchanged':statuses.indexOf(before)>a[0]?'Improved':'Declined';out.push([k,x.sku,s,change,x.name,before]);if(before!==s)changes[x.sku]=s}
+ }
+ return {out,changes}
+}
+async function movement(p){
+ const [data,raw]=await Promise.all([api('read'),api('catalog')]);if(!p.isConnected)return;accept(data)
+ const cat=catalog(raw);let base=data,entries=[],list=[],limit=30
+ p.innerHTML=sec('Stock Movement',small('MERUYA · 2310   /   ARTICLE + COLOR')+'<div id="last159"></div>'+row(button('upload159','Upload file','main159'),button('paste159','Smart Paste'))+'<input id="file159" type="file" hidden accept=".xlsx,.xls,.csv"><textarea hidden id="text159" placeholder="SKU&#9;Status&#10;910000358.BLK&#9;LAKU SEKALI"></textarea><div id="source159"></div>'+small('Excel / CSV · First two columns only: SKU and Status. Use Meruya data only.')+button('preview159','Preview update')+'<div id="review159" aria-live="polite"></div>')+
+ sec('Movement insights','<div id="numbers159" class="grid159"></div><div class="grid159">'+sel('filter159','All statuses',statuses)+sel('insight159','All insights',['Fast · Out of stock','Fast · Low stock','Dead · High stock','Dead · On display','Return candidates','Unknown quantity'])+'</div>'+row('<label>Low ≤ <input id="low159" type="number" min="0" value="2" style="width:70px"></label>','<label>High ≥ <input id="high159" type="number" min="1" value="5" style="width:70px"></label>')+small('Available units for fast movers. Total units for dead stock. Sales area indicates display. Candidates are suggestions only.')+'<input id="find159" type="search" placeholder="Search SKU or article"><div class="grid159">'+['cat','color','size','bin'].map((k,i)=>sel(k+'159',['Category','Color','Size','Bin'][i],[...new Set(cat.items.flatMap(x=>k==='bin'?[...x.bin]:[x[k]]).filter(Boolean))].sort())).join('')+'</div>'+row('<b id="total159"></b>',button('export159','Export Excel'))+'<div id="listing159"></div>'+button('more159','Show more'))
+ const $=id=>get(p,id+'159'),review=$('review')
+ function clear(){review.innerHTML=''}
+ $('upload').onclick=()=>$('file').click()
+ $('paste').onclick=()=>{clear();entries=[];$('source').textContent='';$('text').hidden=false;$('text').focus()}
+ $('text').oninput=clear
+ $('file').onchange=async()=>{let f=$('file').files[0];if(!f)return;clear();entries=[];$('text').hidden=true;$('source').textContent='Reading…';$('file').value=''
+ try{if(f.size>10*1024*1024)throw Error('Maximum file size is 10 MB.')
+ let X=window.XLSX,w=X.read(await f.arrayBuffer(),{type:'array',sheetRows:50002}),s=w.Sheets[w.SheetNames[0]]
+ if(!s?.['!ref'])throw Error('Empty file')
+ let range=X.utils.decode_range(s['!ref']);range.s.c=0;range.e.c=1
+ entries=X.utils.sheet_to_json(s,{header:1,raw:false,defval:'',range,blankrows:false})
+ $('source').textContent=f.name+' · '+Math.max(0,entries.length-1)+' rows'}catch(e){error($('source'),e)}}
+ $('preview').onclick=()=>{
+ clear();try{
+ let rows=$('text').hidden?entries:$('text').value.trim().split(/\r?\n/).map(v=>v.split(/[\t;,]/))
+ let {out,changes}=compare(rows,cat,base),n=Object.keys(changes).length,rev=base.rev
+ const problems=out.filter(r=>!r[1]),summary=new Map()
+ for(let r of out)summary.set(r[3],(summary.get(r[3])||0)+1)
+ review.innerHTML='<h3>Preview update</h3>'+[...summary].map(([t,v])=>tag(t+' · '+v,2)).join(' ')+'<div class="scroll159">'+[...problems,...out.filter(r=>r[1])].slice(0,100).map(([k,s,v,t,name,old])=>'<div class="item15"><b>'+esc(k)+' · '+esc(t)+'</b>'+small([s,name].filter(Boolean).join(' · '))+esc(old||'Unclassified')+' → '+tag(v||'Skipped')+'</div>').join('')+'</div>'+small('First 100 results. Unmatched, invalid and conflicting rows are skipped. Missing articles keep their status. Stock and prices stay unchanged.')+button('diff159','Export comparison')+(n?button('apply159','Apply update · '+n+' SKUs','main159'):'<p>No changes to apply</p>')
+ review.scrollIntoView({block:'center',behavior:window.motion159?'instant':'smooth'});act(p,'diff159',()=>excel('Comparison',[['Article','SKU','Status','Result','Name','Previous'],...out]))
+ act(p,'apply159',async()=>{if(!await new Promise(resolve=>{const d=document.createElement('dialog');d.className='v15 review159';d.innerHTML='<form method="dialog">'+sec('Apply movement update?',tag(n+' SKUs · Meruya',1)+small('Only matching classifications will change. Inventory quantities will stay the same.')+row('<button value="no">Cancel</button>','<button value="ok" class="main159">Confirm update</button>'))+'</form>';root.append(d);d.onclose=()=>{d.remove();resolve(d.returnValue==='ok'&&p.isConnected)};d.showModal()}))return;review.inert=true
+ try{let updated=await api('apply',{rev,items:changes});accept(updated);base=updated;review.innerHTML=tag('Update complete · '+n+' SKUs',0)+small('Inventory quantity unchanged')+'<button data-go="form-retur">Open Return Out / EA</button>';refresh()}finally{review.inert=false}})
+ }catch(e){error(review,e)}}
+ function refresh(){
+ $('last').textContent=base.rev?'Updated '+stamp(base.at)+' · Operator '+String(base.actor).slice(0,8):'No movement updates yet'
+ let counts=[0,0,0,0,0],term=norm($('find').value),low=+$('low').value,high=+$('high').value
+ list=cat.items.filter(x=>{
+ x.s=base.map[x.sku]||statuses[4];counts[statuses.indexOf(x.s)]++;let dead=x.s===statuses[3],fast=x.s===statuses[0],known=x.known&&!x.unknown
+ return (!$('filter').value||x.s===$('filter').value)&&['cat','color','size','bin'].every(k=>!$(k).value||(k==='bin'?x.bin.has($(k).value):x[k]===$(k).value))&&norm(x.sku+' '+x.name).includes(term)&&[true,known&&fast&&!x.available,known&&fast&&x.available>0&&x.available<=low,known&&dead&&x.qty>=high,dead&&x.display>0,known&&dead&&x.qty>=high&&x.available>0,!known][$('insight').selectedIndex]})
+ $('numbers').innerHTML=statuses.map((s,i)=>tag(s+' · '+F(counts[i]),i)).join('');$('total').textContent=F(list.length)+' SKUs'
+ $('listing').innerHTML=list.slice(0,limit).map(x=>'<details class="item15"><summary>'+esc(x.name)+small(x.sku+' · '+(x.known&&!x.unknown?x.available+' available / '+x.qty+' total':'Stock unknown'))+tag(x.s)+'</summary>'+small(x.bins)+'<div>Loading history…</div></details>').join('')
+ all(p,'#listing159 details').forEach((el,i)=>{let sku=list[i].sku;el.ontoggle=async()=>{if(!el.open)return;let o=el.lastElementChild;try{let a=await api('history',{sku});o.innerHTML=a.map(y=>small(stamp(y.at_time)+' · '+(y.status||'Unclassified')+' · '+y.kind)).join('')||'No movement history'}catch(e){error(o,e)}}})
+ $('more').hidden=limit>=list.length
+ }
+ let timer;all(p,'section:last-child select,section:last-child input').forEach(x=>x.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{limit=30;refresh()},120)})
+ $('more').onclick=()=>{limit+=30;refresh()}
+ $('export').onclick=()=>excel('Stock-Movement',[['SKU','Status','Name','Bin','Category','Size','Color','Total','Available'],...list.map(x=>[x.sku,x.s,x.name,x.bins,x.cat,x.size,x.color,...(x.known&&!x.unknown?[x.qty,x.available]:['',''])])])
+ refresh()
+}
+function ageTag(r){let n=Math.max(0,age(r.day)),i=n>=7?3:n>=4?2:n>=2?1:0;return tag(['Normal','Attention','Urgent','Critical'][i]+' · '+n+'d',[0,1,2,3][i])}
+function notify(){if(!allowed())return;let a=read('alarms159',{}),due=Object.keys(a).filter(k=>a[k]<=Date.now());if(!due.length)return
+ let el=q('#alarm159');if(!el){el=document.createElement('button');el.id='alarm159';el.className='v15';el.style.cssText='display:block;background:#fff1ce;padding:12px;border-radius:12px;color:#7d4300;font-weight:700;margin-bottom:12px';line.after(el)}
+ el.textContent='Reminder due · '+due.join(', ');el.onclick=()=>{due.forEach(k=>delete a[k]);write('alarms159',a);el.remove();go('notice15')}}
+root.addEventListener('click',e=>{let b=e.target.closest('[data-rem159]');if(!b||!allowed())return
+ let k=b.dataset.rem159,a=read('alarms159',{}),day=shift(today,1),t=prompt('Reminder in WIB · YYYY-MM-DD HH:mm. Leave empty to cancel.',day+' 09:00')
+ if(t===null)return;if(!t)delete a[k];else{let d=Date.parse(t.replace(' ','T')+':00+07:00');if(!Number.isFinite(d)||d<Date.now())return alert('Choose a future time');a[k]=d}
+ if(write('alarms159',a))b.textContent=t?'Reminder · '+t+' WIB':'Set reminder'
+})
+function reminder(r){let k=ref(r)||cats[r.k].title+' #'+r.source.rowNumber,v=read('alarms159',{})[k];return ageTag(r)+' <button data-rem159="'+esc(k)+'">'+(v?'Reminder · '+stamp(v):'Set reminder')+'</button>'}
+async function timeline(p){
+ const logs=await window.Meruya.audit15();if(!p.isConnected)return
+ const records=new Map((state.history||state.rows).map(r=>[String(r.source.rowNumber),r]))
+ p.innerHTML=sec('Activity timeline',small('Latest 100 activities · WIB · Names and references from current records')+'<input type="search" id="query159" placeholder="SKU, transaction, article or ID"><div class="grid159"><input aria-label="Date" id="day159" type="date">'+sel('op159','All operators',[...new Set(logs.map(x=>x.petugas))])+sel('kind159','All types',[...new Set(logs.map(x=>x.jenis))])+button('reset159','Reset')+'</div><div id="events159"></div>')
+ const $=id=>get(p,id+'159'),fmt=(k,v)=>v==null?'—':k==='harga'?'Rp '+F(v):({DIPROSES:'Processing',SIAP:'Ready',BATAL:'Cancelled'}[v]||v)
+ function paint(){
+ $('events').innerHTML=logs.map(x=>{
+ let r=records.get(String(x.baris)),title=({retur:'Return Out / EA',returIn:'Return In',customer:'Customer Order',datangBarang:'Goods Receipt'})[x.jenis]||x.jenis
+ let action=({Tambah:'Created',Ubah:'Updated',Hapus:'Deleted'})[x.aksi]||x.aksi
+ let name=r?[ref(r),r.ref,r.article].filter(Boolean).join(' · '):x.ubah?.sku?.[1]||''
+ if($('day').value&&calendarDate.format(new Date(x.waktu))!==$('day').value||$('op').value&&x.petugas!==$('op').value||$('kind').value&&x.jenis!==$('kind').value||!norm([name,x.baris,title,JSON.stringify(x.ubah)].join(' ')).includes(norm($('query').value)))return ''
+ return '<details class="item15 event159"><summary>'+tag(action,action==='Deleted'?3:action==='Created'?0:1)+' '+esc(title)+' #'+esc(x.baris)+small(stamp(x.waktu)+' · '+x.petugas)+small(name)+'</summary><div>'+Object.entries(x.ubah||{}).map(([k,v])=>row('<b>'+esc(({harga:'Price',kode_site:'Site',qty:'Quantity',tanggal:'Date',no_sto:'STO',no_manifest:'Manifest'})[k]||k)+'</b>','<span>'+esc(fmt(k,v[0]))+' → '+esc(fmt(k,v[1]))+'</span>')).join('')+'</div></details>'
+ }).join('')||small('No matching activities')}
+ all(p,'input,select').forEach(el=>el.oninput=paint);$('reset').onclick=()=>{all(p,'input,select').forEach(el=>el.value='');paint()};paint()
+}
+async function closing(p,date=today){
+ let old=await api('closing',{date});if(!p.isConnected)return
+ let a=(state.history||state.rows).filter(r=>r.savedDay===date&&r.source.status!=='BATAL'),pending=a.filter(r=>ops.isOpen(r))
+ let lines=cats.map((c,i)=>{let list=a.filter(r=>r.k===i);return c.title+' · '+list.length+' rows · '+list.reduce((n,r)=>n+Number(r.qty||0),0)+' pcs'})
+ p.innerHTML=sec('Daily closing · Meruya','<input id="date159" type="date" max="'+today+'" value="'+date+'">'+small('Current totals by save date · Cancelled rows excluded')+lines.map(t=>'<div class="item15">'+esc(t)+'</div>').join('')+tag(pending.length+' pending rows',2)+small([...new Set(pending.map(ref))].join(', ')))+
+ sec('Shift handover',['Transaction totals reviewed','Goods receipts checked','Pending work noted'].map((t,i)=>'<label class="task159"><input type="checkbox" '+(old.checks?.[i]?'checked':'')+'>'+t+'</label>').join('')+'<input id="operator159" placeholder="Operator name" maxlength="80" value="'+esc(old.operator||'')+'"><textarea maxlength="800" placeholder="Handover notes" id="notes159">'+esc(old.notes)+'</textarea>'+button('save159','Save closing','main159')+'<div id="saved159"></div>')
+ const $=id=>get(p,id+'159')
+ $('date').onchange=()=>{let d=$('date').value;if(d&&d<=today){p.innerHTML='Loading…';closing(p,d).catch(e=>error(p,e))}}
+ function report(o){
+ if(!o.operator||!Array.isArray(o.lines))return
+ const text=['EMOS · Daily closing',date+' · Meruya 2310',...o.lines,'Pending rows · '+o.pending,'Operator · '+o.operator,o.notes].join('\n')
+ $('saved').innerHTML=tag('Saved report · '+o.operator,0)+row(button('print159','Print / PDF'),button('wa159','WhatsApp'))+'<pre style="white-space:pre-wrap">'+esc(text)+'</pre>'
+ $('print').onclick=()=>{let w=window.open('','_blank');if(!w)return alert('Allow pop-ups for PDF');w.opener=null;w.document.write('<title>EMOS Closing '+date+'</title><main style="font:16px/2 Arial;margin:40px;border-top:6px solid #083997"><h1>Meruya · Daily closing</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</div></main>');w.document.close();w.focus();w.print()}
+ $('wa').onclick=()=>{if(confirm('Open WhatsApp with this saved report? Review notes for confidential information first.'))window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')}
+ }
+ report(old)
+ act(p,'save159',async()=>{let checks=all(p,'input[type=checkbox]').map(x=>x.checked),operator=$('operator').value.trim();if(!operator||!checks.every(Boolean)||state.error||!state.ready)throw Error('Refresh transactions and complete all checks and operator name first.')
+ if(!confirm('Save closing for '+date+'? Existing closing will be revised. No stock changes.'))return
+ let v=await api('saveclosing',{date,operator,checks,lines,pending:pending.length,notes:$('notes').value});report(v)})
+}
+async function backups(p){
+ let [x,s]=await Promise.all([api('list'),api('read')]);if(!p.isConnected)return
+ p.innerHTML=sec('Recovery points',tag(x.admin?'Backup administrator':'View only',1)+small('Snapshot storage · '+(x.usage/1048576).toFixed(2)+' MB · 7 latest per type')+small('Transactions, inventory, article master, movement and closing records. Excludes media, user accounts and device drafts. Nightly scheduling requires database setup.')+(x.admin?button('create159','Create snapshot','main159'):small('Ask your database administrator for backup access.')))+sec('Backup history',x.points.map(b=>'<div class="item15"><b>#'+b.id+' · '+esc(b.kind)+'</b>'+small(stamp(b.time)+' · '+F(b.size)+' bytes')+(x.admin?row(button('verify'+b.id,'Verify'),button('download'+b.id,'Export JSON'))+button('recover'+b.id,'Restore movement only'):'')+'</div>').join('')||small('No recovery points yet.'))
+ act(p,'create159',async()=>{if(confirm('Create a database snapshot? Only seven manual snapshots are retained.')){let id=await api('backup');await api('verify',{id});await backups(p);p.insertAdjacentHTML('afterbegin',sec('Backup verified',tag('Checksum verified · #'+id,0)))}})
+ for(let {id} of x.points){act(p,'verify'+id,async()=>{let v=await api('verify',{id});get(p,'verify'+id).textContent='Verified · '+(v.rows||0)+' rows'})
+ act(p,'download'+id,async()=>{if(confirm('Contains sensitive operational data. Save on an approved device only?'))download('Meruya-'+id+'.json',await api('export',{id}))})
+ act(p,'recover'+id,async()=>{let code='RESTORE MOVEMENT '+id;if(prompt('Replace movement classifications only? A safety copy will be created. Type '+code)!==code)return;accept(await api('restore',{id,confirm:code,rev:s.rev}));await backups(p);alert('Movement restored')})}
+}
+function motion(p){
+ p.innerHTML=sec('Motion preferences',small('This device · System reduced motion is respected.')+['Full motion','Reduced motion','Off'].map((t,i)=>button('motion'+i,t)).join('')+'<div id="sample159"></div>')
+ function apply(i){window.setMotion159(i);all(p,'button').forEach((b,j)=>b.classList.toggle('main159',i===j));get(p,'sample159').innerHTML=sec('Dashboard preview',tag('Saved on this device',0)+small('Sample data')+'<div class="grid159"><b>Return Out · 15</b><b>Return In · 3</b><b>Orders · 6</b><b>Receipts · 11</b></div>')}
+ all(p,'button').forEach((b,i)=>b.onclick=()=>apply(i));apply(window.motion159)
+}
+window.dup159=(a,b,ids)=>{let rows=(state.history||state.rows).filter(x=>x.k===0&&!ids.includes(String(x.source.rowNumber)))
+return !rows.some(x=>(!blank(a)&&norm(x.source.noSto)===norm(a))||(!blank(b)&&norm(x.source.noManifest)===norm(b)))||confirm('This STO or manifest also appears on another row. Continue only for a shared document.')}
+const pages159={move159:movement,audit15:timeline,close159:closing,backup159:backups,motion159:motion}
+function render(){let fn=pages159[state.page];if(!allowed()||typeof fn!=='function')return false
+ stop();status();let v=q('#view');v.innerHTML='<div class="v15 plus159"><div class="box15">Loading…</div></div>';let p=v.firstChild
+ Promise.resolve().then(()=>fn(p)).catch(e=>{error(p,e);if(p.isConnected)p.insertAdjacentHTML('beforeend','<p>Check your connection and session. Movement, closing and backups require the EMOS 15.9 database update.</p>')});return true}
+window.review159=async d=>{
+ if(!allowed())return confirm('Save this return? Available stock may be allocated.')
+ let sums=new Map(),warnings=[],blocked=false
+ for(let x of d.items){if(!Number.isSafeInteger(x.qty)||x.qty<=0)throw Error('Enter whole positive quantities.');sums.set(x.noSku,(sums.get(x.noSku)||0)+x.qty)}
+ let rows=state.history||state.rows
+ for(const [field,title] of [['noSto','STO'],['noManifest','Manifest']])if(!blank(d[field])&&rows.some(r=>norm(r.source[field])===norm(d[field])))warnings.push(title+' already appears in history. Check shared documents.')
+ let content=''
+ for(let [sku,n] of sums){
+ const info=await window.Meruya.call('getBinStatus',[sku]),free=info.stok?.available??info.bins.reduce((s,b)=>s+b.available,0)
+ let x=d.items.find(t=>t.noSku===sku)
+ if(!Number.isSafeInteger(free)||free<0)throw Error('Cannot verify stock')
+ if(d.kodeSite!=='2310'&&free===0||sums.size!==d.items.length|| (free>0&&n>free)||(!free&&!x.pendingNol)||free>0&&x.pendingNol){blocked=true;warnings.push(sku+' · Check stock and quantity. Combine repeated SKUs.')}
+ if(!free&&x.pendingNol)warnings.push('Zero stock · Existing pending request rules apply.')
+ let dup=rows.find(r=>r.k===0&&ops.isOpen(r)&&norm(r.ref)===norm(sku)&&norm(r.source.kodeSite)===norm(d.kodeSite))
+ if(dup)warnings.push('Possible duplicate · '+(ref(dup)||sku)+' · '+dup.qty+' pcs')
+ content+='<div class="item15"><b>'+esc(x.skuName)+'</b>'+small(sku+' · '+n+' requested · '+free+' available')+'</div>'
+ }
+ if(!allowed()||state.page!=='form-retur')return false
+ const dialog=document.createElement('dialog');dialog.className='v15 review159'
+ dialog.innerHTML='<form method="dialog">'+sec('Review transaction',small('Return Out / EA · 2310 → '+d.kodeSite+' · '+d.namaSite)+content+warnings.map(w=>tag(w,blocked?3:2)).join(' ')+small('Available stock may be allocated. Total stock does not decrease at this step.')+row('<button value="back">Back to edit</button>',blocked?'':'<button class="main159" value="save">Confirm &amp; save</button>'))+'</form>'
+ root.append(dialog);dialog.showModal()
+ return new Promise(resolve=>dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='save'&&allowed())})
+}
+window.checkTracking159=d=>!allowed()||blank(d.resi)||![...awb].some(([n,v])=>n!==d.nomor&&norm(v)===norm(d.resi))||confirm('Tracking number already used. Confirm shared shipment?')
+return {render,sync,reminder,ageTag}
+})()
+
  const hub=['notice15','search15','count15','analytics15','audit15'];
  async function audit(p){
   try{
@@ -17744,12 +17963,12 @@ const v15=(()=>{
   }catch{p.textContent='History unavailable. Check your connection and sign-in session, then try again.'}
  }
  function render(){
-  stop();status();if(!shown()||!hub.includes(state.page))return false;
+  if(ext159.render())return true;stop();status();if(!shown()||!hub.includes(state.page))return false;
   const k=state.page,search=k==='search15',notice=k==='notice15',log=k==='audit15';
   q('#view').innerHTML='<section class="v15" id="hub15"><div class="box15"><div class="flex15"><h2>'+({notice15:'Today’s priorities',search15:'Search Meruya',count15:'Physical count',analytics15:'Stock overview',audit15:'Transaction changes'})[k]+'</h2>'+btn('reload','Refresh')+'</div>'+
   (log?'<div id="audit15">Loading history…</div>':
   '<div class="flex15"><input type="search" id="query15" aria-label="Search" placeholder="'+(search?'SKU, STO, Manifest, Tracking, CO, Bin…':'Search SKU, name or bin')+'" value="'+E(query)+'">'+(!notice?btn('camera','Pindai'):'')+'</div><video id="cam15" hidden playsinline muted></video><small id="stock15"></small>'+
-  (search||notice?(notice?'<select id="noticeFilter15" aria-label="Filter notifications"><option value="">All open tasks</option>'+names.map(n=>'<option '+(n===category?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Oldest first · in-app notifications</small>':'')+'<div id="results15"></div>':
+  (search||notice?(notice?'<select id="noticeFilter15" aria-label="Filter notifications"><option value="">All open tasks</option>'+names.map(n=>'<option '+(n===category?'selected':'')+'>'+n+'</option>').join('')+'</select><small>Oldest first · Reminders run on this device while EMOS is open</small>':'')+'<div id="results15"></div>':
   '<div id="info15"></div><div class="flex15"><select id="bin15" aria-label="Bin and progress"></select><select id="scope15" aria-label="Filter results"></select>'+(op()?btn('reset','New count'):'<select aria-label="Age threshold" id="days15">'+[30,60,90,180].map(n=>'<option value="'+n+'" '+(n===threshold?'selected':'')+'>'+n+' day</option>').join('')+'</select>')+btn('excel','Export Excel')+'</div><div id="list15"></div>'))+'</div></section>';
   if(log){audit(q('#audit15'));return true}
   const msg=q('#stock15');if(search||notice)results();
@@ -17785,7 +18004,7 @@ const v15=(()=>{
     if(field.validity.badInput||field.value&&!field.validity.valid){field.reportValidity();return}
     if(d.step151==='1')field.stepUp();else if(field.valueAsNumber>0)field.stepDown();
     field.dispatchEvent(new Event('input',{bubbles:true}));
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)field.animate?.([{transform:'translateY(4px) scale(.96)',opacity:.55},{transform:'translateY(-1px) scale(1.055)',opacity:1,offset:.48},{transform:'none'}],{duration:270,easing:'ease-out'});return
+    if(!window.motion159&&!matchMedia('(prefers-reduced-motion: reduce)').matches)field.animate?.([{transform:'translateY(4px) scale(.96)',opacity:.55},{transform:'translateY(-1px) scale(1.055)',opacity:1,offset:.48},{transform:'none'}],{duration:270,easing:'ease-out'});return
   }
   if(d.cat15){go('notice15',d.cat15);return}
   if(d.row15){const row=state.rows.find(r=>String(r.source.rowNumber)===d.row15);if(row)ops.docs.openRow(row);return}
@@ -17802,7 +18021,7 @@ const v15=(()=>{
  window.addEventListener('emos:inbox-exit',()=>{seq++;stop();stock=null;awb.clear();alerts=[];line.hidden=true});
  return {read,write,render,status,smart,transition(k,c){stop();binFilter='';query='';scope='all';offset=0;category=names.includes(c)?c:''},
  start(){pulling=true;status()},fail(){pulling=false;failed=true;status()},
- loaded(){const synced=pulling;pulling=false;failed=false;last=Date.now();stockAt=0;stock=null;if(shown()){resi();if(synced&&navigator.onLine)requestAnimationFrame(()=>window.fx152.pop(line.querySelector('.sync152')))}}};
+ loaded(){const synced=pulling;pulling=false;failed=false;last=Date.now();stockAt=0;stock=null;if(shown()){ext159.sync();resi();if(synced&&navigator.onLine)requestAnimationFrame(()=>window.fx152.pop(line.querySelector('.sync152')))}}};
 })();
 
   function draw(){
@@ -17977,7 +18196,7 @@ const v15=(()=>{
     displayPage.leave();
     inventory14.leave();
     tools26.leave();
-    currentCode=String(site.kode_site);
+    currentCode=String(site.kode_site);window.setMotion159(window.motion159);
     window.EmosProducts.feed.sync();
     root.querySelectorAll('.account').forEach(account => {
       const name=String(site.nama_site||'');
@@ -18045,7 +18264,7 @@ const v15=(()=>{
     if(operation?.load)operation.load();
     if(operation)transactionMotion153(operation.panel);
     const entering=q(operation?'#operational':'#view');
-    if(entering&&!matchMedia('(prefers-reduced-motion: reduce)').matches)entering.animate?.([{opacity:.18,transform:'translate3d(10px,8px,0)'},{opacity:1,transform:'none'}],{duration:370,easing:'cubic-bezier(.2,.82,.28,1)'});
+    if(entering&&!window.motion159&&!matchMedia('(prefers-reduced-motion: reduce)').matches)entering.animate?.([{opacity:.18,transform:'translate3d(10px,8px,0)'},{opacity:1,transform:'none'}],{duration:370,easing:'cubic-bezier(.2,.82,.28,1)'});
     if(!window.Meruya.siteMode&&!operation&&wasOperation&&!state.loading)window.loadDashboardData();
     window.scrollTo({top:0,behavior:'instant'});
     document.documentElement.scrollTop=0;
@@ -19052,6 +19271,7 @@ function renderDashboardReturIn(records) {
           title(result.skuName,true);window.fx152.fill(desc);
           if(cleanArticleCode(result.sku)===cleanArticleCode(sku))
             desc.innerHTML=window.EmosProducts.tag(result.sku,result.skuName,'card');
+          if(row.closest('#formRetur'))desc.insertAdjacentHTML('beforeend',window.mv159(sku));
           price.value = result.harga;
         } else {
           title('SKU missing from Item Master.');window.fx152.bad(input);
@@ -20082,7 +20302,7 @@ window.EmosEAForm14=eaForm14;
     reader.readAsArrayBuffer(file);
   }
 
-  function handleReturSubmit(e) {
+  async function handleReturSubmit(e) {
     e.preventDefault();
 
     const btn = byId("btnSubmitRetur");
@@ -20162,11 +20382,11 @@ window.EmosEAForm14=eaForm14;
 
     if(!window.Meruya.siteMode&&payload.kodeSite!=='2310'){
       if(!isStoInboundClientMissing(payload.noManifest)){alert('Leave manifest blank. Confirm dispatch in Transfer Management.');if(btn){btn.disabled=false;btn.innerText=eaForm14.action()}return}
-      if(!confirm('Save Return Out from 2310 to '+payload.kodeSite+' · '+payload.namaSite+'? Total stock will not decrease. Available stock may be allocated.')){
+      if(!window.review159&&!confirm('Save Return Out from 2310 to '+payload.kodeSite+' · '+payload.namaSite+'? Total stock will not decrease. Available stock may be allocated.')){
         if(btn){btn.disabled=false;btn.innerText=eaForm14.action()}return;
       }
     }
-    const form10=byId('formRetur');
+    const form10=byId('formRetur'); if(btn)btn.textContent='Checking stock…';
     form10.inert=true;
     form10.setAttribute('aria-busy','true');
     const release10=()=>{
@@ -20174,6 +20394,10 @@ window.EmosEAForm14=eaForm14;
       form10.removeAttribute('aria-busy');
       if(btn){btn.disabled=false;btn.innerText=eaForm14.action();}
     };
+    if(!window.Meruya.siteMode&&window.review159){
+      try{if(!await window.review159(payload)){release10();return}}catch(err){release10();alert(err.message||'Please verify stock and retry.');return}
+    }
+    if(btn)btn.textContent="Saving…";
     runServer(
       "addRecord",
       [payload],
