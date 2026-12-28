@@ -54,7 +54,7 @@ document.addEventListener('pointerdown',e=>{
 },{capture:true,passive:true});
 window.summary151=el=>{
  if(!el)return;
- const total=el.querySelector('[data-total151]'),pct=el.querySelector('[data-pct151]'),arc=el.querySelector('circle:last-child');
+ const total=el.querySelector('[data-total151]'),pct=el.querySelector('[data-pct151]'),arc=el.querySelector('.orbit');
  const n=Number(total.dataset.total151),p=Number(pct.dataset.pct151);
  let start;
  function paint(t){
@@ -62,7 +62,7 @@ window.summary151=el=>{
   if(!el.isConnected)return;
   const a=reduce.matches?1:Math.min(1,Math.max(0,(t-start)/1100)),b=1-(1-a)**3;
   const text=Math.round(n*b).toLocaleString('id-ID'),percent=Math.round(p*b)+'%';if(total.textContent!==text)total.textContent=text;if(pct.textContent!==percent)pct.textContent=percent;
-  arc.setAttribute('stroke-dasharray',p*b+' 100');arc.style.opacity=p*b?1:0;
+  if(pct.isConnected)arc.style.setProperty('--part',p*b+'%');
   if(a<1)requestAnimationFrame(paint)
  }
  const begin=()=>{
@@ -70,7 +70,7 @@ window.summary151=el=>{
    if(document.body.classList.contains('meruya-locked')){requestAnimationFrame(begin);return}
    requestAnimationFrame(()=>requestAnimationFrame(paint));
  };
- if(!reduce.matches){total.textContent='0';pct.textContent='0%';arc.style.opacity='0';requestAnimationFrame(begin)}
+ if(!reduce.matches){total.textContent='0';pct.textContent='0%';arc.style.setProperty('--part','0%');requestAnimationFrame(begin)}
  else requestAnimationFrame(paint)
 };
 window.pop151=(root,content)=>{
@@ -326,7 +326,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </script>
   <meta name="emos-display" content="15.2 · Aurora Motion Plus">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>EMOS 15.2 – Eiger Meruya Operations System</title>
+  <title>EMOS – Eiger Meruya Operations System</title>
   <meta name="description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
   <meta property="og:title" content="EMOS – Eiger Meruya Operations System">
   <meta property="og:description" content="Kelola retur, pesanan pelanggan, transfer, dan penerimaan barang.">
@@ -7084,6 +7084,71 @@ h1{font-size:clamp(25px,2.65vw,43px);letter-spacing:-.055em;line-height:1.1;font
 .pill.dark{background:#073098;color:white;border-color:#073098}
 /* Pergantian data tidak menggeser atau memudarkan seluruh dashboard. */
 #status .loading{padding:24px 0;text-align:center;color:var(--muted);font-size:14px}
+
+@media(min-width:960px) and (max-height:640px) and (pointer:fine){
+ #view .block:has(>.lead)>#opLatest{order:-2}
+ #view .block:has(>.lead)>#smart15{order:-1}
+}
+@media(min-width:960px) and (min-height:641px) and (max-height:839px) and (pointer:fine){
+ #view .block:has(>.lead)>.lead{order:-3}
+ #view .block:has(>.lead)>#opLatest{order:-2}
+ #view .block:has(>.lead)>#smart15{order:-1}
+}
+@media(min-width:760px) and (min-height:641px){
+ #view .block:has(>.lead){gap:12px!important}
+ #view .block>.lead>.unified,#view .block>.lead>.calendar{min-height:0;padding-block:14px}
+ #view .block>.lead>.calendar .dayrow{padding-block:3px}
+ #view .block>.metric-grid .metric{min-height:0;padding-block:10px}
+ #view .block>.metric-grid .metric strong{margin-block:3px}
+ #view #opLatest .op-head{min-height:42px;padding-block:8px}
+ #view #opLatest .op-entry>td{padding-block:8px}
+}
+#view .hero.unified>.aur151{z-index:-1}
+#view .hero.unified .hero-label{color:#adfff2}
+#view .hero.unified h2{font-size:clamp(24px,2.15vw,39px);line-height:1.12}
+#view .unified p b{font-size:20px;color:white;letter-spacing:-.5px}
+#view .block:has(>.lead){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#view .block:has(>.lead)>*{margin-block:0!important;min-width:0}
+#view .block>.lead,#view .block>.metric-grid,#view .block .lower{gap:16px}
+#view .block>.dash26{gap:12px}
+#view .block>.dash26 button{min-width:0;border-radius:14px;padding:12px;font-size:14px;line-height:1.25}
+#view #smart15 .box15{padding:18px;margin:0;display:grid;gap:12px;border-radius:16px;grid-template-columns:minmax(0,1fr)}
+#view #smart15 .box15>*{margin:0;min-width:0}
+#view #smart15 .box15>.flex15:last-child{justify-content:flex-start;gap:8px}
+#view #smart15 .box15>.flex15:last-child button:last-child{margin-left:auto}
+#view #smart15 .grid15{gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#view #smart15 .grid15 button{min-width:0;padding:11px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+#view #smart15 .grid15 strong{line-height:1.1;margin:0;font-size:21px}
+#view .block>.metric-grid .metric{border-radius:16px}
+#view .block>.lead>.calendar{border-radius:16px}
+.work:has(#smart15) .top-right .op-refresh{display:none}
+@media(min-width:1180px){
+ #view .block>.dash26{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+ #view #smart15 .grid15{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(min-width:760px){
+ #view #smart15 .box15{grid-template-columns:1fr minmax(320px,53%);align-items:center}
+ #view #smart15 .box15>*{grid-column:1/-1}
+ #view #smart15 .box15>.flex15:has(h2){grid-column:1;justify-content:flex-start;gap:14px}
+ #view #smart15 .box15>.wide15{grid-column:2;width:100%}
+}
+@media(max-width:759px){
+ #view .block:has(>.lead),#view .block>.lead,#view .block>.metric-grid,#view .block .lower,#view .block>.dash26{gap:12px}
+ #view .block>.lead{grid-template-columns:1fr}
+ #view #smart15 .box15{padding:14px;gap:10px}
+ #view #smart15 .grid15{gap:7px}
+ #view #smart15 .grid15 button{padding:9px}
+ #view #smart15 .grid15 small{font-size:11px;line-height:1.28;overflow-wrap:anywhere}
+ #view #smart15 .box15>.flex15:last-child{display:grid;grid-template-columns:1fr 1fr}
+ #view #smart15 .box15>.flex15:last-child button{font-size:12px;padding:8px 4px}
+ #view #smart15 .box15>.flex15:last-child button:last-child{grid-column:1/-1;width:100%}
+ #view .hero.unified h2{font-size:clamp(19px,5.7vw,26px)}
+ #view .hero.unified .buttonrow{gap:6px}
+ #view .hero.unified .pill{font-size:12px;padding:7px 9px}
+ .work:has(#smart15) .top-right{justify-content:space-between}
+}
+@media(prefers-reduced-motion:no-preference){#view .unified>.orbit{animation:gateBody1512 .58s ease-out both}}
+
 .lead{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(250px,1fr);gap:14px}
 .hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(126px,.72fr);align-items:center;gap:6px;border-radius:20px;min-height:255px;padding:clamp(20px,2.15vw,36px);color:#ffffff;background:var(--hero-bg);border:1px solid #073098;box-shadow:var(--shade)}
 .texture{position:absolute;z-index:-1;inset:0;width:100%;height:100%;color:#c9ddff;opacity:.16;pointer-events:none}
@@ -10206,14 +10271,10 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     const part=total>0?Math.max(0,Math.min(100,Math.round(100*qty/total))):0;
     const detail=total>0?count.format(qty)+' from '+count.format(total)+' pcs':'No data yet';
     const lengthClass=detail.length>16?' wide':detail.length>13?' medium':'';
-    const html=`<b${part===100?' class="full"':''}>${part}%</b>
+    const html=`<b data-pct151="${part}"${part===100?' class="full"':''}>${part}%</b>
       <span class="orbit-name">${escape(orbitName(state.heroCategory))}</span>
       <small class="orbit-qty${lengthClass}">${escape(detail)}</small>`;
     return {total,part,html};
-  }
-  function summary151(){
-    const {total,part}=orbitSummary(group(filtered()));
-    return `<section class="hero151" aria-label="Store activity"><div class="aur151" aria-hidden="true"><svg viewBox="0 0 400 500" preserveAspectRatio="none" fill="none" stroke="#9aeaff"><path opacity="0.420" stroke-width=".5" d="M-30 130 C120 -48 210 420 450 146"/><path opacity="0.405" stroke-width=".5" d="M-30 133 C120 -39 210 414 450 151"/><path opacity="0.390" stroke-width=".5" d="M-30 136 C120 -30 210 408 450 156"/><path opacity="0.375" stroke-width=".5" d="M-30 139 C120 -21 210 402 450 161"/><path opacity="0.360" stroke-width=".5" d="M-30 142 C120 -12 210 396 450 166"/><path opacity="0.345" stroke-width=".5" d="M-30 145 C120 -3 210 390 450 171"/><path opacity="0.330" stroke-width=".5" d="M-30 148 C120 6 210 384 450 176"/><path opacity="0.315" stroke-width=".5" d="M-30 151 C120 15 210 378 450 181"/><path opacity="0.300" stroke-width=".5" d="M-30 154 C120 24 210 372 450 186"/><path opacity="0.285" stroke-width=".5" d="M-30 157 C120 33 210 366 450 191"/><path opacity="0.270" stroke-width=".5" d="M-30 160 C120 42 210 360 450 196"/><path opacity="0.255" stroke-width=".5" d="M-30 163 C120 51 210 354 450 201"/><path opacity="0.240" stroke-width=".5" d="M-30 166 C120 60 210 348 450 206"/><path opacity="0.225" stroke-width=".5" d="M-30 169 C120 69 210 342 450 211"/><path opacity="0.210" stroke-width=".5" d="M-30 172 C120 78 210 336 450 216"/><path opacity="0.195" stroke-width=".5" d="M-30 175 C120 87 210 330 450 221"/><path opacity="0.180" stroke-width=".5" d="M-30 178 C120 96 210 324 450 226"/><path opacity="0.165" stroke-width=".5" d="M-30 181 C120 105 210 318 450 231"/><path opacity="0.150" stroke-width=".5" d="M-30 184 C120 114 210 312 450 236"/><path opacity="0.135" stroke-width=".5" d="M-30 187 C120 123 210 306 450 241"/><path opacity="0.120" stroke-width=".5" d="M-30 190 C120 132 210 300 450 246"/><path opacity="0.105" stroke-width=".5" d="M-30 193 C120 141 210 294 450 251"/><path opacity="0.090" stroke-width=".5" d="M-30 196 C120 150 210 288 450 256"/><path opacity="0.075" stroke-width=".5" d="M-30 199 C120 159 210 282 450 261"/><path opacity="0.060" stroke-width=".5" d="M-30 202 C120 168 210 276 450 266"/></svg></div><article><small>MERUYA &nbsp; / &nbsp; 2310</small><h2>Store activity</h2><b data-total151="${total}">${count.format(total)}</b> pcs<p>${escape(period())}</p></article><aside><svg aria-hidden="true" viewBox="0 0 120 120"><circle cx="60" cy="60" r="53" stroke="#ffffff30"/><circle cx="60" cy="60" r="53" pathLength="100" stroke="#7cffe9" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="${part} 100"/></svg><b data-pct151="${part}">${part}%</b><span>${escape(orbitName(state.heroCategory))}</span></aside></section>`;
   }
   function selectOrbit(button){
     const k=Number(button.dataset.orbit);
@@ -10225,7 +10286,7 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
     orbit.querySelectorAll('[data-orbit]').forEach(el=>{
       el.setAttribute('aria-pressed',String(el===button));
     });
-    orbit.querySelector('.orbit-text').innerHTML=html; if(q('.hero151')){q('.hero151').outerHTML=summary151();window.summary151(q('.hero151'))}
+    orbit.querySelector('.orbit-text').innerHTML=html;
   }
   function hero(rows){
     const {total,part,html}=orbitSummary(group(rows));
@@ -10235,11 +10296,11 @@ return {date28,esc,fmt,money,norm,code128,barcode,openPrint,stoPrint,groupManife
       return `<button type="button" class="satellite s${k+1}" data-orbit="${k}"
         aria-label="${name}" title="${name}" aria-pressed="${k===state.heroCategory}">${icon(cats[k].icon,15)}</button>`;
     }).join('');
-    return `<article class="hero">${lines()}
+    return `<article class="hero unified"><div class="aur151" aria-hidden="true"><svg viewBox="0 0 400 500" preserveAspectRatio="none" fill="none" stroke="#9aeaff"><path opacity="0.420" stroke-width=".5" d="M-30 130 C120 -48 210 420 450 146"/><path opacity="0.405" stroke-width=".5" d="M-30 133 C120 -39 210 414 450 151"/><path opacity="0.390" stroke-width=".5" d="M-30 136 C120 -30 210 408 450 156"/><path opacity="0.375" stroke-width=".5" d="M-30 139 C120 -21 210 402 450 161"/><path opacity="0.360" stroke-width=".5" d="M-30 142 C120 -12 210 396 450 166"/><path opacity="0.345" stroke-width=".5" d="M-30 145 C120 -3 210 390 450 171"/><path opacity="0.330" stroke-width=".5" d="M-30 148 C120 6 210 384 450 176"/><path opacity="0.315" stroke-width=".5" d="M-30 151 C120 15 210 378 450 181"/><path opacity="0.300" stroke-width=".5" d="M-30 154 C120 24 210 372 450 186"/><path opacity="0.285" stroke-width=".5" d="M-30 157 C120 33 210 366 450 191"/><path opacity="0.270" stroke-width=".5" d="M-30 160 C120 42 210 360 450 196"/><path opacity="0.255" stroke-width=".5" d="M-30 163 C120 51 210 354 450 201"/><path opacity="0.240" stroke-width=".5" d="M-30 166 C120 60 210 348 450 206"/><path opacity="0.225" stroke-width=".5" d="M-30 169 C120 69 210 342 450 211"/><path opacity="0.210" stroke-width=".5" d="M-30 172 C120 78 210 336 450 216"/><path opacity="0.195" stroke-width=".5" d="M-30 175 C120 87 210 330 450 221"/><path opacity="0.180" stroke-width=".5" d="M-30 178 C120 96 210 324 450 226"/><path opacity="0.165" stroke-width=".5" d="M-30 181 C120 105 210 318 450 231"/><path opacity="0.150" stroke-width=".5" d="M-30 184 C120 114 210 312 450 236"/><path opacity="0.135" stroke-width=".5" d="M-30 187 C120 123 210 306 450 241"/><path opacity="0.120" stroke-width=".5" d="M-30 190 C120 132 210 300 450 246"/><path opacity="0.105" stroke-width=".5" d="M-30 193 C120 141 210 294 450 251"/><path opacity="0.090" stroke-width=".5" d="M-30 196 C120 150 210 288 450 256"/><path opacity="0.075" stroke-width=".5" d="M-30 199 C120 159 210 282 450 261"/><path opacity="0.060" stroke-width=".5" d="M-30 202 C120 168 210 276 450 266"/></svg></div>
       <div>
         <span class="hero-label">${icon('wave',13)}Operations overview</span>
         <h2>Store activity<br><em>${period()}.</em></h2>
-        <p><b>${count.format(total)} pcs</b> recorded at ${count.format(sites)} sites.</p>
+        <p><b><span data-total151="${total}">${count.format(total)}</span> pcs</b> · ${count.format(sites)} ${sites===1?"site":"sites"}</p>
         <div class="buttonrow"><button class="pill" type="button" data-section="dashboardAnalytics">View analytics</button><button class="pill site-shortcut" type="button" data-section="dashboardSites">Site / Store</button></div>
       </div>
       <div class="orbit" style="--part:${part}%" role="group" aria-label="Select an activity to view its share of total units">
@@ -14741,10 +14802,10 @@ function review(){
     return {markup,mount};
   })();
   function dashboard(rows){
-    return '<div class="lead">'+hero(rows)+calendar()+'</div>'+metrics(rows)+
-      '<div class="dash26"><button data-go="report26" type="button">'+icon('bars',20)+' Reports &amp; Daily Closing</button><button data-go="blind26" type="button">'+icon('barcode26',20)+' Blind Counting</button><button data-go="label29" type="button">'+icon('file',20)+' Bin Labels</button><button data-go="manifest26" type="button">'+icon('file',20)+' Manifest Center</button></div>'+quota14q.markup()+ops.monitor()+latestPanel()+
+    return '<div class="lead">'+hero(rows)+calendar()+'</div>'+metrics(rows)+latestPanel()+
+      '<div class="dash26"><button data-go="report26" type="button">'+icon('bars',20)+' Reports &amp; Daily Closing</button><button data-go="blind26" type="button">'+icon('barcode26',20)+' Blind Counting</button><button data-go="label29" type="button">'+icon('file',20)+' Bin Labels</button><button data-go="manifest26" type="button">'+icon('file',20)+' Manifest Center</button></div>'+ops.monitor()+
       '<section class="dashboard-section" aria-labelledby="dashboardAnalytics"><h2 id="dashboardAnalytics" tabindex="-1">Analytics</h2>'+
-      '<div class="lower">'+chart(rows)+distribution(rows)+'</div></section>'+sitePanel(rows);
+      '<div class="lower">'+chart(rows)+distribution(rows)+'</div></section>'+sitePanel(rows)+quota14q.markup();
   }
   // EMOS 13B · Status per artikel dan warna dari stok aktif di Dashboard 2310.
 function displayModel(rows){
@@ -17802,7 +17863,7 @@ const v15=(()=>{
     }
     const content=state.page==='activity'?history():['pending','tracking'].includes(state.page)?ops.page():dashboard(filtered());
     q('#view').innerHTML='<div class="block">'+content+'</div>';
-    if(state.page==='dashboard'&&!siteMode&&currentCode==='2310'){quota14q.mount();controls14s();q('#view').insertAdjacentHTML('afterbegin',''+summary151()+'<section class="v15" id="smart15">'+v15.smart()+'</section>');window.summary151(q('.hero151'))}
+    if(state.page==='dashboard'&&!siteMode&&currentCode==='2310'){quota14q.mount();controls14s();q('#view #opLatest').insertAdjacentHTML('afterend','<section class="v15" id="smart15">'+v15.smart()+'</section>');window.summary151(q('.hero.unified'))}
   }
 
   function menu(open){
@@ -17909,7 +17970,7 @@ const v15=(()=>{
   document.addEventListener('visibilitychange',checkPhotoFeed14J);
   setInterval(checkPhotoFeed14J,3600000);
   async function setupSiteNavigation(site,dashboardAllowed){
-    const end152=window.fx152.busy('EMOS  15.2',true);
+    const end152=window.fx152.busy('EMOS',true);
     try{return await startNavigation152(site,dashboardAllowed)}finally{end152()}
   }
   async function startNavigation152(site, dashboardAllowed) {
