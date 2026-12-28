@@ -1,25 +1,6 @@
 {
- "name":"EMOS Smart Share · Meruya",
- "short_name":"EMOS",
- "description":"Bagikan detail STO, manifest dan PDF pengiriman ke draf EMOS 2310.",
- "id":"./",
- "lang":"id",
- "scope":"./",
- "start_url":"./?app=14T11",
- "display":"standalone",
- "theme_color":"#07368c",
- "background_color":"#eff4ff",
- "icons":[
-  {"src":"emos192.png","type":"image/png","sizes":"192x192"},
-  {"src":"emos512.png","type":"image/png","sizes":"512x512"}
- ],
- "share_target":{
-  "action":"./terima-emos",
-  "method":"POST",
-  "enctype":"multipart/form-data",
-  "params":{
-   "title":"title","text":"text","url":"url",
-   "files":[{"name":"dokumen","accept":["application/pdf","text/plain",".pdf",".txt"]}]
-  }
- }
+ "id":"./","name":"EMOS Meruya","short_name":"EMOS","lang":"en","start_url":"./","scope":"./",
+ "display":"standalone","background_color":"#f4f7fc","theme_color":"#073098",
+ "icons":[{"src":"emos192.png","sizes":"192x192","type":"image/png"},{"src":"emos512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],
+ "share_target":{"action":"./share15","method":"POST","enctype":"multipart/form-data","params":{"title":"title","text":"text","url":"url","files":[{"name":"file","accept":["application/pdf",".pdf"]}]}}
 }
