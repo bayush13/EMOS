@@ -16,9 +16,9 @@ self.addEventListener('fetch',e=>{
    let payload;
    try{
     const f=await r.formData(),file=f.get('file');
-    if(file?.size>15*1024*1024||file?.size&&!/\.pdf$/i.test(file.name))throw Error();
+    if(file?.size>5*1024*1024||file?.size&&!/\.pdf$/i.test(file.name))throw Error();
     payload={text:['title','text','url'].map(k=>String(f.get(k)||'')).join('\n').trim().slice(0,200000),file:file?.size?file:null};
-   }catch{payload={error:'Share text or one PDF up to 15 MB.'}}
+   }catch{payload={error:'Share text or one PDF up to 5 MB.'}}
    pending.set(id,{payload,until:Date.now()+120000});setTimeout(()=>pending.delete(id),120000);
    return Response.redirect(url('./?emosShare='+id),303);
   })());return
